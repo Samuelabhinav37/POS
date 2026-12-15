@@ -336,3 +336,35 @@ Links: Play `https://play.google.com/store/apps/details?id=<package>`, AppBrain 
 | Petpooja's new Android POS app (v1.0, Dec 2026) | Watch: the market leader is moving to Android counters |
 | Square, Toast, Clover payment rails are not available in India | Their offline card designs are reference only |
 | Cloudflare Durable Objects have no India jurisdiction | Same issue as in the stack doc; Zoho markets India-only hosting, which could matter to some buyers |
+
+## Why they chose what they chose
+
+Reasoning from the evidence above and the era each product was born in. These are inferences, not quotes from the companies, unless a source is given in the per-competitor notes.
+
+| Choice | Who | Why they picked it | Cost of the choice |
+|---|---|---|---|
+| Windows desktop with a local database (FoxPro, MS Access, SQL Server, Bridge Server) | Marg, Busy, Gofrugal, Petpooja | Born in the 1990s to 2010s when shops had a PC and no reliable internet. Windows drivers make any printer, cash drawer and scale work. Local files keep billing alive with no network | Needs a PC, an install visit and manual backups. Hard to update. Weak on phones |
+| Native Android (Kotlin, SQLite/Room) | Vyapar, Khatabook, OkCredit, myBillBook, Square | Their user only has an Android phone. Native gives full Bluetooth Classic and USB printing, SMS read for OTP and UPI SIM binding, background sync, and fast on cheap phones. Android hiring pool in India is large | Separate iOS, web and desktop apps to build. Large installs (18 to 234 MB) and slow Play review for each fix |
+| Electron desktop | Vyapar, Swipe | Reuse web code (React) for a Windows app that still reaches local printers through Node | Heavy install, about 100 MB+ |
+| React Native or Ionic/Cordova hybrid | Shopify (Android), DotPe, Restroworks, parts of Gofrugal | One code base for iOS and Android, ship faster with web skills | Bridges to printers and scanners still need native code. Shopify is moving back to Kotlin in 2026 for speed and polish |
+| iPad app | Lightspeed, eats365, Shopify iOS | Western restaurants and boutiques use iPads, and iOS hardware is uniform | Too expensive for small Indian shops |
+| Own hardware (Android based) | Toast, Clover, Square Terminal | Control the whole counter, lock-in, and earn on card payments | Capital heavy. Not our model (we are SaaS only) |
+| Node.js / TypeScript backend | Vyapar, Khatabook, Restroworks | Same language as the web team, fast to build JSON APIs | Fine at their scale |
+| Go backend | OkCredit, DotPe, Square, Toast | Cheap servers at high request volume, simple to run, fast | Smaller hiring pool than Node in India |
+| Ruby on Rails / Java Spring | myBillBook, Square, Shopify, Clover | Mature, fast CRUD, big libraries for accounting and payments | Heavier servers |
+| PHP (Laravel, CodeIgniter) | Petpooja | Cheapest Indian hiring pool when they started (2011) | Older code base |
+| Postgres / MySQL in the cloud | Most | Money data needs transactions and reports; well known | They run a database server per region |
+| AWS / Google Cloud | Petpooja, Swipe, DotPe, Toast (AWS); OkCredit, Lightspeed (GCP) | Mumbai regions for data localisation, startup credits | Ops work and fixed monthly cost |
+| A local hub on the shop network | Toast, Lightspeed, Petpooja, eats365 | Many tills, kitchen screens and printers stay in sync when internet drops | Extra device and setup |
+| Many tracking SDKs (CleverTap, Mixpanel, AppsFlyer) | Vyapar, Khatabook, DotPe, Swipe | Paid marketing and re-engagement pushes at scale | Bigger app, privacy cost, slower phones |
+| Own payments (UPI app, Paytm/Pine Labs) | OkCredit, Petpooja, Square, Clover | Payments are their real revenue, software is the hook | Regulated, RBI licences or partners |
+
+### What this means for our SaaS-only stack
+
+| Our choice | Why it fits us | Where they are right and we must adapt |
+|---|---|---|
+| Web app (PWA) first | One code base on any phone, tablet or PC; updates instantly with no Play review; a few MB | Native apps reach Bluetooth Classic printers. We need a thin native wrapper for printing if hardware tests show Classic printers dominate |
+| Own sync to one Durable Object per store | No database server to run, cost scales with shops, natural tenant isolation | Copy their local-hub idea later for multi-till shops |
+| TypeScript everywhere | Same reasons as Vyapar and Khatabook: one language, fast to build | None |
+| No hardware, no payments licence | SaaS only; UPI QR needs no gateway | Payment revenue is how others fund free tiers. Our revenue is the subscription only |
+| PostHog + Sentry only | Small app, no ad tracking | None |
