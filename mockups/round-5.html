@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockups round 5</title>
+<style>
+:root{
+  --page:#f2f3f5;--paper:#fff;--ink:#111;--quiet:#64666c;--line:#dadde2;--fill:#e8eaed;--soft:#f3f4f6;--danger:#c4302b;--ok:#1f7a4d;
+  --frost:rgba(255,255,255,.84);
+  --sans:-apple-system,BlinkMacSystemFont,"Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  --serif:"Marcellus",Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.66,0,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+body{background:#e4e6ea;color:var(--ink);font:14px/1.5 var(--sans);padding:56px 40px 96px}
+h1{font:400 30px/1 var(--serif);letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.intro{color:var(--quiet);text-align:center;margin:12px auto 0;max-width:560px}
+.goals{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px auto 56px;max-width:760px}
+.goals span{border:1px solid var(--ink);border-radius:99px;padding:4px 12px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:48px 40px;margin-bottom:72px}
+.shot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.cap{text-align:center;max-width:340px}
+.cap b{display:block;font-weight:400;font-size:16px}
+.cap span{color:var(--quiet);font-size:13px}
+
+/* device */
+.phone{width:360px;height:760px;background:var(--page);border-radius:36px;box-shadow:0 0 0 10px #111,0 40px 80px -30px rgba(0,0,0,.45);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.tablet{width:960px;height:600px;background:var(--page);border-radius:24px;box-shadow:0 0 0 12px #111,0 40px 80px -30px rgba(0,0,0,.45);overflow:hidden;position:relative;display:flex}
+.status{height:28px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:12px;color:var(--quiet)}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 24px 16px}
+.title{font:400 17px/1 var(--serif);letter-spacing:.12em;text-transform:uppercase}
+.quiet{color:var(--quiet)}
+.small{font-size:12px}
+.body{flex:1;overflow:hidden;padding:4px 24px 0}
+.big{font:400 44px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.huge{font:400 56px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* parts */
+.search{height:44px;border-radius:99px;background:var(--paper);display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--quiet);margin-bottom:16px}
+.search svg{width:16px;height:16px}
+.pills{display:flex;gap:8px;overflow:hidden;margin-bottom:16px}
+.pill{flex:none;height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;display:inline-flex;align-items:center;font:14px var(--sans);color:var(--ink)}
+.pill.on{border-color:var(--ink)}
+.pill.fill{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--paper);border-radius:16px;padding:16px 16px 12px;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;position:relative}
+.tile b{font-weight:400;font-size:14px;line-height:1.3;padding-right:24px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile span{color:var(--quiet);font-size:13px}
+.tile .foot{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tile .qty{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 8px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center}
+.tile.on{box-shadow:inset 0 0 0 1px var(--ink)}
+.tile .stock{font-size:12px;color:var(--quiet);white-space:nowrap}
+.tile .stock.low{color:var(--danger)}
+.step-qty{display:inline-flex;align-items:center;gap:8px}
+.step-qty i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;color:var(--ink)}
+.cam{position:relative;height:300px;margin:0 -24px;background:#1c1d1f;overflow:hidden}
+.cam .win{position:absolute;left:50%;top:50%;width:240px;height:120px;transform:translate(-50%,-50%);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+.cam .win::after{content:"";position:absolute;left:12px;right:12px;top:50%;height:1.5px;background:#fff;opacity:.85}
+.cam .code{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:180px;height:70px;background:repeating-linear-gradient(90deg,#eee 0 2px,transparent 2px 4px,#eee 4px 5px,transparent 5px 8px);opacity:.5}
+.flash{position:absolute;left:16px;right:16px;bottom:16px;background:var(--frost);backdrop-filter:blur(16px);border-radius:16px;padding:12px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.cartbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 20px;background:var(--frost);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.btn{height:52px;border:0;border-radius:99px;background:var(--ink);color:#fff;font:16px var(--sans);padding:0 24px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.wide{width:100%}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.soft{background:var(--paper);color:var(--ink)}
+.tabs{flex:none;height:64px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:1px solid var(--line)}
+.tabs div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--quiet)}
+.tabs div.on{color:var(--ink)}
+.tabs svg{width:20px;height:20px}
+.rows{background:var(--paper);border-radius:16px;padding:0 16px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r .sub{display:block;font-size:12px;color:var(--quiet)}
+.acc{font:400 20px/1 var(--sans);color:var(--quiet);width:20px;text-align:center}
+.sw{width:40px;height:24px;border-radius:99px;background:var(--fill);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--ink)}
+.sw.on::after{left:20px}
+.sec{font-size:13px;color:var(--quiet);margin:16px 4px 8px}
+.scrim{position:absolute;inset:0;background:rgba(17,17,17,.18);backdrop-filter:blur(6px)}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:var(--frost);backdrop-filter:blur(24px);border-radius:24px;padding:24px 20px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.3)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.dim{filter:blur(1px);opacity:.6}
+.qr{width:220px;height:220px;margin:0 auto;background:#fff;border-radius:16px;padding:16px}
+.qr svg{width:100%;height:100%}
+.step{display:flex;gap:8px;justify-content:center;margin:8px 0 24px}
+.step i{width:24px;height:3px;border-radius:2px;background:var(--line)}
+.step i.on{background:var(--ink)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type{background:var(--paper);border-radius:16px;height:64px;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:14px}
+.type svg{width:20px;height:20px;color:var(--quiet);flex:none}
+.type.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tip{background:var(--paper);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:flex-start}
+.tip svg{width:18px;height:18px;flex:none;margin-top:2px}
+.tip + .tip{margin-top:8px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:12px}
+.bars i{flex:1;background:var(--fill);border-radius:2px}
+.bars i.hi{background:var(--ink)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--quiet);margin-top:8px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--paper);border-radius:16px;padding:12px 16px}
+.receipt{width:300px;background:#fff;padding:24px 20px 24px;font:12px/1.45 "Courier New",monospace;color:#111;box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}
+.receipt .c{text-align:center}
+.receipt hr{border:0;border-top:1px dashed #999;margin:8px 0}
+.receipt .l{display:flex;justify-content:space-between;gap:8px}
+.receipt b{font-weight:500}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pad div{height:52px;border-radius:12px;background:var(--paper);display:grid;place-items:center;font:400 22px var(--sans)}
+.side{width:84px;flex:none;background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:20px;gap:24px}
+.side div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--quiet)}
+.side div.on{color:var(--ink)}
+.side svg{width:22px;height:22px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:8px;vertical-align:1px}
+</style>
+<style>
+.ln{padding:12px 0;border-bottom:1px solid var(--line)}
+.ln:last-child{border-bottom:0}
+.ln .a{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ln .a span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln .b{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--quiet)}
+.step-qty{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:99px;height:32px}
+.step-qty i{width:34px;height:30px;border:0;border-radius:99px;display:grid;place-items:center;font-style:normal;color:var(--ink);font-size:16px}
+.step-qty span{min-width:46px;text-align:center;color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+.pad div{height:46px}
+.chapter{max-width:1240px;margin:0 auto 28px;display:flex;align-items:baseline;gap:16px;border-bottom:1px solid #cfd2d8;padding-bottom:12px}
+.chapter h2{font:400 22px/1 var(--serif);letter-spacing:.1em;text-transform:uppercase}
+.chapter p{color:var(--quiet)}
+.who{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:99px;font-size:12px;border:1px solid var(--ink)}
+.who.admin{background:var(--ink);color:#fff}
+.cap .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;margin-right:8px;vertical-align:1px}
+.field{background:var(--paper);border-radius:16px;height:56px;display:flex;align-items:center;padding:0 16px;gap:8px;font-size:16px}
+.field .quiet{font-size:16px}
+.otp{display:flex;gap:8px;justify-content:center}
+.otp i{width:44px;height:54px;border-radius:12px;background:var(--paper);display:grid;place-items:center;font:400 24px var(--sans);font-style:normal}
+.otp i.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.legend{display:flex;justify-content:center;gap:24px;margin:-32px 0 64px;color:var(--quiet);font-size:13px;align-items:center}
+.flow{max-width:1240px;margin:0 auto 64px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;color:var(--quiet);font-size:13px}
+.flow span::after{content:"→";margin-left:8px;color:#b0b3b9}
+.flow span:last-child::after{content:""}
+.rt{text-align:right}
+.bullets{display:flex;flex-direction:column;gap:16px;text-align:left;margin:40px 8px 0}
+.bullets div{display:flex;gap:12px;align-items:flex-start}
+.bullets svg{width:20px;height:20px;flex:none;margin-top:1px}
+.opt{background:var(--paper);border-radius:16px;padding:16px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:inset 0 0 0 1px var(--line)}
+.opt b{font-weight:400;font-size:16px;display:block}
+.opt span{font-size:12px;color:var(--quiet)}
+.opt.main{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.opt svg{width:18px;height:18px;color:var(--quiet)}
+.donut{display:flex;align-items:center;gap:16px}
+.legend2{flex:1}
+.legend2 .r{min-height:40px}
+.sw2{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+/* round 5: touch and type pass */
+.slip{background:var(--paper);padding:24px 24px 32px;text-align:center;width:100%;border-radius:12px 12px 0 0;
+  -webkit-mask:radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) -8px 0/16px 100% repeat-x;
+          mask:radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) -8px 0/16px 100% repeat-x}
+.pill{height:44px;padding:0 16px;font-size:14px}
+.pills{gap:8px}
+.step-qty{height:44px}
+.step-qty i{width:44px;height:42px;font-size:18px}
+.step-qty span{min-width:40px;font-size:16px}
+.tabs{height:68px}
+.tabs div{font-size:12px}
+.small{font-size:13px}
+.r .sub,.ln .b{font-size:13px}
+.tile span{font-size:14px}
+.cap span{font-size:13px}
+.state{display:inline-block;font-size:12px;line-height:20px;padding:0 8px;border-radius:99px;border:1px solid var(--line);color:var(--quiet)}
+.state.due{border-color:var(--danger);color:var(--danger)}
+.state.ok{border-color:var(--ink);color:var(--ink)}
+.day{display:flex;justify-content:space-between;font-size:13px;color:var(--quiet);margin:16px 4px 8px}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{position:relative;padding:0 0 16px 24px}
+.tl li::before{content:"";position:absolute;left:4px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.tl li::after{content:"";position:absolute;left:8px;top:16px;bottom:0;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li span{display:block;font-size:13px;color:var(--quiet)}
+.hb{display:grid;grid-template-columns:96px 1fr 54px;align-items:center;gap:8px;font-size:13px;min-height:30px}
+.hb i{height:8px;border-radius:4px;background:var(--ink);display:block}
+.hb em{font-style:normal;text-align:right;color:var(--quiet)}
+.chk{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);flex:none;display:grid;place-items:center}
+.chk.done i{background:var(--ink);border-color:var(--ink)}
+.chk.done span{color:var(--quiet);text-decoration:line-through}
+.prog{height:4px;border-radius:2px;background:var(--fill);margin:8px 0 4px}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--ink)}
+.banner{flex:none;margin:0 24px 8px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;display:flex;justify-content:space-between}
+.banner.soft{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tile.other{background:none;box-shadow:inset 0 0 0 1px var(--line);justify-content:center;align-items:center;text-align:center}
+.tile.other b{padding:0}
+.notnow{display:block;text-align:center;color:var(--quiet);font-size:14px;margin-top:12px}
+.meaning{font-size:14px;color:var(--quiet);margin-top:8px}
+.tapx{display:flex;align-items:center;gap:4px}
+.opt{min-height:68px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-sell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-bills" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 20V11M12 20V5M19 20v-6"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v9h14v-9"/><path d="M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></symbol>
+    <symbol id="i-plate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3a4 4 0 0 1-8 0z"/></symbol>
+    <symbol id="i-scissor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 18M8 15.5L20 6"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M10 7.5l4.5 7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-cake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h16v-7H4z"/><path d="M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0M12 13V9"/><path d="M12 6.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 16l5-5 3 3 6-6M14 8h5v5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2"/><path d="M7 14h10v6H7z"/></symbol>
+  </defs>
+</svg>
+
+<h1>POS</h1>
+<p class="intro">Round five, after Klarna, Shopify and Squarespace</p>
+<div class="goals"><span>Easy to understand</span><span>Grow sales</span><span>Less friction</span><span>Legal by default</span><span>Taxes made easy</span></div>
+<div class="legend"><span><span class="who">Helper</span> sells, prints, closes the shift</span><span><span class="who admin">Admin</span> everything, plus money, items, staff and taxes</span></div>
+
+<!-- ============ 1 SETUP ============ -->
+<div class="chapter"><h2>1 Setup</h2><span class="who admin">Admin</span><p>Once. About 2 minutes. The shop type visibly changes the app</p></div>
+<div class="flow"><span>Welcome</span><span>Phone</span><span>Code</span><span>What you sell</span><span>Your shop</span><span>Ready</span><span>Your PIN</span></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="display:flex;flex-direction:column;justify-content:center;text-align:center">
+      <div style="font:400 44px/1 var(--serif);letter-spacing:.14em">POS</div>
+      <p class="quiet" style="margin-top:16px">Sell, bill and file GST<br>from one phone</p>
+      <div class="bullets">
+        <div><svg><use href="#i-sell"/></svg><span>A bill in two taps</span></div>
+        <div><svg><use href="#i-check"/></svg><span>Works without internet</span></div>
+        <div><svg><use href="#i-doc"/></svg><span>GST ready for your CA</span></div>
+      </div>
+    </div>
+    <div style="padding:16px 24px 28px" class="stack">
+      <button class="btn wide">Start my shop</button>
+      <button class="btn wide line">Join a shop</button>
+      <div class="pills" style="justify-content:center;margin:8px 0 0"><span class="pill on">English</span><span class="pill">हिन्दी</span></div>
+    </div>
+  </div><div class="cap"><b><span class="n">1</span>Welcome</b><span>Three promises, then one black button. After Klarna's start screen</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span></span><span></span></div>
+    <div class="body">
+      <div class="step"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <div class="title" style="font-size:22px;margin-bottom:8px">Your phone number</div>
+      <p class="quiet" style="margin-bottom:28px">We'll text you a 6-digit code</p>
+      <div class="field"><span class="quiet">+91</span><span>98480 00000</span></div>
+    </div>
+    <div style="padding:16px 24px 32px"><button class="btn wide">Send code</button></div>
+  </div><div class="cap"><b><span class="n">2</span>Phone</b><span>One field, one button. The number is the account and the way back in. After Klarna sign up</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span></span><span></span></div>
+    <div class="body">
+      <div class="step"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="title" style="font-size:22px;margin-bottom:8px">Enter the code</div>
+      <p class="quiet" style="margin-bottom:24px">Sent to 98480 00000 <span class="link">Change</span></p>
+      <div class="otp"><i>4</i><i>8</i><i>2</i><i class="on"></i><i></i><i></i></div>
+      <p class="small quiet" style="text-align:center;margin-top:16px">Send again in 0:24</p>
+    </div>
+    <div class="pad" style="padding:0 24px 24px"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div style="font-size:16px">⌫</div></div>
+  </div><div class="cap"><b><span class="n">3</span>Code</b><span>A resend timer, and the code fills itself from the SMS. After Klarna</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="padding-top:24px">
+      <div class="step"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      <div class="title" style="text-align:center;font-size:22px;margin-bottom:8px">What do you sell</div>
+      <p class="quiet" style="text-align:center;margin-bottom:24px">We set up the rest for you</p>
+      <div class="types">
+        <div class="type on"><svg><use href="#i-cup"/></svg>Cafe</div>
+        <div class="type"><svg><use href="#i-plate"/></svg>Restaurant</div>
+        <div class="type"><svg><use href="#i-bag"/></svg>Grocery</div>
+        <div class="type"><svg><use href="#i-shirt"/></svg>Clothes</div>
+        <div class="type"><svg><use href="#i-scissor"/></svg>Salon</div>
+        <div class="type"><svg><use href="#i-pill"/></svg>Pharmacy</div>
+        <div class="type"><svg><use href="#i-phone"/></svg>Mobiles</div>
+        <div class="type"><svg><use href="#i-cake"/></svg>Bakery</div>
+        <div class="type"><svg><use href="#i-wrench"/></svg>Repair</div>
+        <div class="type"><svg><use href="#i-dots"/></svg>Other</div>
+      </div>
+    </div>
+    <div style="padding:16px 24px 28px"><button class="btn wide">Continue</button></div>
+  </div><div class="cap"><b><span class="n">4</span>What you sell</b><span>One question that shapes everything. After Squarespace's business type step</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span></span><span></span></div>
+    <div class="body">
+      <div class="step"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      <div class="title" style="font-size:22px;margin-bottom:8px">Your shop</div>
+      <p class="quiet" style="margin-bottom:24px">Printed on every bill</p>
+      <div class="stack">
+        <div class="field"><span>Sharma Cafe</span></div>
+        <div class="field"><span>sharmacafe@okaxis</span></div>
+        <div class="field"><span class="quiet">GST number</span></div>
+      </div>
+    </div>
+    <div style="padding:16px 24px 28px"><button class="btn wide">Continue</button><span class="notnow">Add GST later</span></div>
+  </div><div class="cap"><b><span class="n">5</span>Your shop</b><span>A soft way out under the black button. After Squarespace "Not now"</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="padding-top:24px">
+      <div class="step"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <div class="title" style="font-size:22px;margin-bottom:8px">Your cafe is ready</div>
+      <p class="quiet" style="margin-bottom:20px">8 cafe items at 5% GST</p>
+      <div class="grid">
+        <div class="tile"><b>Masala chai</b><div class="foot"><span>₹20</span></div></div>
+        <div class="tile"><b>Filter coffee</b><div class="foot"><span>₹40</span></div></div>
+        <div class="tile"><b>Cold coffee</b><div class="foot"><span>₹110</span></div></div>
+        <div class="tile"><b>Samosa</b><div class="foot"><span>₹25</span></div></div>
+      </div>
+          </div>
+    <div style="padding:16px 24px 28px"><button class="btn wide">Start selling</button><span class="notnow">Start with no items</span></div>
+  </div><div class="cap"><b><span class="n">6</span>Ready</b><span>The shop type now shows its effect: sample items, GST rate and features. After Squarespace</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="padding-top:60px;text-align:center">
+      <div class="title" style="font-size:22px;margin-bottom:8px">Set your PIN</div>
+      <p class="quiet" style="margin-bottom:24px">For refunds, money and staff</p>
+      <div style="display:flex;justify-content:center;gap:16px;margin-bottom:28px"><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i></div>
+      <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div style="font-size:16px">⌫</div></div>
+    </div>
+  </div><div class="cap"><b><span class="n">7</span>Your PIN</b><span>A 4-digit PIN for daily use, never a lock-out: the phone code always resets it. After Klarna PIN and Shopify lock-out complaints</span></div></div>
+</div>
+
+<!-- ============ 2 COUNTER ============ -->
+<div class="chapter"><h2>2 Selling</h2><span class="who">Helper</span><span class="who admin">Admin</span><p>Every sale. Nothing here ever moves in an update</p></div>
+<div class="flow"><span>Who is selling</span><span>Sell</span><span>Bill</span><span>How to pay</span><span>Cash or UPI</span><span>Paid</span></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="padding-top:56px;text-align:center">
+      <div class="title" style="font-size:18px;margin-bottom:24px">Who is selling</div>
+      <div class="pills" style="justify-content:center;margin-bottom:24px"><span class="pill on">Ravi</span><span class="pill">Priya</span><span class="pill">Owner</span></div>
+      <div style="display:flex;justify-content:center;gap:16px;margin-bottom:24px"><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i></div>
+      <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div style="font-size:16px">⌫</div></div>
+      <span class="notnow">Forgot PIN</span>
+    </div>
+  </div><div class="cap"><b><span class="n">8</span>Who is selling</b><span>Only when helpers exist. Forgot PIN asks the owner, never locks the shop</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Sharma Cafe</span><span class="pill" style="height:36px"><svg width="14" height="14" style="margin-right:8px"><use href="#i-user"/></svg>Ravi</span></div>
+    <div class="body">
+      <div class="search"><svg><use href="#i-search"/></svg>Search or scan</div>
+      <div class="pills"><span class="pill on">All</span><span class="pill">Hot</span><span class="pill">Cold</span><span class="pill">Snacks</span></div>
+      <div class="grid">
+        <div class="tile other"><b>Other amount</b></div>
+        <div class="tile on"><b>Masala chai</b><i class="qty">2</i><div class="foot"><span>₹20</span></div></div>
+        <div class="tile on"><b>Cappuccino</b><i class="qty">1</i><div class="foot"><span>₹120</span></div></div>
+        <div class="tile"><b>Filter coffee</b><div class="foot"><span>₹40</span></div></div>
+        <div class="tile on"><b>Veg sandwich</b><i class="qty">1</i><div class="foot"><span>₹90</span></div></div>
+        <div class="tile"><b>Samosa</b><div class="foot"><span>₹25</span></div></div>
+      </div>
+    </div>
+    <div class="cartbar"><span><span class="num">4 items</span><span class="small quiet" style="display:block">See bill</span></span><button class="btn">Charge ₹280</button></div>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">
+      <div class="on"><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-clock"/></svg>Close</div>
+    </div>
+  </div><div class="cap"><b><span class="n">9</span>Sell</b><span>Other amount is always the first tile, so a missing item never blocks a bill. After Squarespace's custom amount</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">Other amount</span><span style="width:24px"></span></div>
+    <div class="body" style="text-align:center">
+      <div class="huge" style="margin:32px 0 8px">₹150</div>
+      <div class="field" style="height:48px;margin:16px 0 0"><span class="quiet">Note</span><span>Birthday cake slice</span></div>
+      <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div style="font-size:16px">⌫</div></div>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Add ₹150</button></div>
+  </div><div class="cap"><b><span class="n">10</span>Other amount</b><span>Amount and an optional note. Taxed at the shop's usual GST. The owner can turn it into an item later</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top dim"><span class="title">Sharma Cafe</span></div>
+    <div class="body dim"><div class="grid"><div class="tile"><b>Masala chai</b></div><div class="tile"><b>Cappuccino</b></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="title" style="font-size:18px">Bill</span><span class="small quiet">4 items</span></div>
+      <div class="ln"><div class="a"><span>Masala chai</span><span class="num">₹40</span></div><div class="b"><span>₹20 each</span><span class="step-qty"><i>−</i><span>2</span><i>+</i></span></div></div>
+      <div class="ln"><div class="a"><span>Cappuccino, oat</span><span class="num">₹150</span></div><div class="b"><span>Regular</span><span class="step-qty"><i>−</i><span>1</span><i>+</i></span></div></div>
+      <div class="ln"><div class="a"><span>Veg sandwich</span><span class="num">₹90</span></div><div class="b"><span>₹90 each</span><span class="step-qty"><i>−</i><span>1</span><i>+</i></span></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 12px"><span class="quiet">Total</span><span class="big" style="font-size:32px">₹280</span></div>
+      <button class="btn wide">Charge ₹280</button>
+    </div>
+  </div><div class="cap"><b><span class="n">11</span>Bill</b><span>−/+ now 44 px tall for thumbs. − at 1 removes the line</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top dim"><span class="title">Sharma Cafe</span></div>
+    <div class="body dim"><div class="grid"><div class="tile"><b>Masala chai</b></div><div class="tile"><b>Cappuccino</b></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="title" style="font-size:18px">How to pay</div>
+      <div class="huge" style="margin:12px 0 4px">₹280</div>
+      <p class="small quiet" style="margin-bottom:16px">4 items, GST included</p>
+      <div class="stack">
+        <div class="opt main"><div><b>UPI</b><span>Shows a QR with ₹280</span></div><svg><use href="#i-next"/></svg></div>
+        <div class="opt"><div><b>Cash</b><span>Works out the change</span></div><svg><use href="#i-next"/></svg></div>
+        <div class="opt"><div><b>Split</b><span>Part UPI, part cash</span></div><svg><use href="#i-next"/></svg></div>
+      </div>
+      <span class="notnow">Add a discount</span>
+    </div>
+  </div><div class="cap"><b><span class="n">12</span>How to pay</b><span>Klarna's amount-first sheet, but one tap goes straight on, no Continue</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">Cash</span><span style="width:24px"></span></div>
+    <div class="body">
+      <span class="small quiet">Bill</span><div class="num" style="font-size:22px;font-weight:400">₹280</div>
+      <div class="sec">Customer gave</div>
+      <div class="pills"><span class="pill">₹280</span><span class="pill">₹300</span><span class="pill on">₹500</span><span class="pill">₹2,000</span></div>
+      <div style="text-align:center;margin-top:44px"><span class="small quiet">Give back</span><div class="huge" style="font-size:56px;margin-top:8px">₹220</div></div>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Paid ₹280</button><span class="notnow">Type another amount</span></div>
+  </div><div class="cap"><b><span class="n">13</span>Cash</b><span>Tap the note the customer gave. The change to give back is the biggest thing on screen. After Squarespace and Shopify cash</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">UPI</span><span style="width:24px"></span></div>
+    <div class="body" style="text-align:center;padding-top:8px">
+      <div class="huge" style="margin-bottom:8px">₹280</div>
+      <p class="quiet small" style="margin-bottom:20px">Waiting for payment</p>
+      <div class="qr" style="width:200px;height:200px">
+        <svg viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#111" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zM23 1v5h5V1zM24 2h3v3h-3zM0 22h7v7H0zM1 23v5h5v-5zM2 24h3v3H2zM9 0h2v2H9zM13 1h3v1h-3zM17 0h2v3h-2zM9 4h3v2H9zM14 3h2v3h-2zM10 8h2v2h-2zM14 8h4v1h-4zM19 8h2v3h-2zM0 9h3v1H0zM4 9h2v3H4zM8 11h3v2H8zM12 10h2v3h-2zM16 11h2v2h-2zM22 9h3v2h-3zM26 9h3v1h-3zM1 13h2v3H1zM5 14h3v1H5zM9 15h2v2H9zM13 14h3v3h-3zM18 14h2v2h-2zM21 13h3v2h-3zM25 12h2v4h-2zM0 18h4v1H0zM6 17h2v3H6zM10 19h3v2h-3zM15 18h2v2h-2zM19 17h3v3h-3zM24 18h3v1h-3zM27 20h2v2h-2zM9 22h2v3H9zM13 23h3v2h-3zM17 22h2v2h-2zM21 22h3v2h-3zM25 23h2v2h-2zM9 27h4v2H9zM15 26h2v3h-2zM19 26h3v1h-3zM23 26h2v3h-2zM27 25h2v2h-2z"/></svg>
+      </div>
+      <p class="small quiet" style="margin-top:12px">sharmacafe@okaxis</p>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Mark ₹280 paid</button><span class="notnow">Pay another way</span></div>
+  </div><div class="cap"><b><span class="n">14</span>UPI</b><span>Says what it is waiting for and the one rule. The button names the amount. After Klarna waiting screens and Shopify "Mark as paid"</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <div class="slip"><span class="small quiet">Sharma Cafe</span><div class="huge" style="margin:16px 0 12px">₹280</div><span class="state ok">Paid</span><p class="small quiet" style="margin-top:12px">UPI, SC-0412</p></div>
+    </div>
+    <div style="padding:16px 24px 28px" class="stack">
+      <button class="btn wide">New sale</button>
+      <div class="split"><button class="btn line"><svg width="18" height="18"><use href="#i-print"/></svg>Print</button><button class="btn line"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</button></div>
+    </div>
+  </div><div class="cap"><b><span class="n">15</span>Paid</b><span>One state word under the amount. After Klarna</span></div></div>
+</div>
+
+<!-- ============ 3 BILLS ============ -->
+<div class="chapter"><h2>3 Bills and refunds</h2><span class="who">Helper</span><span class="who admin">Admin</span><p>A ledger you can trust. Refunds need the owner</p></div>
+<div class="flow"><span>Bills</span><span>Bill</span><span>Refund</span><span>Owner says yes</span><span>Refunded</span></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Bills</span></div>
+    <div class="body">
+      <div class="search"><svg><use href="#i-search"/></svg>Bill number, item or phone</div>
+      <div class="day"><span>Today</span><span class="num">₹8,460</span></div>
+      <div class="rows">
+        <div class="r"><span>SC-0412<span class="sub">6:42 pm, UPI</span></span><span class="rt num">₹280<span class="sub"><span class="state ok">Paid</span></span></span></div>
+        <div class="r"><span>SC-0411<span class="sub">6:38 pm, Cash</span></span><span class="rt num">₹60<span class="sub"><span class="state ok">Paid</span></span></span></div>
+        <div class="r"><span>SC-0398<span class="sub">2:10 pm, Cash</span></span><span class="rt num">₹120<span class="sub"><span class="state">Refunded</span></span></span></div>
+        <div class="r"><span>SC-0390<span class="sub">1:02 pm, Rahul</span></span><span class="rt num">₹340<span class="sub"><span class="state due">Udhar due</span></span></span></div>
+      </div>
+      <div class="day"><span>Yesterday</span><span class="num">₹7,320</span></div>
+      <div class="rows">
+        <div class="r"><span>SC-0347<span class="sub">9:15 pm, UPI</span></span><span class="rt num">₹190<span class="sub"><span class="state ok">Paid</span></span></span></div>
+      </div>
+    </div>
+    <div class="tabs"><div><svg><use href="#i-sell"/></svg>Sell</div><div class="on"><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">16</span>Bills</b><span>Grouped by day with the day total. Every bill shows one state word. After Klarna's ledger and Shopify's order list. Helpers see only today</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">SC-0410</span><span style="width:24px"></span></div>
+    <div class="body">
+      <div class="slip" style="margin-bottom:24px"><div class="huge" style="font-size:44px;margin-bottom:12px">₹430</div><span class="state ok">Paid</span></div>
+      <div class="split" style="margin-bottom:12px"><button class="btn line">Print</button><button class="btn line">WhatsApp</button></div>
+      <div class="rows" style="margin-bottom:16px">
+        <div class="r"><span class="quiet">UPI</span><span class="num">₹300</span></div>
+        <div class="r"><span class="quiet">Cash</span><span class="num">₹130</span></div>
+      </div>
+      <ul class="tl">
+        <li>Sent on WhatsApp<span>6:33 pm, Priya</span></li>
+        <li>Printed<span>6:31 pm, Priya</span></li>
+        <li>Paid ₹430<span>6:31 pm, UPI and cash</span></li>
+        <li>Bill made<span>6:30 pm, Priya, 5 items</span></li>
+      </ul>
+    </div>
+    <div style="padding:8px 24px 24px"><button class="btn wide line">Refund</button></div>
+  </div><div class="cap"><b><span class="n">17</span>Bill</b><span>Actions on top, then a timeline of everything that happened, who and when. After Shopify's order timeline</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">Refund</span><span style="width:24px"></span></div>
+    <div class="body">
+      <p class="quiet" style="margin-bottom:12px">Pick what came back</p>
+      <div class="rows">
+        <div class="ln" style="padding:12px 0"><div class="a"><span>Cold coffee</span><span class="num">₹110</span></div><div class="b"><span>2 sold</span><span class="step-qty"><i>−</i><span>1</span><i>+</i></span></div></div>
+        <div class="ln" style="padding:12px 0"><div class="a"><span>Brownie</span><span class="num">₹0</span></div><div class="b"><span>1 sold</span><span class="step-qty"><i>−</i><span>0</span><i>+</i></span></div></div>
+      </div>
+      <div class="rows" style="margin-top:12px">
+        <div class="r"><span>Back in stock</span><span class="sw on"></span></div>
+        <div class="r"><span>Give back as<span class="sub">Same as paid</span></span><span>Cash</span></div>
+        <div class="r"><span class="quiet">Reason</span><span class="quiet">Optional</span></div>
+      </div>
+      <p class="small quiet" style="margin:12px 4px 0">₹430 left on this bill</p>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Refund ₹110</button></div>
+  </div><div class="cap"><b><span class="n">18</span>Refund</b><span>−/+ per line, restock on, the amount in the button. Makes a credit note linked to the bill. After Shopify returns</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top dim"><span class="title">Refund</span></div>
+    <div class="body dim"><div class="rows"><div class="r"><span>Cold coffee</span><span>₹110</span></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="title" style="font-size:18px;margin-bottom:8px">Owner says yes</div>
+      <p class="quiet" style="margin-bottom:16px">Refund ₹110 on SC-0410</p>
+      <div class="stack">
+        <button class="btn wide">Ask on owner's phone</button>
+        <button class="btn wide line">Owner types PIN here</button>
+      </div>
+      <span class="notnow">Cancel</span>
+    </div>
+  </div><div class="cap"><b><span class="n">19</span>Owner says yes</b><span>Helpers can start a refund or discount. The owner approves from their own phone or types the PIN. After Shopify manager approval</span></div></div>
+</div>
+
+<!-- ============ 4 CLOSE ============ -->
+<div class="chapter"><h2>4 End of shift</h2><span class="who">Helper</span><p>Count the cash and hand over. The owner sees how it compares</p></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Close shift</span><span class="small quiet">Ravi</span></div>
+    <div class="body">
+      <p class="quiet" style="margin:4px 0 16px">Count the notes in the drawer</p>
+      <div class="rows">
+        <div class="r"><span>₹500</span><span class="step-qty"><i>−</i><span>4</span><i>+</i></span></div>
+        <div class="r"><span>₹200</span><span class="step-qty"><i>−</i><span>3</span><i>+</i></span></div>
+        <div class="r"><span>₹100</span><span class="step-qty"><i>−</i><span>6</span><i>+</i></span></div>
+        <div class="r"><span>₹50</span><span class="step-qty"><i>−</i><span>2</span><i>+</i></span></div>
+        <div class="r"><span>Coins, ₹10, ₹20</span><span class="num">₹120</span></div>
+      </div>
+      <div style="text-align:center;margin-top:24px"><span class="small quiet">Counted</span><div class="big" style="margin-top:8px">₹3,420</div></div>
+    </div>
+    <div style="padding:12px 24px 0"><button class="btn wide">Close shift</button></div>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div class="on"><svg><use href="#i-clock"/></svg>Close</div></div>
+  </div><div class="cap"><b><span class="n">20</span>Close shift</b><span>Bigger −/+ for counting. The helper never sees what the sales were</span></div></div>
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">Ravi's shift</span><span style="width:24px"></span></div>
+    <div class="body">
+      <span class="small quiet">Cash in drawer</span>
+      <div class="big" style="font-size:44px;margin-top:4px">₹3,420</div>
+      <p class="meaning">Nothing missing</p>
+      <div class="rows" style="margin-top:16px">
+        <div class="r"><span>Cash bills<span class="sub">41 bills</span></span><span class="num">₹3,920</span></div>
+        <div class="r"><span>Started with</span><span class="num">₹500</span></div>
+        <div class="r"><span>Taken out<span class="sub">Milk delivery, 11:20 am</span></span><span class="num">−₹1,000</span></div>
+        <div class="r"><span>Expected</span><span class="num">₹3,420</span></div>
+        <div class="r"><span>Counted by Ravi</span><span class="num">₹3,420</span></div>
+      </div>
+      <p class="small quiet" style="margin:12px 4px 0">8:00 am to 9:30 pm</p>
+    </div>
+  </div><div class="cap"><b><span class="n">21</span>Shift, owner view</b><span>Admin only. Counted against expected, with what makes it up. After Shopify cash sessions</span></div></div>
+
+</div>
+
+<!-- ============ 5 OWNER ============ -->
+<div class="chapter"><h2>5 Run the shop</h2><span class="who admin">Admin</span><p>Every number can be opened to see what makes it up</p></div>
+<div class="flow"><span>Today</span><span>What makes ₹8,460</span><span>Taxes</span><span>Items</span><span>Staff</span><span>Store</span></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Today</span></div>
+    <div class="body">
+      <span class="small quiet">Sales today</span>
+      <div class="big" style="font-size:44px;margin-top:4px">₹1,240</div>
+      <p class="meaning">9 bills so far</p>
+      <div class="card" style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between"><span>Get started</span><span class="small quiet">2 of 4</span></div>
+        <div class="prog"><i style="width:50%"></i></div>
+        <div class="chk done"><i><svg width="12" height="12" style="color:#fff"><use href="#i-check"/></svg></i><span>Make your first bill</span></div>
+        <div class="chk done"><i><svg width="12" height="12" style="color:#fff"><use href="#i-check"/></svg></i><span>Check your item prices</span></div>
+        <div class="chk"><i></i><span>Connect a printer</span></div>
+        <div class="chk"><i></i><span>Add your GST number</span></div>
+      </div>
+    </div>
+    <div class="tabs"><div><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div class="on"><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">22</span>Today, first week</b><span>A 4-step checklist with a count, never a blank screen. After Shopify's setup guide and Squarespace's 0/3</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Today</span><div class="pills" style="margin:0"><span class="pill fill" style="height:36px">Day</span><span class="pill" style="height:36px">Month</span></div></div>
+    <div class="body">
+      <span class="small quiet">Sales today</span>
+      <div class="big tapx" style="font-size:44px;margin-top:4px">₹8,460<svg width="18" height="18" style="color:var(--quiet)"><use href="#i-next"/></svg></div>
+      <p class="meaning"><span style="color:var(--ok)">₹1,140 more</span> than last Monday</p>
+      <div class="card donut" style="margin-top:12px;padding:12px 16px">
+        <svg width="80" height="80" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--fill)" stroke-width="14"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--ink)" stroke-width="14" stroke-dasharray="158.4 251.3" transform="rotate(-90 50 50)"/></svg>
+        <div class="legend2"><div class="r"><span><i class="sw2" style="background:var(--ink)"></i>UPI</span><span class="num">₹5,340</span></div><div class="r"><span><i class="sw2" style="background:var(--fill)"></i>Cash</span><span class="num">₹3,120</span></div></div>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <span class="small quiet">Top items</span>
+        <div class="hb" style="margin-top:8px"><span>Masala chai</span><i style="width:100%"></i><em>₹1,840</em></div>
+        <div class="hb"><span>Cappuccino</span><i style="width:78%"></i><em>₹1,440</em></div>
+        <div class="hb"><span>Sandwich</span><i style="width:54%"></i><em>₹990</em></div>
+      </div>
+      <div class="tip" style="margin-top:8px;justify-content:space-between"><span>Sandwich sold out by 1 pm<span class="quiet small" style="display:block">Make 10 more tomorrow</span></span><span class="quiet">✕</span></div>
+      <p class="small quiet" style="text-align:center;margin-top:12px">That's today</p>
+    </div>
+    <div class="tabs"><div><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div class="on"><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">23</span>Today</b><span>Label, number, meaning (Klarna). One question per chart: how people paid, what sold (Shopify data viz). One tip you can dismiss (Squarespace). Ends with "That's today"</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top dim"><span class="title">Today</span></div>
+    <div class="body dim"><div class="big">₹8,460</div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="title" style="font-size:18px;margin-bottom:12px">What makes ₹8,460</div>
+      <div class="rows">
+        <div class="r"><span>96 bills</span><span class="num">₹8,580</span></div>
+        <div class="r"><span>Refunds<span class="sub">1 credit note</span></span><span class="num">−₹120</span></div>
+        <div class="r"><span>Udhar given<span class="sub">Counted when paid</span></span><span class="num quiet">₹340</span></div>
+        <div class="r"><span>Sales today</span><span class="num">₹8,460</span></div>
+      </div>
+      <span class="notnow">See all bills</span>
+    </div>
+  </div><div class="cap"><b><span class="n">24</span>What makes a total</b><span>Tap any total to see what adds up to it. Klarna users' top complaint is numbers that change with no reason</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Taxes</span><span class="pill" style="height:36px">November</span></div>
+    <div class="body">
+      <span class="small quiet">GST to pay</span>
+      <div class="big tapx" style="font-size:44px;margin-top:4px">₹11,240<svg width="18" height="18" style="color:var(--quiet)"><use href="#i-next"/></svg></div>
+      <p class="meaning">From 2,841 bills and 6 refunds</p>
+      <div class="rows" style="margin-top:16px">
+        <div class="r"><span>CGST</span><span class="num">₹5,620</span></div>
+        <div class="r"><span>SGST</span><span class="num">₹5,620</span></div>
+      </div>
+      <div class="sec">Returns</div>
+      <ul class="tl" style="margin-left:4px">
+        <li>November bills closed<span>1 December</span></li>
+        <li>GSTR-1 ready to send<span>Due 11 December</span></li>
+        <li style="color:var(--quiet)">GSTR-3B<span>Due 20 December</span></li>
+      </ul>
+    </div>
+    <div style="padding:8px 24px 28px" class="stack"><button class="btn wide">Send to my CA</button><button class="btn wide line">Download</button></div>
+  </div><div class="cap"><b><span class="n">25</span>Taxes</b><span>Label, number, meaning. Returns as a done, now, next timeline with the next deadline. After Klarna's return timeline</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Items</span><span class="small">Add</span></div>
+    <div class="body">
+      <div class="search"><svg><use href="#i-search"/></svg>Search items</div>
+      <div class="sec" style="margin-top:0">To check</div>
+      <div class="rows"><div class="r"><span>Maggi noodles 70&nbsp;g<span class="sub">Sold by Ravi at ₹14</span></span><span class="small">Check</span></div></div>
+      <div class="sec">All items</div>
+      <div class="rows">
+        <div class="r"><span>Masala chai<span class="sub">Hot</span></span><span class="num">₹20</span></div>
+        <div class="r"><span>Cappuccino<span class="sub">Hot, 3 sizes</span></span><span class="num">₹120</span></div>
+        <div class="r"><span>Cold coffee<span class="sub">Cold</span></span><span class="num">₹110</span></div>
+        <div class="r"><span>Veg sandwich<span class="sub">Snacks</span></span><span class="num">₹90</span></div>
+      </div>
+    </div>
+    <div class="tabs"><div><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div class="on"><svg><use href="#i-items"/></svg>Items</div><div><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">26</span>Items</b><span>Items a helper sold by barcode wait at the top for the owner to check</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span class="title">Staff</span><span class="small">Add</span></div>
+    <div class="body">
+      <div class="rows">
+        <div class="r"><span>Ravi<span class="sub">Helper</span></span><span class="acc">−</span></div>
+        <div style="padding-bottom:8px">
+          <div class="r"><span>Give discounts</span><span class="sw"></span></div>
+          <div class="r"><span>Add items</span><span class="sw"></span></div>
+          <div class="r"><span>See today's sales</span><span class="sw"></span></div>
+          <div class="r"><span>New PIN</span><span class="small">Reset</span></div>
+        </div>
+        <div class="r"><span>Priya<span class="sub">Helper, gives discounts</span></span><span class="acc">+</span></div>
+      </div>
+      <div class="rows" style="margin-top:12px"><div class="r"><span>Practice mode<span class="sub">Bills don't count</span></span><span class="sw"></span></div></div>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Add a helper</button></div>
+  </div><div class="cap"><b><span class="n">27</span>Staff</b><span>Two roles, three switches, PIN reset. Practice mode was the most asked-for feature in Shopify POS reviews</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Store</span></div>
+    <div class="body">
+      <div class="rows">
+        <div class="r"><span>Sharma Cafe<span class="sub">Cafe, Guntur</span></span><span class="acc">+</span></div>
+        <div class="r"><span>GST<span class="sub">37ABCDE1234F1Z5</span></span><span class="acc">+</span></div>
+        <div class="r"><span>UPI<span class="sub">sharmacafe@okaxis</span></span><span class="acc">+</span></div>
+        <div class="r"><span>Printer<span class="sub">58&nbsp;mm, Bluetooth</span></span><span class="acc">+</span></div>
+        <div class="r"><span>Staff<span class="sub">Ravi, Priya</span></span><span class="acc">+</span></div>
+      </div>
+      <div class="sec">Features</div>
+      <div class="rows">
+        <div class="r"><span>Item options</span><span class="sw on"></span></div>
+        <div class="r"><span>Stock</span><span class="sw"></span></div>
+        <div class="r"><span>Udhar</span><span class="sw"></span></div>
+      </div>
+      <p class="small quiet" style="margin-top:12px">Backed up at 6:40 pm</p>
+    </div>
+    <div class="tabs"><div><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div><svg><use href="#i-day"/></svg>Day</div><div class="on"><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">28</span>Store</b><span>Set once. Features are plain switches</span></div></div>
+</div>
+
+<!-- ============ 6 STATES ============ -->
+<div class="chapter"><h2>6 When things go wrong</h2><span class="who">Helper</span><span class="who admin">Admin</span><p>Soft title, plain words, two ways out. Selling never stops</p></div>
+<div class="row">
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>No signal</span></div>
+    <div class="top"><span class="title">Sharma Cafe</span></div>
+    <div class="banner soft"><span>No internet</span><span class="quiet">12 bills to sync</span></div>
+    <div class="body">
+      <div class="grid">
+        <div class="tile other"><b>Other amount</b></div>
+        <div class="tile"><b>Masala chai</b><div class="foot"><span>₹20</span></div></div>
+        <div class="tile"><b>Cappuccino</b><div class="foot"><span>₹120</span></div></div>
+        <div class="tile"><b>Filter coffee</b><div class="foot"><span>₹40</span></div></div>
+      </div>
+    </div>
+    <div class="cartbar"><span class="quiet">No items yet</span><button class="btn" style="opacity:.35">Charge</button></div>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)"><div class="on"><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-clock"/></svg>Close</div></div>
+  </div><div class="cap"><b><span class="n">29</span>Offline</b><span>A quiet line, not an alarm. Bills save on the phone and sync later. Shopify's top complaint is checkout freezing</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="body dim" style="display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="huge">₹280</div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="title" style="font-size:18px;margin-bottom:8px">Printer not found</div>
+      <p class="quiet" style="margin-bottom:16px">Check it is on and close by</p>
+      <div class="stack"><button class="btn wide">Try again</button><button class="btn wide line">Send on WhatsApp</button></div>
+    </div>
+  </div><div class="cap"><b><span class="n">30</span>Printer error</b><span>No codes, no blame, and a second way to give the bill. After Klarna's soft error sheets</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span></span><span></span></div>
+    <div class="body">
+      <div class="title" style="font-size:22px;margin-bottom:8px">Enter the code</div>
+      <p class="quiet" style="margin-bottom:24px">Sent to 98480 00000 <span class="link">Change</span></p>
+      <div class="otp"><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">4</i><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">8</i><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">2</i><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">1</i><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">7</i><i style="box-shadow:inset 0 0 0 1.5px var(--danger)">0</i></div>
+      <p class="small" style="text-align:center;margin-top:16px;color:var(--danger)">That code doesn't match</p>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide">Send a new code</button></div>
+  </div><div class="cap"><b><span class="n">31</span>Wrong code</b><span>Says what happened and what to do, in that order</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Bills</span></div>
+    <div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <svg width="40" height="40" style="color:var(--quiet);margin-bottom:16px"><use href="#i-bills"/></svg>
+      <p>No bills yet</p>
+      <p class="small quiet" style="margin-top:8px">Your first sale shows here</p>
+    </div>
+    <div style="padding:12px 24px 0"><button class="btn wide">Make a bill</button></div>
+    <div class="tabs" style="margin-top:12px"><div><svg><use href="#i-sell"/></svg>Sell</div><div class="on"><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div></div>
+  </div><div class="cap"><b><span class="n">32</span>Empty bills</b><span>Says when it fills and offers the next step. After Squarespace and Polaris empty states</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><svg width="24" height="24"><use href="#i-back"/></svg><span></span><span></span></div>
+    <div class="body">
+      <div class="title" style="font-size:22px;margin-bottom:8px">New PIN for Ravi</div>
+      <p class="quiet" style="margin-bottom:24px">The owner approves on their phone</p>
+      <ul class="tl">
+        <li>Asked the owner<span>Just now</span></li>
+        <li style="color:var(--quiet)">Owner says yes</li>
+        <li style="color:var(--quiet)">Ravi sets a new PIN</li>
+      </ul>
+    </div>
+    <div style="padding:12px 24px 28px"><button class="btn wide line">Owner types PIN here</button></div>
+  </div><div class="cap"><b><span class="n">33</span>Forgot PIN</b><span>Never a lock-out. Shopify merchants hate being locked out by a lost PIN</span></div></div>
+
+  <div class="shot"><div class="phone">
+    <div class="status"><span>9:41</span><span>4G</span></div>
+    <div class="top"><span class="title">Sharma Cafe</span><span class="pill" style="height:36px">Ravi</span></div>
+    <div class="banner"><span>Practice mode</span><span>Stop</span></div>
+    <div class="body">
+      <div class="grid">
+        <div class="tile other"><b>Other amount</b></div>
+        <div class="tile on"><b>Masala chai</b><i class="qty">1</i><div class="foot"><span>₹20</span></div></div>
+        <div class="tile"><b>Cappuccino</b><div class="foot"><span>₹120</span></div></div>
+        <div class="tile"><b>Filter coffee</b><div class="foot"><span>₹40</span></div></div>
+      </div>
+    </div>
+    <div class="cartbar"><span class="num">1 item</span><button class="btn">Charge ₹20</button></div>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)"><div class="on"><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-clock"/></svg>Close</div></div>
+  </div><div class="cap"><b><span class="n">34</span>Practice mode</b><span>A black line that can't be missed. Nothing is printed as a real bill or counted in taxes</span></div></div>
+</div>
+
+<!-- ============ 7 TABLET ============ -->
+<div class="chapter"><h2>7 Same app on a tablet</h2><span class="who">Helper</span><span class="who admin">Admin</span><p>Kirana preset, bill always open</p></div>
+<div class="row">
+  <div class="shot">
+    <div class="tablet">
+      <div class="side">
+        <div class="on"><svg><use href="#i-sell"/></svg>Sell</div><div><svg><use href="#i-bills"/></svg>Bills</div><div><svg><use href="#i-items"/></svg>Items</div><div><svg><use href="#i-day"/></svg>Day</div><div><svg><use href="#i-store"/></svg>Store</div>
+      </div>
+      <div style="flex:1;padding:24px 24px;display:flex;flex-direction:column;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="title">Gupta Kirana</span><span class="small quiet"><span class="dot"></span>Saved</span></div>
+        <div style="display:flex;gap:8px"><div class="search" style="flex:1"><svg><use href="#i-search"/></svg>Search or scan</div><div class="search" style="width:44px;padding:0;justify-content:center;color:var(--ink)"><svg><use href="#i-scan"/></svg></div></div>
+        <div class="pills"><span class="pill on">All</span><span class="pill">Grains</span><span class="pill">Dal</span><span class="pill">Oil</span><span class="pill">Dairy</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <div class="tile other"><b>Other amount</b></div>
+          <div class="tile on"><b>Sona masoori rice</b><div class="foot"><span>₹64 / kg</span><span class="stock">40&nbsp;kg</span></div></div>
+          <div class="tile on"><b>Wheat atta 5&nbsp;kg</b><i class="qty">5</i><div class="foot"><span>₹245</span><span class="stock">7 left</span></div></div>
+          <div class="tile on"><b>Butter 100&nbsp;g</b><i class="qty">1</i><div class="foot"><span>₹58</span><span class="stock">6 left</span></div></div>
+          <div class="tile"><b>Sunflower oil 1&nbsp;L</b><div class="foot"><span>₹155</span><span class="stock low">2 left</span></div></div>
+          <div class="tile"><b>Milk 500&nbsp;ml</b><div class="foot"><span>₹28</span><span class="stock">20 left</span></div></div>
+        </div>
+      </div>
+      <div style="width:360px;flex:none;background:var(--paper);display:flex;flex-direction:column;padding:24px 24px 24px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="title" style="font-size:16px">Bill</span><span class="small quiet">3 items</span></div>
+        <div class="ln"><div class="a"><span>Sona masoori rice</span><span class="num">₹80</span></div><div class="b"><span>₹64 / kg</span><span class="step-qty"><i>−</i><span>1.25&nbsp;kg</span><i>+</i></span></div></div>
+        <div class="ln"><div class="a"><span>Wheat atta 5&nbsp;kg</span><span class="num">₹1,225</span></div><div class="b"><span>₹245 each</span><span class="step-qty"><i>−</i><span>5</span><i>+</i></span></div></div>
+        <div class="ln"><div class="a"><span>Butter 100&nbsp;g</span><span class="num">₹58</span></div><div class="b"><span>₹58 each</span><span class="step-qty"><i>−</i><span>1</span><i>+</i></span></div></div>
+        <div style="margin-top:auto">
+          <div class="r" style="border:0"><span class="quiet">Customer</span><span class="quiet small">Add for udhar</span></div>
+          <button class="btn wide">Charge ₹1,363</button>
+        </div>
+      </div>
+    </div>
+    <div class="cap" style="max-width:620px"><b><span class="n">35</span>Sell, kirana tablet</b><span>Same rules on a bigger screen: Other amount first, 44 px −/+, loose items step by 250&nbsp;g</span></div>
+  </div>
+</div>
+</body>
+</html>

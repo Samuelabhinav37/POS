@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockups round 1</title>
+<style>
+:root{
+  --page:#f2f3f5;--paper:#fff;--ink:#111;--quiet:#64666c;--line:#dadde2;--fill:#e8eaed;--soft:#f3f4f6;--danger:#c4302b;--ok:#1f7a4d;
+  --frost:rgba(255,255,255,.84);
+  --sans:-apple-system,BlinkMacSystemFont,"Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  --serif:"Marcellus",Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.66,0,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+body{background:#e4e6ea;color:var(--ink);font:14px/1.5 var(--sans);padding:56px 40px 96px}
+h1{font:400 30px/1 var(--serif);letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.intro{color:var(--quiet);text-align:center;margin:12px auto 0;max-width:560px}
+.goals{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px auto 56px;max-width:760px}
+.goals span{border:1px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:48px 40px;margin-bottom:72px}
+.shot{display:flex;flex-direction:column;align-items:center;gap:14px}
+.cap{text-align:center;max-width:340px}
+.cap b{display:block;font-weight:400;font-size:15px}
+.cap span{color:var(--quiet);font-size:13px}
+
+/* device */
+.phone{width:360px;height:760px;background:var(--page);border-radius:36px;box-shadow:0 0 0 10px #111,0 40px 80px -30px rgba(0,0,0,.45);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.tablet{width:960px;height:600px;background:var(--page);border-radius:24px;box-shadow:0 0 0 12px #111,0 40px 80px -30px rgba(0,0,0,.45);overflow:hidden;position:relative;display:flex}
+.status{height:28px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--quiet)}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 20px 12px}
+.title{font:400 17px/1 var(--serif);letter-spacing:.12em;text-transform:uppercase}
+.quiet{color:var(--quiet)}
+.small{font-size:12px}
+.body{flex:1;overflow:hidden;padding:0 20px}
+.big{font:300 44px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.huge{font:300 56px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* parts */
+.search{height:42px;border-radius:99px;background:var(--paper);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--quiet);margin-bottom:12px}
+.search svg{width:16px;height:16px}
+.pills{display:flex;gap:8px;overflow:hidden;margin-bottom:14px}
+.pill{flex:none;height:32px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:none;display:inline-flex;align-items:center;font:13px var(--sans);color:var(--ink)}
+.pill.on{border-color:var(--ink)}
+.pill.fill{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--paper);border-radius:14px;padding:14px;height:86px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tile b{font-weight:400;font-size:14px;line-height:1.25}
+.tile span{color:var(--quiet);font-size:13px}
+.tile .qty{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center}
+.tile.on{box-shadow:inset 0 0 0 1px var(--ink)}
+.tile .stock{position:absolute;bottom:14px;right:14px;font-size:12px;color:var(--quiet)}
+.cartbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 20px;background:var(--frost);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.btn{height:52px;border:0;border-radius:99px;background:var(--ink);color:#fff;font:15px var(--sans);padding:0 26px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.wide{width:100%}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.soft{background:var(--paper);color:var(--ink)}
+.tabs{flex:none;height:64px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:1px solid var(--line)}
+.tabs div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--quiet)}
+.tabs div.on{color:var(--ink)}
+.tabs svg{width:20px;height:20px}
+.rows{background:var(--paper);border-radius:14px;padding:0 16px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r .sub{display:block;font-size:12px;color:var(--quiet)}
+.acc{font:300 20px/1 var(--sans);color:var(--quiet);width:20px;text-align:center}
+.sw{width:40px;height:24px;border-radius:99px;background:var(--fill);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--ink)}
+.sw.on::after{left:19px}
+.sec{font-size:13px;color:var(--quiet);margin:18px 4px 8px}
+.scrim{position:absolute;inset:0;background:rgba(17,17,17,.18);backdrop-filter:blur(6px)}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:var(--frost);backdrop-filter:blur(24px);border-radius:28px;padding:22px 20px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.3)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 18px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.dim{filter:blur(1px);opacity:.6}
+.qr{width:220px;height:220px;margin:0 auto;background:#fff;border-radius:18px;padding:16px}
+.qr svg{width:100%;height:100%}
+.step{display:flex;gap:6px;justify-content:center;margin:6px 0 26px}
+.step i{width:24px;height:3px;border-radius:2px;background:var(--line)}
+.step i.on{background:var(--ink)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type{background:var(--paper);border-radius:14px;height:64px;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:14px}
+.type svg{width:20px;height:20px;color:var(--quiet);flex:none}
+.type.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tip{background:var(--paper);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.tip svg{width:18px;height:18px;flex:none;margin-top:2px}
+.tip + .tip{margin-top:8px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:70px;margin-top:14px}
+.bars i{flex:1;background:var(--fill);border-radius:3px}
+.bars i.hi{background:var(--ink)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--quiet);margin-top:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--paper);border-radius:14px;padding:14px 16px}
+.receipt{width:300px;background:#fff;padding:22px 20px 26px;font:12px/1.45 "Courier New",monospace;color:#111;box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}
+.receipt .c{text-align:center}
+.receipt hr{border:0;border-top:1px dashed #999;margin:8px 0}
+.receipt .l{display:flex;justify-content:space-between;gap:8px}
+.receipt b{font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pad div{height:52px;border-radius:12px;background:var(--paper);display:grid;place-items:center;font:300 22px var(--sans)}
+.side{width:84px;flex:none;background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:20px;gap:22px}
+.side div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--quiet)}
+.side div.on{color:var(--ink)}
+.side svg{width:22px;height:22px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-sell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-bills" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 20V11M12 20V5M19 20v-6"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v9h14v-9"/><path d="M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></symbol>
+    <symbol id="i-plate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3a4 4 0 0 1-8 0z"/></symbol>
+    <symbol id="i-scissor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 18M8 15.5L20 6"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M10 7.5l4.5 7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-cake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h16v-7H4z"/><path d="M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0M12 13V9"/><path d="M12 6.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 16l5-5 3 3 6-6M14 8h5v5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2"/><path d="M7 14h10v6H7z"/></symbol>
+  </defs>
+</svg>
+
+<h1>POS</h1>
+<p class="intro">Round one mockups. A cafe on a phone, a kirana on a tablet, and the money screens that help the owner sell more and file taxes without stress</p>
+<div class="goals"><span>Easy to understand</span><span>Grow sales</span><span>Less friction</span><span>Legal by default</span><span>Taxes made easy</span></div>
+
+<!-- ROW 1: setup + sell -->
+<div class="row">
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="body" style="padding-top:28px">
+        <div class="step"><i class="on"></i><i></i><i></i></div>
+        <div class="title" style="text-align:center;font-size:22px;margin-bottom:8px">What do you sell</div>
+        <p class="quiet" style="text-align:center;margin-bottom:24px">We set up the rest for you</p>
+        <div class="types">
+          <div class="type on"><svg><use href="#i-cup"/></svg>Cafe</div>
+          <div class="type"><svg><use href="#i-plate"/></svg>Restaurant</div>
+          <div class="type"><svg><use href="#i-bag"/></svg>Grocery</div>
+          <div class="type"><svg><use href="#i-shirt"/></svg>Clothes</div>
+          <div class="type"><svg><use href="#i-scissor"/></svg>Salon</div>
+          <div class="type"><svg><use href="#i-pill"/></svg>Pharmacy</div>
+          <div class="type"><svg><use href="#i-phone"/></svg>Mobiles</div>
+          <div class="type"><svg><use href="#i-cake"/></svg>Bakery</div>
+          <div class="type"><svg><use href="#i-wrench"/></svg>Repair</div>
+          <div class="type"><svg><use href="#i-dots"/></svg>Other</div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 28px"><button class="btn wide">Continue</button></div>
+    </div>
+    <div class="cap"><b>Setup</b><span>3 questions: what you sell, shop name, UPI ID. Everything else starts right for the shop type</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Sharma Cafe</span><span class="small quiet"><span class="dot"></span>Saved</span></div>
+      <div class="body">
+        <div class="search"><svg><use href="#i-search"/></svg>Search items</div>
+        <div class="pills"><span class="pill on">All</span><span class="pill">Hot drinks</span><span class="pill">Cold</span><span class="pill">Snacks</span></div>
+        <div class="grid">
+          <div class="tile on"><b>Masala chai</b><span>₹20</span><i class="qty">2</i></div>
+          <div class="tile on"><b>Cappuccino</b><span>₹120</span><i class="qty">1</i></div>
+          <div class="tile"><b>Filter coffee</b><span>₹40</span></div>
+          <div class="tile"><b>Cold coffee</b><span>₹110</span></div>
+          <div class="tile on"><b>Veg sandwich</b><span>₹90</span><i class="qty">1</i></div>
+          <div class="tile"><b>Samosa</b><span>₹25</span></div>
+          <div class="tile"><b>Brownie</b><span>₹80</span></div>
+          <div class="tile"><b>Lemon tea</b><span>₹30</span></div>
+        </div>
+      </div>
+      <div class="cartbar"><span><span class="num">4 items</span><span class="small quiet" style="display:block">Tap to see</span></span><button class="btn">Charge ₹280</button></div>
+      <div class="tabs">
+        <div class="on"><svg><use href="#i-sell"/></svg>Sell</div>
+        <div><svg><use href="#i-bills"/></svg>Bills</div>
+        <div><svg><use href="#i-items"/></svg>Items</div>
+        <div><svg><use href="#i-day"/></svg>Day</div>
+        <div><svg><use href="#i-store"/></svg>Store</div>
+      </div>
+    </div>
+    <div class="cap"><b>Sell</b><span>Tap to add. The price lives in the only black button. Works offline</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top dim"><span class="title">Sharma Cafe</span></div>
+      <div class="body dim">
+        <div class="search"><svg><use href="#i-search"/></svg>Search items</div>
+        <div class="grid"><div class="tile"><b>Masala chai</b><span>₹20</span></div><div class="tile"><b>Cappuccino</b><span>₹120</span></div><div class="tile"><b>Filter coffee</b><span>₹40</span></div><div class="tile"><b>Cold coffee</b><span>₹110</span></div></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px"><span class="title" style="font-size:18px">Cappuccino</span><span class="num" style="font-size:18px">₹150</span></div>
+        <div class="sec" style="margin-top:0">Size</div>
+        <div class="pills"><span class="pill">Small</span><span class="pill on">Regular</span><span class="pill">Large +₹30</span></div>
+        <div class="sec">Milk</div>
+        <div class="pills"><span class="pill">Regular</span><span class="pill on">Oat +₹30</span><span class="pill">Almond +₹40</span></div>
+        <div class="sec">Extras</div>
+        <div class="pills"><span class="pill">Extra shot +₹30</span><span class="pill">No sugar</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 16px">
+          <span class="pill" style="width:44px;justify-content:center">−</span><span class="big" style="font-size:30px">1</span><span class="pill" style="width:44px;justify-content:center">+</span>
+        </div>
+        <button class="btn wide">Add</button>
+      </div>
+    </div>
+    <div class="cap"><b>Item options</b><span>Only for cafe and restaurant. Choices are outline pills, the total updates live</span></div>
+  </div>
+</div>
+
+<!-- ROW 2: pay, UPI, done -->
+<div class="row">
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top dim"><span class="title">Sharma Cafe</span></div>
+      <div class="body dim"><div class="grid"><div class="tile"><b>Masala chai</b><span>₹20</span></div><div class="tile"><b>Cappuccino</b><span>₹120</span></div></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div style="text-align:center;margin:6px 0 22px"><div class="huge">₹280</div><div class="small quiet" style="margin-top:8px">4 items, GST included</div></div>
+        <div class="rows" style="margin-bottom:16px">
+          <div class="r"><span>Masala chai ×2</span><span class="num">₹40</span></div>
+          <div class="r"><span>Cappuccino, oat<span class="sub">Regular</span></span><span class="num">₹150</span></div>
+          <div class="r"><span>Veg sandwich</span><span class="num">₹90</span></div>
+          <div class="r"><span class="quiet">Discount</span><span class="acc">+</span></div>
+        </div>
+        <div class="stack">
+          <button class="btn wide">UPI</button>
+          <button class="btn wide soft">Cash</button>
+          <button class="btn wide line">Split</button>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><b>Pay</b><span>One tap per way to pay. Split UPI and cash is a normal step, not a workaround</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><svg width="22" height="22"><use href="#i-back"/></svg><span class="title">UPI</span><span style="width:22px"></span></div>
+      <div class="body" style="text-align:center;padding-top:18px">
+        <div class="huge" style="margin-bottom:6px">₹280</div>
+        <p class="quiet small" style="margin-bottom:26px">Scan with any UPI app</p>
+        <div class="qr">
+          <svg viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#111" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zM23 1v5h5V1zM24 2h3v3h-3zM0 22h7v7H0zM1 23v5h5v-5zM2 24h3v3H2zM9 0h2v2H9zM13 1h3v1h-3zM17 0h2v3h-2zM9 4h3v2H9zM14 3h2v3h-2zM10 8h2v2h-2zM14 8h4v1h-4zM19 8h2v3h-2zM0 9h3v1H0zM4 9h2v3H4zM8 11h3v2H8zM12 10h2v3h-2zM16 11h2v2h-2zM22 9h3v2h-3zM26 9h3v1h-3zM1 13h2v3H1zM5 14h3v1H5zM9 15h2v2H9zM13 14h3v3h-3zM18 14h2v2h-2zM21 13h3v2h-3zM25 12h2v4h-2zM0 18h4v1H0zM6 17h2v3H6zM10 19h3v2h-3zM15 18h2v2h-2zM19 17h3v3h-3zM24 18h3v1h-3zM27 20h2v2h-2zM9 22h2v3H9zM13 23h3v2h-3zM17 22h2v2h-2zM21 22h3v2h-3zM25 23h2v2h-2zM9 27h4v2H9zM15 26h2v3h-2zM19 26h3v1h-3zM23 26h2v3h-2zM27 25h2v2h-2z"/></svg>
+        </div>
+        <p class="small quiet" style="margin-top:18px">sharmacafe@okaxis</p>
+      </div>
+      <div style="padding:16px 20px 28px" class="stack">
+        <button class="btn wide">Paid</button>
+        <button class="btn wide line">Cancel</button>
+      </div>
+    </div>
+    <div class="cap"><b>UPI</b><span>QR has the exact amount. No gateway, no fee. Owner taps Paid when the phone dings</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+        <div style="width:56px;height:56px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;margin-bottom:26px"><svg width="26" height="26"><use href="#i-check"/></svg></div>
+        <div class="huge">₹280</div>
+        <p class="quiet" style="margin-top:10px">Paid by UPI</p>
+        <p class="small quiet" style="margin-top:4px">Bill SC-0412</p>
+      </div>
+      <div style="padding:16px 20px 28px" class="stack">
+        <button class="btn wide">New sale</button>
+        <div class="split"><button class="btn line"><svg width="18" height="18"><use href="#i-print"/></svg>Print</button><button class="btn line"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</button></div>
+      </div>
+    </div>
+    <div class="cap"><b>Done</b><span>Amount big, status small. Bill is only made after payment, so it never says due by mistake</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="receipt">
+      <div class="c"><b>SHARMA CAFE</b><br>12 MG Road, Guntur 522002<br>GSTIN 37ABCDE1234F1Z5<br>Ph 98480 00000</div>
+      <hr>
+      <div class="c"><b>TAX INVOICE</b></div>
+      <div class="l"><span>Bill SC-0412</span><span>15-12-2026 18:42</span></div>
+      <hr>
+      <div class="l"><span>Item  HSN</span><span>Qty   Amt</span></div>
+      <div class="l"><span>Masala chai 996331</span><span>2   40.00</span></div>
+      <div class="l"><span>Cappuccino 996331</span><span>1  150.00</span></div>
+      <div class="l"><span>+ Oat milk</span><span></span></div>
+      <div class="l"><span>Veg sandwich 996331</span><span>1   90.00</span></div>
+      <hr>
+      <div class="l"><span>Taxable value</span><span>266.67</span></div>
+      <div class="l"><span>CGST 2.5%</span><span>6.67</span></div>
+      <div class="l"><span>SGST 2.5%</span><span>6.66</span></div>
+      <div class="l"><span>Round off</span><span>0.00</span></div>
+      <hr>
+      <div class="l"><b>TOTAL</b><b>₹280.00</b></div>
+      <div class="l"><span>Paid UPI</span><span>280.00</span></div>
+      <hr>
+      <div class="c">धन्यवाद, फिर आइए<br>Thank you, visit again</div>
+    </div>
+    <div class="cap"><b>Bill</b><span>GST invoice fields filled for you: GSTIN, HSN, CGST and SGST, bill number under 16 characters. Hindi prints right because the bill is printed as an image</span></div>
+  </div>
+</div>
+
+<!-- ROW 3: kirana tablet -->
+<div class="row">
+  <div class="shot">
+    <div class="tablet">
+      <div class="side">
+        <div class="on"><svg><use href="#i-sell"/></svg>Sell</div>
+        <div><svg><use href="#i-bills"/></svg>Bills</div>
+        <div><svg><use href="#i-items"/></svg>Items</div>
+        <div><svg><use href="#i-day"/></svg>Day</div>
+        <div><svg><use href="#i-store"/></svg>Store</div>
+      </div>
+      <div style="flex:1;padding:22px 24px;display:flex;flex-direction:column;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="title">Gupta Kirana</span><span class="small quiet"><span class="dot"></span>Saved</span></div>
+        <div style="display:flex;gap:8px"><div class="search" style="flex:1"><svg><use href="#i-search"/></svg>Search or scan</div><div class="search" style="width:42px;padding:0;justify-content:center;color:var(--ink)"><svg><use href="#i-scan"/></svg></div></div>
+        <div class="pills"><span class="pill on">All</span><span class="pill">Grains</span><span class="pill">Dal</span><span class="pill">Oil</span><span class="pill">Dairy</span><span class="pill">Snacks</span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <div class="tile on"><b>Sona masoori rice</b><span>₹64 / kg</span></div>
+          <div class="tile on"><b>Toor dal</b><span>₹150 / kg</span></div>
+          <div class="tile"><b>Sugar</b><span>₹46 / kg</span><span class="stock">8 kg</span></div>
+          <div class="tile"><b>Wheat atta 5 kg</b><span>₹245</span><span class="stock">12</span></div>
+          <div class="tile on"><b>Butter 100 g</b><span>₹58</span><span class="stock">6</span></div>
+          <div class="tile"><b>Sunflower oil 1 L</b><span>₹155</span><span class="stock">2</span></div>
+          <div class="tile"><b>Milk 500 ml</b><span>₹28</span><span class="stock">20</span></div>
+          <div class="tile"><b>Salt 1 kg</b><span>₹25</span><span class="stock">15</span></div>
+        </div>
+      </div>
+      <div style="width:330px;flex:none;background:var(--paper);display:flex;flex-direction:column;padding:22px 20px 20px;position:relative">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="title" style="font-size:15px">Bill</span><span class="small quiet">3 items</span></div>
+        <div class="r"><span>Sona masoori rice<span class="sub">1.25 kg × ₹64</span></span><span class="num">₹80</span></div>
+        <div class="r"><span>Butter 100 g</span><span class="num">₹58</span></div>
+        <div style="background:var(--soft);border-radius:14px;padding:14px;margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><span>Toor dal</span><span class="small quiet">₹150 / kg</span></div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin:10px 0 4px"><span class="big" style="font-size:36px">0.750</span><span class="quiet">kg</span><span style="margin-left:auto" class="num">₹112.50</span></div>
+          <div class="pills" style="margin:8px 0 0"><span class="pill">250 g</span><span class="pill">500 g</span><span class="pill on">750 g</span><span class="pill">1 kg</span></div>
+        </div>
+        <div style="margin-top:auto">
+          <div class="r" style="border:0"><span class="quiet">Customer</span><span class="quiet small">Add for udhar</span></div>
+          <button class="btn wide">Charge ₹251</button>
+        </div>
+      </div>
+    </div>
+    <div class="cap" style="max-width:600px"><b>Sell, kirana on a tablet</b><span>Same app, grocery preset. Weight entry with quick pills, barcode scan, stock shown on tiles, udhar one tap away. Round off to ₹251 is its own line on the bill</span></div>
+  </div>
+</div>
+
+<!-- ROW 4: day, taxes, bills, item -->
+<div class="row">
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Today</span><div class="pills" style="margin:0"><span class="pill fill">Day</span><span class="pill">Month</span></div></div>
+      <div class="body">
+        <div class="big" style="font-size:48px">₹8,460</div>
+        <p class="small quiet" style="margin-top:6px"><span style="color:var(--ok)">₹1,140 more</span> than last Monday</p>
+        <div class="split" style="margin-top:16px">
+          <div class="card"><span class="small quiet">UPI</span><div class="num" style="font-size:20px;font-weight:300">₹5,340</div></div>
+          <div class="card"><span class="small quiet">Cash</span><div class="num" style="font-size:20px;font-weight:300">₹3,120</div></div>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <span class="small quiet">Busiest hours</span>
+          <div class="bars"><i style="height:20%"></i><i class="hi" style="height:85%"></i><i class="hi" style="height:100%"></i><i style="height:45%"></i><i style="height:35%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:75%"></i><i style="height:50%"></i><i style="height:25%"></i></div>
+          <div class="axis"><span>7</span><span>12</span><span>5</span><span>9</span></div>
+        </div>
+        <div class="sec">Ideas for tomorrow</div>
+        <div class="tip"><svg><use href="#i-box"/></svg><span>Veg sandwich sold out by 1 pm three days this week<span class="sub quiet small" style="display:block">Make 10 more</span></span></div>
+        <div class="tip"><svg><use href="#i-up"/></svg><span>Brownie sells with cold coffee<span class="sub quiet small" style="display:block">Try a combo at ₹170</span></span></div>
+      </div>
+      <div style="padding:12px 20px 0"><button class="btn wide">Close day</button></div>
+      <div class="tabs" style="margin-top:12px">
+        <div><svg><use href="#i-sell"/></svg>Sell</div>
+        <div><svg><use href="#i-bills"/></svg>Bills</div>
+        <div><svg><use href="#i-items"/></svg>Items</div>
+        <div class="on"><svg><use href="#i-day"/></svg>Day</div>
+        <div><svg><use href="#i-store"/></svg>Store</div>
+      </div>
+    </div>
+    <div class="cap"><b>Day</b><span>One big number, then the few facts that help sell more tomorrow. Owner only; staff see just Close day</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Taxes</span><span class="pill">November</span></div>
+      <div class="body">
+        <span class="small quiet">GST collected</span>
+        <div class="big" style="font-size:48px;margin-top:4px">₹11,240</div>
+        <p class="small quiet" style="margin-top:6px">On sales of ₹2,36,040</p>
+        <div class="rows" style="margin-top:16px">
+          <div class="r"><span>CGST</span><span class="num">₹5,620</span></div>
+          <div class="r"><span>SGST</span><span class="num">₹5,620</span></div>
+          <div class="r"><span>Bills<span class="sub">SC-0001 to SC-2841</span></span><span class="num">2,841</span></div>
+          <div class="r"><span>Refunds<span class="sub">Credit notes</span></span><span class="num">6</span></div>
+        </div>
+        <div class="sec">Returns</div>
+        <div class="rows">
+          <div class="r"><span>GSTR-1<span class="sub">Due 11 December</span></span><span class="small"><svg width="16" height="16" style="vertical-align:-3px"><use href="#i-check"/></svg> Ready</span></div>
+          <div class="r"><span>GSTR-3B<span class="sub">Due 20 December</span></span><span class="small"><svg width="16" height="16" style="vertical-align:-3px"><use href="#i-check"/></svg> Ready</span></div>
+          <div class="r"><span>HSN summary</span><span class="small"><svg width="16" height="16" style="vertical-align:-3px"><use href="#i-check"/></svg> Ready</span></div>
+        </div>
+        <p class="small quiet" style="margin-top:14px">All bills kept safe for 6 years</p>
+      </div>
+      <div style="padding:16px 20px 28px" class="stack">
+        <button class="btn wide">Send to my CA</button>
+        <button class="btn wide line">Download</button>
+      </div>
+    </div>
+    <div class="cap"><b>Taxes</b><span>Inside Day, under Month. The month's GST is worked out from every bill, ready for GSTR-1 and GSTR-3B. One tap sends the files to the CA on WhatsApp or email</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Bills</span><div class="pills" style="margin:0"><span class="pill fill">All</span><span class="pill">Udhar</span><span class="pill">Held</span></div></div>
+      <div class="body">
+        <div class="search"><svg><use href="#i-search"/></svg>Bill number, item or phone</div>
+        <div class="sec" style="margin-top:6px">Today</div>
+        <div class="rows">
+          <div class="r"><span>SC-0412<span class="sub">6:42 pm, UPI</span></span><span class="num">₹280</span></div>
+          <div class="r"><span>SC-0411<span class="sub">6:38 pm, Cash</span></span><span class="num">₹60</span></div>
+          <div class="r"><span>SC-0410<span class="sub">6:31 pm, Split</span></span><span class="num">₹430</span></div>
+          <div class="r"><span>CN-0007<span class="sub">Refund for SC-0398</span></span><span class="num quiet">−₹120</span></div>
+          <div class="r"><span>SC-0409<span class="sub">6:20 pm, UPI</span></span><span class="num">₹150</span></div>
+        </div>
+      </div>
+      <div class="scrim" style="top:300px;background:none;backdrop-filter:none"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="title" style="font-size:18px">SC-0410</span><span class="num" style="font-size:18px">₹430</span></div>
+        <p class="small quiet" style="margin-bottom:16px">UPI ₹300, Cash ₹130</p>
+        <div class="stack">
+          <div class="split"><button class="btn line">Print</button><button class="btn line">WhatsApp</button></div>
+          <button class="btn wide line">Refund</button>
+        </div>
+        <p class="small quiet" style="text-align:center;margin-top:12px">Refund needs the owner PIN</p>
+      </div>
+    </div>
+    <div class="cap"><b>Bills</b><span>Paid bills never change. A refund makes a credit note linked to the bill, so the books always add up</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><svg width="22" height="22"><use href="#i-back"/></svg><span class="title">Item</span><span class="small">Save</span></div>
+      <div class="body">
+        <div class="rows">
+          <div class="r"><span class="quiet">Name</span><span>Cotton kurta</span></div>
+          <div class="r"><span class="quiet">Price</span><span class="num">₹899</span></div>
+          <div class="r"><span class="quiet">GST</span><span>5%, HSN 6211</span></div>
+          <div class="r"><span class="quiet">Category</span><span>Women</span></div>
+        </div>
+        <div class="sec">Sizes and colours</div>
+        <div class="rows">
+          <div class="r"><span>Sizes</span><span class="acc">−</span></div>
+          <div style="padding:0 0 14px" class="pills"><span class="pill on">S</span><span class="pill on">M</span><span class="pill on">L</span><span class="pill on">XL</span><span class="pill">+</span></div>
+          <div class="r"><span>Colours<span class="sub">Blue, Maroon</span></span><span class="acc">+</span></div>
+        </div>
+        <div class="sec">Stock</div>
+        <div class="rows">
+          <div class="r"><span>Track stock</span><span class="sw on"></span></div>
+          <div class="r"><span>In stock<span class="sub">All sizes and colours</span></span><span class="num">34</span></div>
+          <div class="r"><span>Tell me when below</span><span class="num">5</span></div>
+        </div>
+        <div class="sec">Barcode</div>
+        <div class="rows"><div class="r"><span>Scan or type</span><span class="acc">+</span></div></div>
+      </div>
+    </div>
+    <div class="cap"><b>Item, clothes shop</b><span>Name, price, GST always. Each feature the shop uses adds one row (here sizes, stock, barcode). A cafe never sees them</span></div>
+  </div>
+</div>
+
+<!-- ROW 5: PIN + store -->
+<div class="row">
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="body" style="padding-top:60px;text-align:center">
+        <div class="title" style="font-size:20px;margin-bottom:24px">Who is selling</div>
+        <div class="pills" style="justify-content:center;margin-bottom:28px"><span class="pill on">Ravi</span><span class="pill">Priya</span><span class="pill">Admin</span></div>
+        <div style="display:flex;justify-content:center;gap:14px;margin-bottom:24px"><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;background:var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i><i style="width:14px;height:14px;border-radius:50%;border:1px solid var(--ink)"></i></div>
+        <div class="pad"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div style="font-size:16px">⌫</div></div>
+      </div>
+    </div>
+    <div class="cap"><b>PIN</b><span>Only shows when staff are added. A one-person shop never sees it</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Sharma Cafe</span><span class="pill" style="height:28px"><svg width="14" height="14" style="margin-right:6px"><use href="#i-user"/></svg>Ravi</span></div>
+      <div class="body">
+        <div class="search"><svg><use href="#i-search"/></svg>Search items</div>
+        <div class="pills"><span class="pill on">All</span><span class="pill">Hot drinks</span><span class="pill">Cold</span><span class="pill">Snacks</span></div>
+        <div class="grid">
+          <div class="tile"><b>Masala chai</b><span>₹20</span></div>
+          <div class="tile"><b>Cappuccino</b><span>₹120</span></div>
+          <div class="tile"><b>Filter coffee</b><span>₹40</span></div>
+          <div class="tile"><b>Cold coffee</b><span>₹110</span></div>
+          <div class="tile"><b>Veg sandwich</b><span>₹90</span></div>
+          <div class="tile"><b>Samosa</b><span>₹25</span></div>
+          <div class="tile"><b>Brownie</b><span>₹80</span></div>
+          <div class="tile"><b>Lemon tea</b><span>₹30</span></div>
+        </div>
+      </div>
+      <div class="cartbar"><span class="quiet">No items yet</span><button class="btn" style="opacity:.35">Charge</button></div>
+      <div class="tabs" style="grid-template-columns:repeat(3,1fr)">
+        <div class="on"><svg><use href="#i-sell"/></svg>Sell</div>
+        <div><svg><use href="#i-bills"/></svg>Bills</div>
+        <div><svg><use href="#i-clock"/></svg>Close</div>
+      </div>
+    </div>
+    <div class="cap"><b>Staff view</b><span>Workers get 3 tabs: Sell, Bills (print and resend only), Close. No sales totals, no prices to edit, no refunds, no taxes</span></div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>4G</span></div>
+      <div class="top"><span class="title">Store</span></div>
+      <div class="body">
+        <div class="rows">
+          <div class="r"><span>Sharma Cafe<span class="sub">Cafe, Guntur</span></span><span class="acc">+</span></div>
+          <div class="r"><span>GST<span class="sub">Regular, 37ABCDE1234F1Z5</span></span><span class="acc">+</span></div>
+          <div class="r"><span>UPI<span class="sub">sharmacafe@okaxis</span></span><span class="acc">+</span></div>
+          <div class="r"><span>Printer<span class="sub">58 mm, Bluetooth</span></span><span class="acc">+</span></div>
+          <div class="r"><span>Language<span class="sub">English and हिन्दी on bills</span></span><span class="acc">+</span></div>
+        </div>
+        <div class="sec">Features</div>
+        <div class="rows">
+          <div class="r"><span>Item options</span><span class="sw on"></span></div>
+          <div class="r"><span>Tables</span><span class="sw"></span></div>
+          <div class="r"><span>Stock</span><span class="sw"></span></div>
+          <div class="r"><span>Udhar</span><span class="sw"></span></div>
+          <div class="r"><span>Staff</span><span class="sw"></span></div>
+          <div class="r"><span>Tips</span><span class="sw"></span></div>
+        </div>
+        <p class="small quiet" style="margin-top:14px">Backed up today at 6:40 pm</p>
+      </div>
+      <div class="tabs">
+        <div><svg><use href="#i-sell"/></svg>Sell</div>
+        <div><svg><use href="#i-bills"/></svg>Bills</div>
+        <div><svg><use href="#i-items"/></svg>Items</div>
+        <div><svg><use href="#i-day"/></svg>Day</div>
+        <div class="on"><svg><use href="#i-store"/></svg>Store</div>
+      </div>
+    </div>
+    <div class="cap"><b>Store, admin view</b><span>Admin gets all 5 tabs: Sell, Bills, Items, Day with analytics and taxes, Store. Features are plain switches, all in one price</span></div>
+  </div>
+</div>
+
+</body>
+</html>
