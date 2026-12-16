@@ -9,7 +9,7 @@ Every screen and feature is checked against these five.
 | Easy to understand | Plain words, one black button per screen, no training needed |
 | Grow sales | Day shows what sells, when, and what to do next (restock, push a slow item, collect udhar) |
 | Less friction | 2 taps to charge, nothing asks mid-sale, works offline |
-| Legal by default | Every bill follows GST rules (invoice fields, numbering, credit notes, bill of supply for non-GST shops). Records kept 6 years |
+| Legal by default | Every bill follows GST rules (invoice fields, numbering, credit notes, bill of supply for non-GST shops). Records kept 8 years (72 months from the annual return due date) |
 | Taxes made easy | Monthly GST summary ready for GSTR-1 and GSTR-3B, one tap to send to the CA, every bill and document stored and searchable |
 
 ## Simple version
