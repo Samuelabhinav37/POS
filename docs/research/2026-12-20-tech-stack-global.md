@@ -44,3 +44,29 @@
 ## Not checked
 
 Stripe Terminal country list for our first markets, Deliverect partner terms and fees, Star CloudPRNT HTTP details from Star's own spec, Safari 26 partial Web Bluetooth claim (single source).
+
+## What the big POS and fast food systems run (added 2026-12-20)
+
+| Company | What they run | Lesson for us |
+|---|---|---|
+| McDonald's | "Edge": Google Distributed Cloud servers inside thousands of restaurants, apps and AI run locally, cloud manages them ([McDonald's](https://corporate.mcdonalds.com/corpmcd/our-stories/article/mcd-google-cloud-announce-partnership.html), [Constellation](https://www.constellationr.com/insights/news/mcdonalds-strategy-bets-ai-digital-capabilities)) | Keep the store working without the cloud |
+| Chick-fil-A | Small Kubernetes cluster in every restaurant; each store's config in its own Git repo, pulled and applied by an in-store agent ([Chick-fil-A tech](https://medium.com/chick-fil-atech/edge-computing-at-chick-fil-a-2621f4b5a969), [GitOps](https://medium.com/chick-fil-atech/stumbling-into-gitops-at-the-edge-92924dfb2ca1)) | Store settings as versioned data that devices pull |
+| Taco Bell | Serverless order middleware on AWS, "serverless first" ([re:Invent API304](https://d1.awsstatic.com/events/reinvent/2021/Building_nextgen_applications_with_eventdriven_architectures_API304.pdf), [podcast](https://dev.to/realworldserverless/56-serverless-at-tacobell-with-robbie-kohler)) | Delivery and online orders on Workers fits |
+| Toast | Android devices; offline "local sync" through one device acting as hub on the shop network; without it, terminals do not see each other's orders; KDS with prep stations and item routing ([offline local sync](https://doc.toasttab.com/doc/platformguide/platformOfflineModeLocalSync.html), [routing](https://doc.toasttab.com/doc/platformguide/adminRoutingToPrepStations.html)) | Plan a local hub; route items to stations |
+| Square | Native apps; offline card payments with caps and a 24 h window (third-party sources) | Offline cards need a native payment SDK |
+| Shopify POS | Moved to React Native, then in 2026 reported back to Swift and Kotlin ([InfoQ](https://www.infoq.com/news/2026/09/shopify-drops-react-native/), [Shopify](https://shopify.engineering/five-years-of-react-native-at-shopify)) | Skip React Native; web core plus thin native shells only where hardware needs it |
+| Clover | Custom Android; Kotlin/Java apps; React Native and Flutter not recommended ([Clover](https://docs.clover.com/docs/clover-architecture)) | Same |
+| Oracle Simphony | Cloud with offline card storage on the payment device; Oracle advises a local endpoint for outages ([Oracle](https://docs.oracle.com/en/industries/oracle-payment-cloud/latest/opacs/c_offline_processing.htm)) | Local fallback again |
+| NCR Aloha | Cloud POS; on-site server or "Voyix Edge" for continuity ([NCR](https://www.ncrvoyix.com/restaurant/aloha-cloud-pos)) | Local fallback again |
+| PAR Brink | Cloud POS, registers keep running if one computer fails, needs good internet (reviews) | Cloud-only works for many, but outages hurt |
+| Odoo POS | Runs in any browser, offline through browser storage, IoT Box bridges printers and terminals, Epson ePOS printers direct ([Odoo docs](https://www.odoo.com/documentation/19.0/applications/sales/point_of_sale.html), [IoT](https://www.odoo.com/documentation/19.0/applications/sales/point_of_sale/hardware_network/pos_iot.html)) | Closest to our design; proves a browser POS works |
+
+### Changes to the picks
+
+| Change | Why |
+|---|---|
+| Sync protocol is transport-neutral: the same op messages over the cloud Durable Object now, and over an optional in-store hub later | Toast, McDonald's, Chick-fil-A, NCR and Oracle all keep devices in sync inside the store without internet |
+| Kitchen model: items route to prep stations; a station is a printer or a screen; bump to finish | Toast KDS routing |
+| Payment slot declares what each provider can do offline | Stripe JS and server-driven cannot take offline cards; mobile SDKs can |
+| Native shell only for hardware (Capacitor + native Stripe SDK for Tap to Pay and offline cards) | Shopify and Clover lean native; Odoo shows the web core is enough for the rest |
+| Store settings versioned and pulled by devices | Chick-fil-A GitOps pattern, without Kubernetes |
