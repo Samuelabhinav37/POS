@@ -1,0 +1,6904 @@
+[
+ {
+  "name": "in: round 6 order",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 3810,
+     "tax": 190
+    },
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 4762,
+     "tax": 238
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10476,
+     "tax": 524
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 19048,
+     "tax": 952,
+     "parts": [
+      476,
+      476
+     ]
+    }
+   ],
+   "taxable": 19048,
+   "tax": 952,
+   "rounding": 0,
+   "total": 20000
+  }
+ },
+ {
+  "name": "in: one chai not registered",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "taxOff": true,
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 2000,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 2000,
+   "tax": 0,
+   "rounding": 0,
+   "total": 2000
+  }
+ },
+ {
+  "name": "in: exclusive 18",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 10000,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 10000,
+     "net": 10000,
+     "taxable": 10000,
+     "tax": 1800
+    }
+   ],
+   "rates": [
+    {
+     "rate": 18,
+     "taxable": 10000,
+     "tax": 1800,
+     "parts": [
+      900,
+      900
+     ]
+    }
+   ],
+   "taxable": 10000,
+   "tax": 1800,
+   "rounding": 0,
+   "total": 11800
+  }
+ },
+ {
+  "name": "in: half kg",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 6050,
+    "qty": 500,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3025,
+     "net": 3025,
+     "taxable": 3025,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 3025,
+   "tax": 0,
+   "rounding": -25,
+   "total": 3000
+  }
+ },
+ {
+  "name": "us: corner cafe order 8%",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 450,
+    "qty": 2000,
+    "rate": 8
+   },
+   {
+    "price": 420,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 500,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 380,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 400,
+    "qty": 1000,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 900,
+     "net": 900,
+     "taxable": 900,
+     "tax": 72
+    },
+    {
+     "gross": 420,
+     "net": 420,
+     "taxable": 420,
+     "tax": 34
+    },
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 500,
+     "tax": 40
+    },
+    {
+     "gross": 380,
+     "net": 380,
+     "taxable": 380,
+     "tax": 30
+    },
+    {
+     "gross": 400,
+     "net": 400,
+     "taxable": 400,
+     "tax": 32
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 2600,
+     "tax": 208,
+     "parts": []
+    }
+   ],
+   "taxable": 2600,
+   "tax": 208,
+   "rounding": 0,
+   "total": 2808
+  }
+ },
+ {
+  "name": "us: nyc 8.875",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 2600,
+    "qty": 1000,
+    "rate": 8.875
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2600,
+     "net": 2600,
+     "taxable": 2600,
+     "tax": 231
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8.875,
+     "taxable": 2600,
+     "tax": 231,
+     "parts": []
+    }
+   ],
+   "taxable": 2600,
+   "tax": 231,
+   "rounding": 0,
+   "total": 2831
+  }
+ },
+ {
+  "name": "us: two dimes at 7% round once",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 10,
+    "qty": 1000,
+    "rate": 7
+   },
+   {
+    "price": 10,
+    "qty": 1000,
+    "rate": 7
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 10,
+     "net": 10,
+     "taxable": 10,
+     "tax": 1
+    },
+    {
+     "gross": 10,
+     "net": 10,
+     "taxable": 10,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 7,
+     "taxable": 20,
+     "tax": 1,
+     "parts": []
+    }
+   ],
+   "taxable": 20,
+   "tax": 1,
+   "rounding": 0,
+   "total": 21
+  }
+ },
+ {
+  "name": "in: random 7",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 18
+   },
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 250,
+    "rate": 18,
+    "discount": 7
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 18,
+    "discount": 18
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1200,
+     "net": 1200,
+     "taxable": 1200,
+     "tax": 0
+    },
+    {
+     "gross": 250,
+     "net": 250,
+     "taxable": 250,
+     "tax": 45
+    },
+    {
+     "gross": 4950,
+     "net": 4950,
+     "taxable": 4950,
+     "tax": 248
+    },
+    {
+     "gross": 8,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    },
+    {
+     "gross": 250,
+     "net": 232,
+     "taxable": 232,
+     "tax": 42
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 4950,
+     "tax": 248,
+     "parts": [
+      124,
+      124
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 483,
+     "tax": 87,
+     "parts": [
+      44,
+      43
+     ]
+    }
+   ],
+   "taxable": 6633,
+   "tax": 335,
+   "rounding": 32,
+   "total": 7000
+  }
+ },
+ {
+  "name": "in: random 8",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 2000,
+    "rate": 5,
+    "discount": 16327
+   },
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 22000,
+     "net": 5673,
+     "taxable": 5403,
+     "tax": 270
+    },
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3429,
+     "tax": 171
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 8832,
+     "tax": 441,
+     "parts": [
+      221,
+      220
+     ]
+    }
+   ],
+   "taxable": 8832,
+   "tax": 441,
+   "rounding": 27,
+   "total": 9300
+  }
+ },
+ {
+  "name": "in: random 9",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 2500,
+    "qty": 3000,
+    "rate": 40,
+    "discount": 6441
+   },
+   {
+    "price": 2000,
+    "qty": 12000,
+    "rate": 18
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 7500,
+     "net": 1059,
+     "taxable": 1059,
+     "tax": 424
+    },
+    {
+     "gross": 24000,
+     "net": 24000,
+     "taxable": 24000,
+     "tax": 4320
+    },
+    {
+     "gross": 1200,
+     "net": 1200,
+     "taxable": 1200,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 18,
+     "taxable": 24000,
+     "tax": 4320,
+     "parts": [
+      2160,
+      2160
+     ]
+    },
+    {
+     "rate": 40,
+     "taxable": 1059,
+     "tax": 424,
+     "parts": [
+      212,
+      212
+     ]
+    }
+   ],
+   "taxable": 26259,
+   "tax": 4744,
+   "rounding": -3,
+   "total": 31000
+  }
+ },
+ {
+  "name": "in: random 10",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 750,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 1695,
+  "expect": {
+   "lines": [
+    {
+     "gross": 8250,
+     "net": 6555,
+     "taxable": 6243,
+     "tax": 312
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 6243,
+     "tax": 312,
+     "parts": [
+      156,
+      156
+     ]
+    }
+   ],
+   "taxable": 6243,
+   "tax": 312,
+   "rounding": 45,
+   "total": 6600
+  }
+ },
+ {
+  "name": "in: random 11",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1500,
+    "rate": 5,
+    "discount": 1406
+   },
+   {
+    "price": 11000,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 4000,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 6000,
+     "net": 4594,
+     "taxable": 4375,
+     "tax": 219
+    },
+    {
+     "gross": 33000,
+     "net": 33000,
+     "taxable": 31429,
+     "tax": 1571
+    },
+    {
+     "gross": 48000,
+     "net": 48000,
+     "taxable": 45714,
+     "tax": 2286
+    },
+    {
+     "gross": 4425,
+     "net": 4425,
+     "taxable": 4214,
+     "tax": 211
+    },
+    {
+     "gross": 42000,
+     "net": 42000,
+     "taxable": 42000,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 85732,
+     "tax": 4287,
+     "parts": [
+      2145,
+      2142
+     ]
+    }
+   ],
+   "taxable": 127732,
+   "tax": 4287,
+   "rounding": -19,
+   "total": 132000
+  }
+ },
+ {
+  "name": "in: random 12",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 3
+   },
+   {
+    "price": 14000,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 999,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 4000,
+    "qty": 3000,
+    "rate": 12,
+    "discount": 1068
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 999,
+     "net": 999,
+     "taxable": 970,
+     "tax": 29
+    },
+    {
+     "gross": 21000,
+     "net": 21000,
+     "taxable": 20000,
+     "tax": 1000
+    },
+    {
+     "gross": 11988,
+     "net": 11988,
+     "taxable": 11417,
+     "tax": 571
+    },
+    {
+     "gross": 28000,
+     "net": 28000,
+     "taxable": 26667,
+     "tax": 1333
+    },
+    {
+     "gross": 14000,
+     "net": 14000,
+     "taxable": 11864,
+     "tax": 2136
+    },
+    {
+     "gross": 12000,
+     "net": 10932,
+     "taxable": 9761,
+     "tax": 1171
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 970,
+     "tax": 29,
+     "parts": [
+      15,
+      14
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 58084,
+     "tax": 2904,
+     "parts": [
+      1453,
+      1451
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 9761,
+     "tax": 1171,
+     "parts": [
+      586,
+      585
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 11864,
+     "tax": 2136,
+     "parts": [
+      1068,
+      1068
+     ]
+    }
+   ],
+   "taxable": 80679,
+   "tax": 6240,
+   "rounding": -19,
+   "total": 86900
+  }
+ },
+ {
+  "name": "in: random 13",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 33,
+    "qty": 12000,
+    "rate": 12
+   },
+   {
+    "price": 2000,
+    "qty": 750,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 837,
+  "expect": {
+   "lines": [
+    {
+     "gross": 396,
+     "net": 221,
+     "taxable": 197,
+     "tax": 24
+    },
+    {
+     "gross": 1500,
+     "net": 838,
+     "taxable": 798,
+     "tax": 40
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 798,
+     "tax": 40,
+     "parts": [
+      20,
+      20
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 197,
+     "tax": 24,
+     "parts": [
+      12,
+      12
+     ]
+    }
+   ],
+   "taxable": 995,
+   "tax": 64,
+   "rounding": 41,
+   "total": 1100
+  }
+ },
+ {
+  "name": "in: random 14",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 9610
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11000,
+     "net": 1390,
+     "taxable": 1387,
+     "tax": 3
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1387,
+     "tax": 3,
+     "parts": [
+      2,
+      1
+     ]
+    }
+   ],
+   "taxable": 1387,
+   "tax": 3,
+   "rounding": 10,
+   "total": 1400
+  }
+ },
+ {
+  "name": "in: random 15",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 3000,
+    "qty": 1000,
+    "rate": 18,
+    "discount": 1052
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 3
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "billDiscount": 765,
+  "expect": {
+   "lines": [
+    {
+     "gross": 14850,
+     "net": 14475,
+     "taxable": 14475,
+     "tax": 724
+    },
+    {
+     "gross": 3000,
+     "net": 1899,
+     "taxable": 1899,
+     "tax": 342
+    },
+    {
+     "gross": 2500,
+     "net": 2437,
+     "taxable": 2437,
+     "tax": 73
+    },
+    {
+     "gross": 11000,
+     "net": 10722,
+     "taxable": 10722,
+     "tax": 1930
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 2437,
+     "tax": 73,
+     "parts": [
+      37,
+      36
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 14475,
+     "tax": 724,
+     "parts": [
+      362,
+      362
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 12621,
+     "tax": 2272,
+     "parts": [
+      1136,
+      1136
+     ]
+    }
+   ],
+   "taxable": 29533,
+   "tax": 3069,
+   "rounding": -2,
+   "total": 32600
+  }
+ },
+ {
+  "name": "in: random 16",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 17700,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 12
+   },
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 6665,
+  "expect": {
+   "lines": [
+    {
+     "gross": 17700,
+     "net": 12463,
+     "taxable": 11870,
+     "tax": 593
+    },
+    {
+     "gross": 25,
+     "net": 17,
+     "taxable": 17,
+     "tax": 0
+    },
+    {
+     "gross": 1200,
+     "net": 845,
+     "taxable": 754,
+     "tax": 91
+    },
+    {
+     "gross": 3600,
+     "net": 2535,
+     "taxable": 2414,
+     "tax": 121
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 14284,
+     "tax": 714,
+     "parts": [
+      358,
+      356
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 754,
+     "tax": 91,
+     "parts": [
+      46,
+      45
+     ]
+    }
+   ],
+   "taxable": 15055,
+   "tax": 805,
+   "rounding": 40,
+   "total": 15900
+  }
+ },
+ {
+  "name": "in: random 17",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 0.25
+   },
+   {
+    "price": 3500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3591,
+     "tax": 9
+    },
+    {
+     "gross": 7000,
+     "net": 7000,
+     "taxable": 6667,
+     "tax": 333
+    },
+    {
+     "gross": 4950,
+     "net": 4950,
+     "taxable": 4950,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 3591,
+     "tax": 9,
+     "parts": [
+      5,
+      4
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 6667,
+     "tax": 333,
+     "parts": [
+      167,
+      166
+     ]
+    }
+   ],
+   "taxable": 15208,
+   "tax": 342,
+   "rounding": 50,
+   "total": 15600
+  }
+ },
+ {
+  "name": "in: random 18",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 14000,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "billDiscount": 14059,
+  "expect": {
+   "lines": [
+    {
+     "gross": 14000,
+     "net": 3826,
+     "taxable": 3826,
+     "tax": 191
+    },
+    {
+     "gross": 396,
+     "net": 108,
+     "taxable": 108,
+     "tax": 5
+    },
+    {
+     "gross": 4950,
+     "net": 1353,
+     "taxable": 1353,
+     "tax": 244
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 3934,
+     "tax": 196,
+     "parts": [
+      99,
+      97
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 1353,
+     "tax": 244,
+     "parts": [
+      122,
+      122
+     ]
+    }
+   ],
+   "taxable": 5287,
+   "tax": 440,
+   "rounding": -27,
+   "total": 5700
+  }
+ },
+ {
+  "name": "in: random 19",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 12000,
+    "rate": 0,
+    "discount": 42830
+   },
+   {
+    "price": 14000,
+    "qty": 2000,
+    "rate": 0,
+    "discount": 25388
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 59400,
+     "net": 16570,
+     "taxable": 16570,
+     "tax": 0
+    },
+    {
+     "gross": 28000,
+     "net": 2612,
+     "taxable": 2612,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 19182,
+   "tax": 0,
+   "rounding": 18,
+   "total": 19200
+  }
+ },
+ {
+  "name": "in: random 20",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 11000,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 3000,
+    "qty": 2000,
+    "rate": 3,
+    "discount": 1671
+   },
+   {
+    "price": 33,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 4000,
+    "qty": 12000,
+    "rate": 0.25,
+    "discount": 39620
+   },
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 358
+   }
+  ],
+  "billDiscount": 12460,
+  "expect": {
+   "lines": [
+    {
+     "gross": 6000,
+     "net": 2618,
+     "taxable": 2493,
+     "tax": 125
+    },
+    {
+     "gross": 2750,
+     "net": 1200,
+     "taxable": 1143,
+     "tax": 57
+    },
+    {
+     "gross": 6000,
+     "net": 1889,
+     "taxable": 1834,
+     "tax": 55
+    },
+    {
+     "gross": 8,
+     "net": 4,
+     "taxable": 4,
+     "tax": 0
+    },
+    {
+     "gross": 48000,
+     "net": 3657,
+     "taxable": 3648,
+     "tax": 9
+    },
+    {
+     "gross": 999,
+     "net": 280,
+     "taxable": 279,
+     "tax": 1
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 3927,
+     "tax": 10,
+     "parts": [
+      6,
+      4
+     ]
+    },
+    {
+     "rate": 3,
+     "taxable": 1834,
+     "tax": 55,
+     "parts": [
+      28,
+      27
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 3640,
+     "tax": 182,
+     "parts": [
+      92,
+      90
+     ]
+    }
+   ],
+   "taxable": 9401,
+   "tax": 247,
+   "rounding": -48,
+   "total": 9600
+  }
+ },
+ {
+  "name": "in: random 21",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 14000,
+    "qty": 1500,
+    "rate": 0.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 21000,
+     "net": 21000,
+     "taxable": 21000,
+     "tax": 53
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 21000,
+     "tax": 53,
+     "parts": [
+      27,
+      26
+     ]
+    }
+   ],
+   "taxable": 21000,
+   "tax": 53,
+   "rounding": 47,
+   "total": 21100
+  }
+ },
+ {
+  "name": "in: random 22",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 33,
+    "qty": 2000,
+    "rate": 0.25
+   }
+  ],
+  "billDiscount": 14,
+  "expect": {
+   "lines": [
+    {
+     "gross": 66,
+     "net": 52,
+     "taxable": 52,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 52,
+     "tax": 0,
+     "parts": [
+      0,
+      0
+     ]
+    }
+   ],
+   "taxable": 52,
+   "tax": 0,
+   "rounding": 48,
+   "total": 100
+  }
+ },
+ {
+  "name": "in: random 23",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 750,
+    "rate": 12,
+    "discount": 742
+   },
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 0.25
+   },
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 12
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3000,
+     "net": 2258,
+     "taxable": 2016,
+     "tax": 242
+    },
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 1995,
+     "tax": 5
+    },
+    {
+     "gross": 3713,
+     "net": 3713,
+     "taxable": 3315,
+     "tax": 398
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1995,
+     "tax": 5,
+     "parts": [
+      3,
+      2
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 5331,
+     "tax": 640,
+     "parts": [
+      320,
+      320
+     ]
+    }
+   ],
+   "taxable": 7326,
+   "tax": 645,
+   "rounding": 29,
+   "total": 8000
+  }
+ },
+ {
+  "name": "in: random 24",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 999,
+    "qty": 1500,
+    "rate": 40,
+    "discount": 711
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1499,
+     "net": 788,
+     "taxable": 563,
+     "tax": 225
+    }
+   ],
+   "rates": [
+    {
+     "rate": 40,
+     "taxable": 563,
+     "tax": 225,
+     "parts": [
+      113,
+      112
+     ]
+    }
+   ],
+   "taxable": 563,
+   "tax": 225,
+   "rounding": 12,
+   "total": 800
+  }
+ },
+ {
+  "name": "in: random 25",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 2500,
+    "qty": 12000,
+    "rate": 0
+   },
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 0.25,
+    "discount": 265
+   },
+   {
+    "price": 2000,
+    "qty": 750,
+    "rate": 40,
+    "discount": 736
+   },
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 1200,
+    "qty": 2000,
+    "rate": 0.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 30000,
+     "net": 30000,
+     "taxable": 30000,
+     "tax": 0
+    },
+    {
+     "gross": 750,
+     "net": 485,
+     "taxable": 485,
+     "tax": 1
+    },
+    {
+     "gross": 1500,
+     "net": 764,
+     "taxable": 764,
+     "tax": 306
+    },
+    {
+     "gross": 999,
+     "net": 999,
+     "taxable": 999,
+     "tax": 50
+    },
+    {
+     "gross": 2400,
+     "net": 2400,
+     "taxable": 2400,
+     "tax": 6
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 2885,
+     "tax": 7,
+     "parts": [
+      4,
+      3
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 999,
+     "tax": 50,
+     "parts": [
+      25,
+      25
+     ]
+    },
+    {
+     "rate": 40,
+     "taxable": 764,
+     "tax": 306,
+     "parts": [
+      153,
+      153
+     ]
+    }
+   ],
+   "taxable": 34648,
+   "tax": 363,
+   "rounding": -11,
+   "total": 35000
+  }
+ },
+ {
+  "name": "in: random 26",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 1500,
+    "rate": 12
+   },
+   {
+    "price": 17700,
+    "qty": 1000,
+    "rate": 3,
+    "discount": 6508
+   },
+   {
+    "price": 2500,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 12000,
+    "rate": 5,
+    "discount": 35362
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 17700,
+    "qty": 2000,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 8932,
+  "expect": {
+   "lines": [
+    {
+     "gross": 7425,
+     "net": 6638,
+     "taxable": 5927,
+     "tax": 711
+    },
+    {
+     "gross": 17700,
+     "net": 10006,
+     "taxable": 9715,
+     "tax": 291
+    },
+    {
+     "gross": 3750,
+     "net": 3353,
+     "taxable": 3193,
+     "tax": 160
+    },
+    {
+     "gross": 59400,
+     "net": 21491,
+     "taxable": 20468,
+     "tax": 1023
+    },
+    {
+     "gross": 2500,
+     "net": 2235,
+     "taxable": 1894,
+     "tax": 341
+    },
+    {
+     "gross": 35400,
+     "net": 31650,
+     "taxable": 30143,
+     "tax": 1507
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 9715,
+     "tax": 291,
+     "parts": [
+      146,
+      145
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 53804,
+     "tax": 2690,
+     "parts": [
+      1346,
+      1344
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 5927,
+     "tax": 711,
+     "parts": [
+      356,
+      355
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 1894,
+     "tax": 341,
+     "parts": [
+      171,
+      170
+     ]
+    }
+   ],
+   "taxable": 71340,
+   "tax": 4033,
+   "rounding": 27,
+   "total": 75400
+  }
+ },
+ {
+  "name": "in: random 27",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 14000,
+    "qty": 12000,
+    "rate": 12
+   },
+   {
+    "price": 11000,
+    "qty": 12000,
+    "rate": 3,
+    "discount": 102991
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 40
+   },
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 3
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 999,
+     "net": 999,
+     "taxable": 847,
+     "tax": 152
+    },
+    {
+     "gross": 168000,
+     "net": 168000,
+     "taxable": 150000,
+     "tax": 18000
+    },
+    {
+     "gross": 132000,
+     "net": 29009,
+     "taxable": 28164,
+     "tax": 845
+    },
+    {
+     "gross": 42000,
+     "net": 42000,
+     "taxable": 30000,
+     "tax": 12000
+    },
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3495,
+     "tax": 105
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 31659,
+     "tax": 950,
+     "parts": [
+      476,
+      474
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 150000,
+     "tax": 18000,
+     "parts": [
+      9000,
+      9000
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 847,
+     "tax": 152,
+     "parts": [
+      76,
+      76
+     ]
+    },
+    {
+     "rate": 40,
+     "taxable": 30000,
+     "tax": 12000,
+     "parts": [
+      6000,
+      6000
+     ]
+    }
+   ],
+   "taxable": 212506,
+   "tax": 31102,
+   "rounding": -8,
+   "total": 243600
+  }
+ },
+ {
+  "name": "in: random 28",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 750,
+    "rate": 12
+   }
+  ],
+  "billDiscount": 738,
+  "expect": {
+   "lines": [
+    {
+     "gross": 900,
+     "net": 162,
+     "taxable": 162,
+     "tax": 19
+    }
+   ],
+   "rates": [
+    {
+     "rate": 12,
+     "taxable": 162,
+     "tax": 19,
+     "parts": [
+      10,
+      9
+     ]
+    }
+   ],
+   "taxable": 162,
+   "tax": 19,
+   "rounding": 19,
+   "total": 200
+  }
+ },
+ {
+  "name": "in: random 29",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 250,
+    "rate": 40
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1000,
+     "net": 1000,
+     "taxable": 714,
+     "tax": 286
+    }
+   ],
+   "rates": [
+    {
+     "rate": 40,
+     "taxable": 714,
+     "tax": 286,
+     "parts": [
+      143,
+      143
+     ]
+    }
+   ],
+   "taxable": 714,
+   "tax": 286,
+   "rounding": 0,
+   "total": 1000
+  }
+ },
+ {
+  "name": "in: random 30",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 750,
+    "rate": 0.25
+   },
+   {
+    "price": 2000,
+    "qty": 3000,
+    "rate": 3
+   },
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 3797,
+  "expect": {
+   "lines": [
+    {
+     "gross": 8250,
+     "net": 6162,
+     "taxable": 6147,
+     "tax": 15
+    },
+    {
+     "gross": 6000,
+     "net": 4481,
+     "taxable": 4350,
+     "tax": 131
+    },
+    {
+     "gross": 750,
+     "net": 560,
+     "taxable": 533,
+     "tax": 27
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 6147,
+     "tax": 15,
+     "parts": [
+      8,
+      7
+     ]
+    },
+    {
+     "rate": 3,
+     "taxable": 4350,
+     "tax": 131,
+     "parts": [
+      66,
+      65
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 533,
+     "tax": 27,
+     "parts": [
+      14,
+      13
+     ]
+    }
+   ],
+   "taxable": 11030,
+   "tax": 173,
+   "rounding": -3,
+   "total": 11200
+  }
+ },
+ {
+  "name": "in: random 31",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 250,
+    "rate": 0.25
+   },
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 12
+   },
+   {
+    "price": 11000,
+    "qty": 250,
+    "rate": 18
+   },
+   {
+    "price": 1200,
+    "qty": 250,
+    "rate": 12
+   },
+   {
+    "price": 2500,
+    "qty": 250,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1000,
+     "net": 1000,
+     "taxable": 1000,
+     "tax": 3
+    },
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 2000,
+     "tax": 240
+    },
+    {
+     "gross": 2750,
+     "net": 2750,
+     "taxable": 2750,
+     "tax": 495
+    },
+    {
+     "gross": 300,
+     "net": 300,
+     "taxable": 300,
+     "tax": 36
+    },
+    {
+     "gross": 625,
+     "net": 625,
+     "taxable": 625,
+     "tax": 31
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1000,
+     "tax": 3,
+     "parts": [
+      2,
+      1
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 625,
+     "tax": 31,
+     "parts": [
+      16,
+      15
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 2300,
+     "tax": 276,
+     "parts": [
+      138,
+      138
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 2750,
+     "tax": 495,
+     "parts": [
+      248,
+      247
+     ]
+    }
+   ],
+   "taxable": 6675,
+   "tax": 805,
+   "rounding": 20,
+   "total": 7500
+  }
+ },
+ {
+  "name": "in: random 32",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 12000,
+    "rate": 0.25
+   }
+  ],
+  "billDiscount": 5270,
+  "expect": {
+   "lines": [
+    {
+     "gross": 48000,
+     "net": 42730,
+     "taxable": 42623,
+     "tax": 107
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 42623,
+     "tax": 107,
+     "parts": [
+      54,
+      53
+     ]
+    }
+   ],
+   "taxable": 42623,
+   "tax": 107,
+   "rounding": -30,
+   "total": 42700
+  }
+ },
+ {
+  "name": "in: random 33",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1000,
+    "rate": 18,
+    "discount": 740
+   },
+   {
+    "price": 3500,
+    "qty": 250,
+    "rate": 18,
+    "discount": 32
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 3260,
+     "taxable": 3260,
+     "tax": 587
+    },
+    {
+     "gross": 875,
+     "net": 843,
+     "taxable": 843,
+     "tax": 152
+    }
+   ],
+   "rates": [
+    {
+     "rate": 18,
+     "taxable": 4103,
+     "tax": 739,
+     "parts": [
+      370,
+      369
+     ]
+    }
+   ],
+   "taxable": 4103,
+   "tax": 739,
+   "rounding": -42,
+   "total": 4800
+  }
+ },
+ {
+  "name": "in: random 34",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 33,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 2000,
+    "qty": 12000,
+    "rate": 18
+   },
+   {
+    "price": 33,
+    "qty": 12000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 33,
+     "net": 33,
+     "taxable": 28,
+     "tax": 5
+    },
+    {
+     "gross": 24000,
+     "net": 24000,
+     "taxable": 20339,
+     "tax": 3661
+    },
+    {
+     "gross": 396,
+     "net": 396,
+     "taxable": 377,
+     "tax": 19
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 377,
+     "tax": 19,
+     "parts": [
+      10,
+      9
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 20367,
+     "tax": 3666,
+     "parts": [
+      1834,
+      1832
+     ]
+    }
+   ],
+   "taxable": 20744,
+   "tax": 3685,
+   "rounding": -29,
+   "total": 24400
+  }
+ },
+ {
+  "name": "in: random 35",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 5,
+    "discount": 1120
+   }
+  ],
+  "billDiscount": 64,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1200,
+     "net": 16,
+     "taxable": 15,
+     "tax": 1
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 15,
+     "tax": 1,
+     "parts": [
+      1,
+      0
+     ]
+    }
+   ],
+   "taxable": 15,
+   "tax": 1,
+   "rounding": -16,
+   "total": 0
+  }
+ },
+ {
+  "name": "in: random 36",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 0,
+    "discount": 1578
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 12,
+    "discount": 2329
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3600,
+     "net": 2022,
+     "taxable": 2022,
+     "tax": 0
+    },
+    {
+     "gross": 11000,
+     "net": 8671,
+     "taxable": 7742,
+     "tax": 929
+    }
+   ],
+   "rates": [
+    {
+     "rate": 12,
+     "taxable": 7742,
+     "tax": 929,
+     "parts": [
+      465,
+      464
+     ]
+    }
+   ],
+   "taxable": 9764,
+   "tax": 929,
+   "rounding": 7,
+   "total": 10700
+  }
+ },
+ {
+  "name": "in: random 37",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 1000,
+    "rate": 12
+   },
+   {
+    "price": 2500,
+    "qty": 1500,
+    "rate": 3
+   },
+   {
+    "price": 3500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 2500,
+    "qty": 1500,
+    "rate": 0.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3000,
+     "net": 3000,
+     "taxable": 2679,
+     "tax": 321
+    },
+    {
+     "gross": 3750,
+     "net": 3750,
+     "taxable": 3641,
+     "tax": 109
+    },
+    {
+     "gross": 7000,
+     "net": 7000,
+     "taxable": 6667,
+     "tax": 333
+    },
+    {
+     "gross": 1238,
+     "net": 1238,
+     "taxable": 1238,
+     "tax": 0
+    },
+    {
+     "gross": 3750,
+     "net": 3750,
+     "taxable": 3741,
+     "tax": 9
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 3741,
+     "tax": 9,
+     "parts": [
+      5,
+      4
+     ]
+    },
+    {
+     "rate": 3,
+     "taxable": 3641,
+     "tax": 109,
+     "parts": [
+      55,
+      54
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 6667,
+     "tax": 333,
+     "parts": [
+      167,
+      166
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 2679,
+     "tax": 321,
+     "parts": [
+      161,
+      160
+     ]
+    }
+   ],
+   "taxable": 17966,
+   "tax": 772,
+   "rounding": -38,
+   "total": 18700
+  }
+ },
+ {
+  "name": "in: random 38",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 2500,
+    "qty": 3000,
+    "rate": 3
+   },
+   {
+    "price": 3500,
+    "qty": 750,
+    "rate": 5,
+    "discount": 499
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 7500,
+     "net": 7500,
+     "taxable": 7282,
+     "tax": 218
+    },
+    {
+     "gross": 2625,
+     "net": 2126,
+     "taxable": 2025,
+     "tax": 101
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 7282,
+     "tax": 218,
+     "parts": [
+      109,
+      109
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 2025,
+     "tax": 101,
+     "parts": [
+      51,
+      50
+     ]
+    }
+   ],
+   "taxable": 9307,
+   "tax": 319,
+   "rounding": -26,
+   "total": 9600
+  }
+ },
+ {
+  "name": "in: random 39",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 3000,
+    "rate": 12
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 12000,
+     "net": 12000,
+     "taxable": 10714,
+     "tax": 1286
+    }
+   ],
+   "rates": [
+    {
+     "rate": 12,
+     "taxable": 10714,
+     "tax": 1286,
+     "parts": [
+      643,
+      643
+     ]
+    }
+   ],
+   "taxable": 10714,
+   "tax": 1286,
+   "rounding": 0,
+   "total": 12000
+  }
+ },
+ {
+  "name": "in: random 40",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 4000,
+     "tax": 200
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 4000,
+     "tax": 200,
+     "parts": [
+      100,
+      100
+     ]
+    }
+   ],
+   "taxable": 4000,
+   "tax": 200,
+   "rounding": 0,
+   "total": 4200
+  }
+ },
+ {
+  "name": "in: random 41",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 750,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 1500,
+    "rate": 18,
+    "discount": 10133
+   },
+   {
+    "price": 4000,
+    "qty": 750,
+    "rate": 3
+   },
+   {
+    "price": 2500,
+    "qty": 750,
+    "rate": 0.25,
+    "discount": 1000
+   },
+   {
+    "price": 2000,
+    "qty": 1500,
+    "rate": 12
+   },
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2250,
+     "net": 2250,
+     "taxable": 2143,
+     "tax": 107
+    },
+    {
+     "gross": 21000,
+     "net": 10867,
+     "taxable": 9209,
+     "tax": 1658
+    },
+    {
+     "gross": 3000,
+     "net": 3000,
+     "taxable": 2913,
+     "tax": 87
+    },
+    {
+     "gross": 1875,
+     "net": 875,
+     "taxable": 873,
+     "tax": 2
+    },
+    {
+     "gross": 3000,
+     "net": 3000,
+     "taxable": 2679,
+     "tax": 321
+    },
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 1905,
+     "tax": 95
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 873,
+     "tax": 2,
+     "parts": [
+      1,
+      1
+     ]
+    },
+    {
+     "rate": 3,
+     "taxable": 2913,
+     "tax": 87,
+     "parts": [
+      44,
+      43
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 4048,
+     "tax": 202,
+     "parts": [
+      102,
+      100
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 2679,
+     "tax": 321,
+     "parts": [
+      161,
+      160
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 9209,
+     "tax": 1658,
+     "parts": [
+      829,
+      829
+     ]
+    }
+   ],
+   "taxable": 19722,
+   "tax": 2270,
+   "rounding": 8,
+   "total": 22000
+  }
+ },
+ {
+  "name": "in: random 42",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 40
+   },
+   {
+    "price": 4950,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 1500,
+    "rate": 40
+   },
+   {
+    "price": 33,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 11000,
+    "qty": 1500,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 7857,
+     "tax": 3143
+    },
+    {
+     "gross": 14850,
+     "net": 14850,
+     "taxable": 14143,
+     "tax": 707
+    },
+    {
+     "gross": 26550,
+     "net": 26550,
+     "taxable": 18964,
+     "tax": 7586
+    },
+    {
+     "gross": 8,
+     "net": 8,
+     "taxable": 8,
+     "tax": 0
+    },
+    {
+     "gross": 16500,
+     "net": 16500,
+     "taxable": 15714,
+     "tax": 786
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 29865,
+     "tax": 1493,
+     "parts": [
+      747,
+      746
+     ]
+    },
+    {
+     "rate": 40,
+     "taxable": 26821,
+     "tax": 10729,
+     "parts": [
+      5365,
+      5364
+     ]
+    }
+   ],
+   "taxable": 56686,
+   "tax": 12222,
+   "rounding": -8,
+   "total": 68900
+  }
+ },
+ {
+  "name": "in: random 43",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 3
+   },
+   {
+    "price": 33,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 3
+   },
+   {
+    "price": 4950,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 1000,
+    "rate": 3
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 750,
+     "net": 750,
+     "taxable": 750,
+     "tax": 23
+    },
+    {
+     "gross": 25,
+     "net": 25,
+     "taxable": 25,
+     "tax": 0
+    },
+    {
+     "gross": 250,
+     "net": 250,
+     "taxable": 250,
+     "tax": 8
+    },
+    {
+     "gross": 59400,
+     "net": 59400,
+     "taxable": 59400,
+     "tax": 2970
+    },
+    {
+     "gross": 42000,
+     "net": 42000,
+     "taxable": 42000,
+     "tax": 2100
+    },
+    {
+     "gross": 14000,
+     "net": 14000,
+     "taxable": 14000,
+     "tax": 420
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 15000,
+     "tax": 451,
+     "parts": [
+      226,
+      225
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 101400,
+     "tax": 5070,
+     "parts": [
+      2535,
+      2535
+     ]
+    }
+   ],
+   "taxable": 116425,
+   "tax": 5521,
+   "rounding": -46,
+   "total": 121900
+  }
+ },
+ {
+  "name": "in: random 44",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 3000,
+    "rate": 0.25
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 3
+   },
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 18
+   }
+  ],
+  "billDiscount": 2154,
+  "expect": {
+   "lines": [
+    {
+     "gross": 14850,
+     "net": 13297,
+     "taxable": 13297,
+     "tax": 33
+    },
+    {
+     "gross": 5000,
+     "net": 4477,
+     "taxable": 4477,
+     "tax": 134
+    },
+    {
+     "gross": 750,
+     "net": 672,
+     "taxable": 672,
+     "tax": 121
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 13297,
+     "tax": 33,
+     "parts": [
+      17,
+      16
+     ]
+    },
+    {
+     "rate": 3,
+     "taxable": 4477,
+     "tax": 134,
+     "parts": [
+      67,
+      67
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 672,
+     "tax": 121,
+     "parts": [
+      61,
+      60
+     ]
+    }
+   ],
+   "taxable": 18446,
+   "tax": 288,
+   "rounding": -34,
+   "total": 18700
+  }
+ },
+ {
+  "name": "in: random 45",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 33,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 3
+   }
+  ],
+  "billDiscount": 2174,
+  "expect": {
+   "lines": [
+    {
+     "gross": 33,
+     "net": 16,
+     "taxable": 16,
+     "tax": 0
+    },
+    {
+     "gross": 2997,
+     "net": 1457,
+     "taxable": 1388,
+     "tax": 69
+    },
+    {
+     "gross": 1200,
+     "net": 583,
+     "taxable": 566,
+     "tax": 17
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 566,
+     "tax": 17,
+     "parts": [
+      9,
+      8
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 1388,
+     "tax": 69,
+     "parts": [
+      35,
+      34
+     ]
+    }
+   ],
+   "taxable": 1970,
+   "tax": 86,
+   "rounding": 44,
+   "total": 2100
+  }
+ },
+ {
+  "name": "in: random 46",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 3000,
+    "rate": 12
+   },
+   {
+    "price": 999,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 9000,
+     "net": 9000,
+     "taxable": 8036,
+     "tax": 964
+    },
+    {
+     "gross": 2997,
+     "net": 2997,
+     "taxable": 2854,
+     "tax": 143
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 2854,
+     "tax": 143,
+     "parts": [
+      72,
+      71
+     ]
+    },
+    {
+     "rate": 12,
+     "taxable": 8036,
+     "tax": 964,
+     "parts": [
+      482,
+      482
+     ]
+    }
+   ],
+   "taxable": 10890,
+   "tax": 1107,
+   "rounding": 3,
+   "total": 12000
+  }
+ },
+ {
+  "name": "in: random 47",
+  "policy": {
+   "inclusive": true,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1500,
+    "rate": 18,
+    "discount": 4719
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 6000,
+     "net": 1281,
+     "taxable": 1086,
+     "tax": 195
+    }
+   ],
+   "rates": [
+    {
+     "rate": 18,
+     "taxable": 1086,
+     "tax": 195,
+     "parts": [
+      98,
+      97
+     ]
+    }
+   ],
+   "taxable": 1086,
+   "tax": 195,
+   "rounding": 19,
+   "total": 1300
+  }
+ },
+ {
+  "name": "in: random 48",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 40,
+    "discount": 12558
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 885
+   },
+   {
+    "price": 11000,
+    "qty": 750,
+    "rate": 5,
+    "discount": 6293
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 11000,
+     "tax": 1980
+    },
+    {
+     "gross": 42000,
+     "net": 29442,
+     "taxable": 29442,
+     "tax": 11777
+    },
+    {
+     "gross": 2500,
+     "net": 1615,
+     "taxable": 1615,
+     "tax": 4
+    },
+    {
+     "gross": 8250,
+     "net": 1957,
+     "taxable": 1957,
+     "tax": 98
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1615,
+     "tax": 4,
+     "parts": [
+      2,
+      2
+     ]
+    },
+    {
+     "rate": 5,
+     "taxable": 1957,
+     "tax": 98,
+     "parts": [
+      49,
+      49
+     ]
+    },
+    {
+     "rate": 18,
+     "taxable": 11000,
+     "tax": 1980,
+     "parts": [
+      990,
+      990
+     ]
+    },
+    {
+     "rate": 40,
+     "taxable": 29442,
+     "tax": 11777,
+     "parts": [
+      5889,
+      5888
+     ]
+    }
+   ],
+   "taxable": 44014,
+   "tax": 13859,
+   "rounding": 27,
+   "total": 57900
+  }
+ },
+ {
+  "name": "in: random 49",
+  "policy": {
+   "inclusive": false,
+   "perLine": true,
+   "parts": [
+    "CGST",
+    "SGST"
+   ],
+   "cashStep": 100
+  },
+  "lines": [
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 40
+   },
+   {
+    "price": 3500,
+    "qty": 3000,
+    "rate": 12,
+    "discount": 136
+   },
+   {
+    "price": 14000,
+    "qty": 250,
+    "rate": 5,
+    "discount": 3272
+   },
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 40
+   }
+  ],
+  "taxOff": true,
+  "billDiscount": 4943,
+  "expect": {
+   "lines": [
+    {
+     "gross": 250,
+     "net": 172,
+     "taxable": 172,
+     "tax": 0
+    },
+    {
+     "gross": 10500,
+     "net": 7120,
+     "taxable": 7120,
+     "tax": 0
+    },
+    {
+     "gross": 3500,
+     "net": 157,
+     "taxable": 157,
+     "tax": 0
+    },
+    {
+     "gross": 4950,
+     "net": 3400,
+     "taxable": 3400,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 10849,
+   "tax": 0,
+   "rounding": -49,
+   "total": 10800
+  }
+ },
+ {
+  "name": "us: random 50",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 350,
+    "qty": 1000,
+    "rate": 7.25,
+    "discount": 214
+   },
+   {
+    "price": 950,
+    "qty": 3000,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 350,
+     "net": 136,
+     "taxable": 127,
+     "tax": 9
+    },
+    {
+     "gross": 2850,
+     "net": 2850,
+     "taxable": 2639,
+     "tax": 211
+    }
+   ],
+   "rates": [
+    {
+     "rate": 7.25,
+     "taxable": 127,
+     "tax": 9,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 2639,
+     "tax": 211,
+     "parts": []
+    }
+   ],
+   "taxable": 2766,
+   "tax": 220,
+   "rounding": 0,
+   "total": 2986
+  }
+ },
+ {
+  "name": "us: random 51",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 750,
+    "rate": 7.25
+   },
+   {
+    "price": 1999,
+    "qty": 750,
+    "rate": 6
+   },
+   {
+    "price": 500,
+    "qty": 12000,
+    "rate": 9.5
+   },
+   {
+    "price": 390,
+    "qty": 1000,
+    "rate": 6.625
+   },
+   {
+    "price": 7,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 350,
+    "qty": 3000,
+    "rate": 9.5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 9375,
+     "net": 9375,
+     "taxable": 8741,
+     "tax": 634
+    },
+    {
+     "gross": 1499,
+     "net": 1499,
+     "taxable": 1414,
+     "tax": 85
+    },
+    {
+     "gross": 6000,
+     "net": 6000,
+     "taxable": 5479,
+     "tax": 521
+    },
+    {
+     "gross": 390,
+     "net": 390,
+     "taxable": 366,
+     "tax": 24
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 1050,
+     "net": 1050,
+     "taxable": 959,
+     "tax": 91
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6,
+     "taxable": 1414,
+     "tax": 85,
+     "parts": []
+    },
+    {
+     "rate": 6.625,
+     "taxable": 366,
+     "tax": 24,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 8741,
+     "tax": 634,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 6438,
+     "tax": 612,
+     "parts": []
+    }
+   ],
+   "taxable": 16961,
+   "tax": 1355,
+   "rounding": 0,
+   "total": 18316
+  }
+ },
+ {
+  "name": "us: random 52",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 890,
+    "qty": 12000,
+    "rate": 6
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 10680,
+     "net": 10680,
+     "taxable": 10680,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 10680,
+   "tax": 0,
+   "rounding": 0,
+   "total": 10680
+  }
+ },
+ {
+  "name": "us: random 53",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 7,
+    "qty": 1500,
+    "rate": 8
+   },
+   {
+    "price": 350,
+    "qty": 1500,
+    "rate": 6.625
+   },
+   {
+    "price": 450,
+    "qty": 1000,
+    "rate": 8.875
+   },
+   {
+    "price": 7,
+    "qty": 750,
+    "rate": 6.625
+   }
+  ],
+  "billDiscount": 806,
+  "expect": {
+   "lines": [
+    {
+     "gross": 11,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 525,
+     "net": 98,
+     "taxable": 92,
+     "tax": 6
+    },
+    {
+     "gross": 450,
+     "net": 84,
+     "taxable": 77,
+     "tax": 7
+    },
+    {
+     "gross": 5,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 93,
+     "tax": 6,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 2,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 77,
+     "tax": 7,
+     "parts": []
+    }
+   ],
+   "taxable": 172,
+   "tax": 13,
+   "rounding": 0,
+   "total": 185
+  }
+ },
+ {
+  "name": "us: random 54",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 450,
+    "qty": 3000,
+    "rate": 10.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1350,
+     "net": 1350,
+     "taxable": 1224,
+     "tax": 126
+    }
+   ],
+   "rates": [
+    {
+     "rate": 10.25,
+     "taxable": 1224,
+     "tax": 126,
+     "parts": []
+    }
+   ],
+   "taxable": 1224,
+   "tax": 126,
+   "rounding": 0,
+   "total": 1350
+  }
+ },
+ {
+  "name": "us: random 55",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 1000,
+    "rate": 4.712
+   },
+   {
+    "price": 320,
+    "qty": 750,
+    "rate": 6
+   },
+   {
+    "price": 450,
+    "qty": 250,
+    "rate": 8.875
+   },
+   {
+    "price": 950,
+    "qty": 750,
+    "rate": 10.25
+   }
+  ],
+  "billDiscount": 2646,
+  "expect": {
+   "lines": [
+    {
+     "gross": 12500,
+     "net": 10062,
+     "taxable": 9609,
+     "tax": 453
+    },
+    {
+     "gross": 240,
+     "net": 193,
+     "taxable": 182,
+     "tax": 11
+    },
+    {
+     "gross": 113,
+     "net": 91,
+     "taxable": 84,
+     "tax": 7
+    },
+    {
+     "gross": 713,
+     "net": 574,
+     "taxable": 521,
+     "tax": 53
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 9609,
+     "tax": 453,
+     "parts": []
+    },
+    {
+     "rate": 6,
+     "taxable": 182,
+     "tax": 11,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 84,
+     "tax": 7,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 521,
+     "tax": 53,
+     "parts": []
+    }
+   ],
+   "taxable": 10396,
+   "tax": 524,
+   "rounding": 0,
+   "total": 10920
+  }
+ },
+ {
+  "name": "us: random 56",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 500,
+    "qty": 1000,
+    "rate": 0,
+    "discount": 487
+   },
+   {
+    "price": 890,
+    "qty": 3000,
+    "rate": 8.875
+   },
+   {
+    "price": 950,
+    "qty": 12000,
+    "rate": 8.875
+   },
+   {
+    "price": 7,
+    "qty": 2000,
+    "rate": 6
+   }
+  ],
+  "billDiscount": 9178,
+  "expect": {
+   "lines": [
+    {
+     "gross": 500,
+     "net": 4,
+     "taxable": 4,
+     "tax": 0
+    },
+    {
+     "gross": 2670,
+     "net": 932,
+     "taxable": 932,
+     "tax": 83
+    },
+    {
+     "gross": 11400,
+     "net": 3978,
+     "taxable": 3978,
+     "tax": 353
+    },
+    {
+     "gross": 14,
+     "net": 5,
+     "taxable": 5,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6,
+     "taxable": 5,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 4910,
+     "tax": 436,
+     "parts": []
+    }
+   ],
+   "taxable": 4919,
+   "tax": 436,
+   "rounding": 0,
+   "total": 5355
+  }
+ },
+ {
+  "name": "us: random 57",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1999,
+    "qty": 1000,
+    "rate": 8.875
+   },
+   {
+    "price": 1999,
+    "qty": 750,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1999,
+     "net": 1999,
+     "taxable": 1999,
+     "tax": 177
+    },
+    {
+     "gross": 1499,
+     "net": 1499,
+     "taxable": 1499,
+     "tax": 120
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 1499,
+     "tax": 120,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 1999,
+     "tax": 177,
+     "parts": []
+    }
+   ],
+   "taxable": 3498,
+   "tax": 297,
+   "rounding": 0,
+   "total": 3795
+  }
+ },
+ {
+  "name": "us: random 58",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 380,
+    "qty": 1000,
+    "rate": 7.25
+   },
+   {
+    "price": 390,
+    "qty": 12000,
+    "rate": 6
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 380,
+     "net": 380,
+     "taxable": 354,
+     "tax": 26
+    },
+    {
+     "gross": 4680,
+     "net": 4680,
+     "taxable": 4415,
+     "tax": 265
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6,
+     "taxable": 4415,
+     "tax": 265,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 354,
+     "tax": 26,
+     "parts": []
+    }
+   ],
+   "taxable": 4769,
+   "tax": 291,
+   "rounding": 0,
+   "total": 5060
+  }
+ },
+ {
+  "name": "us: random 59",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 420,
+    "qty": 250,
+    "rate": 8
+   },
+   {
+    "price": 350,
+    "qty": 1500,
+    "rate": 6.625
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 105,
+     "net": 105,
+     "taxable": 105,
+     "tax": 8
+    },
+    {
+     "gross": 525,
+     "net": 525,
+     "taxable": 525,
+     "tax": 35
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 525,
+     "tax": 35,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 105,
+     "tax": 8,
+     "parts": []
+    }
+   ],
+   "taxable": 630,
+   "tax": 43,
+   "rounding": 0,
+   "total": 673
+  }
+ },
+ {
+  "name": "us: random 60",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 250,
+    "rate": 7.25,
+    "discount": 1238
+   },
+   {
+    "price": 950,
+    "qty": 750,
+    "rate": 6.625
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3125,
+     "net": 1887,
+     "taxable": 1887,
+     "tax": 137
+    },
+    {
+     "gross": 713,
+     "net": 713,
+     "taxable": 713,
+     "tax": 47
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 713,
+     "tax": 47,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 1887,
+     "tax": 137,
+     "parts": []
+    }
+   ],
+   "taxable": 2600,
+   "tax": 184,
+   "rounding": 0,
+   "total": 2784
+  }
+ },
+ {
+  "name": "us: random 61",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 890,
+    "qty": 3000,
+    "rate": 4.712
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2670,
+     "net": 2670,
+     "taxable": 2550,
+     "tax": 120
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 2550,
+     "tax": 120,
+     "parts": []
+    }
+   ],
+   "taxable": 2550,
+   "tax": 120,
+   "rounding": 0,
+   "total": 2670
+  }
+ },
+ {
+  "name": "us: random 62",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 450,
+    "qty": 250,
+    "rate": 6.625
+   },
+   {
+    "price": 380,
+    "qty": 1000,
+    "rate": 9.5,
+    "discount": 38
+   },
+   {
+    "price": 1,
+    "qty": 1000,
+    "rate": 10.25,
+    "discount": 0
+   },
+   {
+    "price": 320,
+    "qty": 750,
+    "rate": 9.5
+   }
+  ],
+  "taxOff": true,
+  "billDiscount": 424,
+  "expect": {
+   "lines": [
+    {
+     "gross": 113,
+     "net": 44,
+     "taxable": 44,
+     "tax": 0
+    },
+    {
+     "gross": 380,
+     "net": 134,
+     "taxable": 134,
+     "tax": 0
+    },
+    {
+     "gross": 1,
+     "net": 0,
+     "taxable": 0,
+     "tax": 0
+    },
+    {
+     "gross": 240,
+     "net": 94,
+     "taxable": 94,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 272,
+   "tax": 0,
+   "rounding": 0,
+   "total": 272
+  }
+ },
+ {
+  "name": "us: random 63",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 320,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 7,
+    "qty": 1500,
+    "rate": 0,
+    "discount": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 320,
+     "net": 320,
+     "taxable": 320,
+     "tax": 26
+    },
+    {
+     "gross": 11,
+     "net": 6,
+     "taxable": 6,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 320,
+     "tax": 26,
+     "parts": []
+    }
+   ],
+   "taxable": 326,
+   "tax": 26,
+   "rounding": 0,
+   "total": 352
+  }
+ },
+ {
+  "name": "us: random 64",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 450,
+    "qty": 1500,
+    "rate": 8.875,
+    "discount": 167
+   },
+   {
+    "price": 380,
+    "qty": 750,
+    "rate": 0,
+    "discount": 121
+   }
+  ],
+  "taxOff": true,
+  "billDiscount": 470,
+  "expect": {
+   "lines": [
+    {
+     "gross": 675,
+     "net": 153,
+     "taxable": 153,
+     "tax": 0
+    },
+    {
+     "gross": 285,
+     "net": 49,
+     "taxable": 49,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 202,
+   "tax": 0,
+   "rounding": 0,
+   "total": 202
+  }
+ },
+ {
+  "name": "us: random 65",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 12000,
+    "rate": 8
+   },
+   {
+    "price": 450,
+    "qty": 3000,
+    "rate": 4.712,
+    "discount": 57
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 150000,
+     "net": 150000,
+     "taxable": 138889,
+     "tax": 11111
+    },
+    {
+     "gross": 1350,
+     "net": 1293,
+     "taxable": 1235,
+     "tax": 58
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 1235,
+     "tax": 58,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 138889,
+     "tax": 11111,
+     "parts": []
+    }
+   ],
+   "taxable": 140124,
+   "tax": 11169,
+   "rounding": 0,
+   "total": 151293
+  }
+ },
+ {
+  "name": "us: random 66",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 380,
+    "qty": 3000,
+    "rate": 7.25,
+    "discount": 24
+   },
+   {
+    "price": 950,
+    "qty": 12000,
+    "rate": 0
+   },
+   {
+    "price": 7,
+    "qty": 3000,
+    "rate": 6,
+    "discount": 9
+   },
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 8
+   }
+  ],
+  "taxOff": true,
+  "billDiscount": 6083,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1140,
+     "net": 584,
+     "taxable": 584,
+     "tax": 0
+    },
+    {
+     "gross": 11400,
+     "net": 5968,
+     "taxable": 5968,
+     "tax": 0
+    },
+    {
+     "gross": 21,
+     "net": 6,
+     "taxable": 6,
+     "tax": 0
+    },
+    {
+     "gross": 238,
+     "net": 125,
+     "taxable": 125,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 6683,
+   "tax": 0,
+   "rounding": 0,
+   "total": 6683
+  }
+ },
+ {
+  "name": "us: random 67",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 890,
+    "qty": 250,
+    "rate": 6.625
+   },
+   {
+    "price": 350,
+    "qty": 12000,
+    "rate": 6.625,
+    "discount": 1726
+   },
+   {
+    "price": 1,
+    "qty": 1500,
+    "rate": 8
+   }
+  ],
+  "billDiscount": 676,
+  "expect": {
+   "lines": [
+    {
+     "gross": 223,
+     "net": 167,
+     "taxable": 167,
+     "tax": 11
+    },
+    {
+     "gross": 4200,
+     "net": 1854,
+     "taxable": 1854,
+     "tax": 123
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 2021,
+     "tax": 134,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 2,
+     "tax": 0,
+     "parts": []
+    }
+   ],
+   "taxable": 2023,
+   "tax": 134,
+   "rounding": 0,
+   "total": 2157
+  }
+ },
+ {
+  "name": "us: random 68",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 350,
+    "qty": 2000,
+    "rate": 6.625
+   },
+   {
+    "price": 7,
+    "qty": 3000,
+    "rate": 8.875
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 700,
+     "net": 700,
+     "taxable": 700,
+     "tax": 46
+    },
+    {
+     "gross": 21,
+     "net": 21,
+     "taxable": 21,
+     "tax": 2
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 700,
+     "tax": 46,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 21,
+     "tax": 2,
+     "parts": []
+    }
+   ],
+   "taxable": 721,
+   "tax": 48,
+   "rounding": 0,
+   "total": 769
+  }
+ },
+ {
+  "name": "us: random 69",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 1500,
+    "rate": 6.625
+   },
+   {
+    "price": 1,
+    "qty": 2000,
+    "rate": 4.712
+   },
+   {
+    "price": 450,
+    "qty": 750,
+    "rate": 7.25,
+    "discount": 55
+   },
+   {
+    "price": 1,
+    "qty": 1000,
+    "rate": 8,
+    "discount": 1
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1425,
+     "net": 1425,
+     "taxable": 1425,
+     "tax": 94
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 338,
+     "net": 283,
+     "taxable": 283,
+     "tax": 21
+    },
+    {
+     "gross": 1,
+     "net": 0,
+     "taxable": 0,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 2,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 6.625,
+     "taxable": 1425,
+     "tax": 94,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 283,
+     "tax": 21,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 0,
+     "tax": 0,
+     "parts": []
+    }
+   ],
+   "taxable": 1710,
+   "tax": 115,
+   "rounding": 0,
+   "total": 1825
+  }
+ },
+ {
+  "name": "us: random 70",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1,
+    "qty": 1000,
+    "rate": 4.712
+   },
+   {
+    "price": 320,
+    "qty": 12000,
+    "rate": 6,
+    "discount": 2133
+   },
+   {
+    "price": 7,
+    "qty": 1500,
+    "rate": 6
+   },
+   {
+    "price": 890,
+    "qty": 1000,
+    "rate": 7.25,
+    "discount": 685
+   },
+   {
+    "price": 12500,
+    "qty": 750,
+    "rate": 8,
+    "discount": 5976
+   },
+   {
+    "price": 890,
+    "qty": 250,
+    "rate": 4.712
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    },
+    {
+     "gross": 3840,
+     "net": 1707,
+     "taxable": 1611,
+     "tax": 96
+    },
+    {
+     "gross": 11,
+     "net": 11,
+     "taxable": 10,
+     "tax": 1
+    },
+    {
+     "gross": 890,
+     "net": 205,
+     "taxable": 191,
+     "tax": 14
+    },
+    {
+     "gross": 9375,
+     "net": 3399,
+     "taxable": 3147,
+     "tax": 252
+    },
+    {
+     "gross": 223,
+     "net": 223,
+     "taxable": 213,
+     "tax": 10
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 214,
+     "tax": 10,
+     "parts": []
+    },
+    {
+     "rate": 6,
+     "taxable": 1621,
+     "tax": 97,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 191,
+     "tax": 14,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 3147,
+     "tax": 252,
+     "parts": []
+    }
+   ],
+   "taxable": 5173,
+   "tax": 373,
+   "rounding": 0,
+   "total": 5546
+  }
+ },
+ {
+  "name": "us: random 71",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 320,
+    "qty": 1500,
+    "rate": 8
+   },
+   {
+    "price": 350,
+    "qty": 2000,
+    "rate": 6.625
+   },
+   {
+    "price": 1,
+    "qty": 1500,
+    "rate": 6.625
+   },
+   {
+    "price": 950,
+    "qty": 1500,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 480,
+     "net": 480,
+     "taxable": 480,
+     "tax": 38
+    },
+    {
+     "gross": 700,
+     "net": 700,
+     "taxable": 700,
+     "tax": 47
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 1425,
+     "net": 1425,
+     "taxable": 1425,
+     "tax": 114
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 702,
+     "tax": 47,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 1905,
+     "tax": 152,
+     "parts": []
+    }
+   ],
+   "taxable": 2607,
+   "tax": 199,
+   "rounding": 0,
+   "total": 2806
+  }
+ },
+ {
+  "name": "us: random 72",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 3000,
+    "rate": 10.25,
+    "discount": 2268
+   },
+   {
+    "price": 320,
+    "qty": 750,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2850,
+     "net": 582,
+     "taxable": 528,
+     "tax": 54
+    },
+    {
+     "gross": 240,
+     "net": 240,
+     "taxable": 222,
+     "tax": 18
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 222,
+     "tax": 18,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 528,
+     "tax": 54,
+     "parts": []
+    }
+   ],
+   "taxable": 750,
+   "tax": 72,
+   "rounding": 0,
+   "total": 822
+  }
+ },
+ {
+  "name": "us: random 73",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 500,
+    "qty": 1000,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 500,
+     "tax": 40
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 500,
+     "tax": 40,
+     "parts": []
+    }
+   ],
+   "taxable": 500,
+   "tax": 40,
+   "rounding": 0,
+   "total": 540
+  }
+ },
+ {
+  "name": "us: random 74",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 8
+   },
+   {
+    "price": 500,
+    "qty": 250,
+    "rate": 6.625
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 238,
+     "net": 238,
+     "taxable": 238,
+     "tax": 19
+    },
+    {
+     "gross": 125,
+     "net": 125,
+     "taxable": 125,
+     "tax": 8
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 125,
+     "tax": 8,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 238,
+     "tax": 19,
+     "parts": []
+    }
+   ],
+   "taxable": 363,
+   "tax": 27,
+   "rounding": 0,
+   "total": 390
+  }
+ },
+ {
+  "name": "us: random 75",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 7,
+    "qty": 250,
+    "rate": 9.5,
+    "discount": 2
+   },
+   {
+    "price": 390,
+    "qty": 3000,
+    "rate": 9.5,
+    "discount": 813
+   },
+   {
+    "price": 350,
+    "qty": 750,
+    "rate": 6.625
+   },
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 8
+   },
+   {
+    "price": 390,
+    "qty": 1500,
+    "rate": 0,
+    "discount": 208
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2,
+     "net": 0,
+     "taxable": 0,
+     "tax": 0
+    },
+    {
+     "gross": 1170,
+     "net": 357,
+     "taxable": 357,
+     "tax": 34
+    },
+    {
+     "gross": 263,
+     "net": 263,
+     "taxable": 263,
+     "tax": 17
+    },
+    {
+     "gross": 238,
+     "net": 238,
+     "taxable": 238,
+     "tax": 19
+    },
+    {
+     "gross": 585,
+     "net": 377,
+     "taxable": 377,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 263,
+     "tax": 17,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 238,
+     "tax": 19,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 357,
+     "tax": 34,
+     "parts": []
+    }
+   ],
+   "taxable": 1235,
+   "tax": 70,
+   "rounding": 0,
+   "total": 1305
+  }
+ },
+ {
+  "name": "us: random 76",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 390,
+    "qty": 12000,
+    "rate": 7.25
+   },
+   {
+    "price": 320,
+    "qty": 250,
+    "rate": 8
+   },
+   {
+    "price": 1,
+    "qty": 3000,
+    "rate": 10.25
+   },
+   {
+    "price": 7,
+    "qty": 750,
+    "rate": 9.5
+   },
+   {
+    "price": 1,
+    "qty": 3000,
+    "rate": 7.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 4680,
+     "net": 4680,
+     "taxable": 4680,
+     "tax": 340
+    },
+    {
+     "gross": 80,
+     "net": 80,
+     "taxable": 80,
+     "tax": 6
+    },
+    {
+     "gross": 3,
+     "net": 3,
+     "taxable": 3,
+     "tax": 0
+    },
+    {
+     "gross": 5,
+     "net": 5,
+     "taxable": 5,
+     "tax": 0
+    },
+    {
+     "gross": 3,
+     "net": 3,
+     "taxable": 3,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 7.25,
+     "taxable": 4683,
+     "tax": 340,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 80,
+     "tax": 6,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 5,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 3,
+     "tax": 0,
+     "parts": []
+    }
+   ],
+   "taxable": 4771,
+   "tax": 346,
+   "rounding": 0,
+   "total": 5117
+  }
+ },
+ {
+  "name": "us: random 77",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1999,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 1,
+    "qty": 1500,
+    "rate": 0
+   },
+   {
+    "price": 7,
+    "qty": 12000,
+    "rate": 4.712
+   },
+   {
+    "price": 350,
+    "qty": 250,
+    "rate": 7.25
+   },
+   {
+    "price": 380,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 500,
+    "qty": 1000,
+    "rate": 8
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1499,
+     "net": 1499,
+     "taxable": 1499,
+     "tax": 0
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 84,
+     "net": 84,
+     "taxable": 84,
+     "tax": 4
+    },
+    {
+     "gross": 88,
+     "net": 88,
+     "taxable": 88,
+     "tax": 6
+    },
+    {
+     "gross": 380,
+     "net": 380,
+     "taxable": 380,
+     "tax": 0
+    },
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 500,
+     "tax": 40
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 84,
+     "tax": 4,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 88,
+     "tax": 6,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 500,
+     "tax": 40,
+     "parts": []
+    }
+   ],
+   "taxable": 2553,
+   "tax": 50,
+   "rounding": 0,
+   "total": 2603
+  }
+ },
+ {
+  "name": "us: random 78",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 320,
+    "qty": 750,
+    "rate": 7.25
+   },
+   {
+    "price": 450,
+    "qty": 1500,
+    "rate": 10.25
+   },
+   {
+    "price": 320,
+    "qty": 1500,
+    "rate": 10.25,
+    "discount": 131
+   },
+   {
+    "price": 7,
+    "qty": 750,
+    "rate": 4.712
+   },
+   {
+    "price": 950,
+    "qty": 750,
+    "rate": 7.25,
+    "discount": 195
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 240,
+     "net": 240,
+     "taxable": 240,
+     "tax": 0
+    },
+    {
+     "gross": 675,
+     "net": 675,
+     "taxable": 675,
+     "tax": 0
+    },
+    {
+     "gross": 480,
+     "net": 349,
+     "taxable": 349,
+     "tax": 0
+    },
+    {
+     "gross": 5,
+     "net": 5,
+     "taxable": 5,
+     "tax": 0
+    },
+    {
+     "gross": 713,
+     "net": 518,
+     "taxable": 518,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 1787,
+   "tax": 0,
+   "rounding": 0,
+   "total": 1787
+  }
+ },
+ {
+  "name": "us: random 79",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 2000,
+    "rate": 9.5
+   },
+   {
+    "price": 1999,
+    "qty": 12000,
+    "rate": 4.712
+   },
+   {
+    "price": 390,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 1,
+    "qty": 250,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1900,
+     "net": 1900,
+     "taxable": 1900,
+     "tax": 181
+    },
+    {
+     "gross": 23988,
+     "net": 23988,
+     "taxable": 23988,
+     "tax": 1130
+    },
+    {
+     "gross": 98,
+     "net": 98,
+     "taxable": 98,
+     "tax": 0
+    },
+    {
+     "gross": 0,
+     "net": 0,
+     "taxable": 0,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 23988,
+     "tax": 1130,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 1900,
+     "tax": 181,
+     "parts": []
+    }
+   ],
+   "taxable": 25986,
+   "tax": 1311,
+   "rounding": 0,
+   "total": 27297
+  }
+ },
+ {
+  "name": "us: random 80",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 2000,
+    "rate": 9.5
+   },
+   {
+    "price": 500,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 500,
+    "qty": 1500,
+    "rate": 8.875
+   },
+   {
+    "price": 890,
+    "qty": 750,
+    "rate": 0
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1900,
+     "net": 1900,
+     "taxable": 1900,
+     "tax": 0
+    },
+    {
+     "gross": 375,
+     "net": 375,
+     "taxable": 375,
+     "tax": 0
+    },
+    {
+     "gross": 750,
+     "net": 750,
+     "taxable": 750,
+     "tax": 0
+    },
+    {
+     "gross": 668,
+     "net": 668,
+     "taxable": 668,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 3693,
+   "tax": 0,
+   "rounding": 0,
+   "total": 3693
+  }
+ },
+ {
+  "name": "us: random 81",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 390,
+    "qty": 3000,
+    "rate": 6.625
+   },
+   {
+    "price": 450,
+    "qty": 1000,
+    "rate": 10.25
+   },
+   {
+    "price": 1999,
+    "qty": 1000,
+    "rate": 8.875
+   },
+   {
+    "price": 950,
+    "qty": 2000,
+    "rate": 8
+   },
+   {
+    "price": 1,
+    "qty": 250,
+    "rate": 10.25
+   }
+  ],
+  "billDiscount": 285,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1170,
+     "net": 1109,
+     "taxable": 1109,
+     "tax": 73
+    },
+    {
+     "gross": 450,
+     "net": 427,
+     "taxable": 427,
+     "tax": 44
+    },
+    {
+     "gross": 1999,
+     "net": 1896,
+     "taxable": 1896,
+     "tax": 168
+    },
+    {
+     "gross": 1900,
+     "net": 1802,
+     "taxable": 1802,
+     "tax": 144
+    },
+    {
+     "gross": 0,
+     "net": 0,
+     "taxable": 0,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 1109,
+     "tax": 73,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 1802,
+     "tax": 144,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 1896,
+     "tax": 168,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 427,
+     "tax": 44,
+     "parts": []
+    }
+   ],
+   "taxable": 5234,
+   "tax": 429,
+   "rounding": 0,
+   "total": 5663
+  }
+ },
+ {
+  "name": "us: random 82",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1,
+    "qty": 3000,
+    "rate": 8,
+    "discount": 0
+   },
+   {
+    "price": 1,
+    "qty": 750,
+    "rate": 10.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3,
+     "net": 3,
+     "taxable": 3,
+     "tax": 0
+    },
+    {
+     "gross": 1,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8,
+     "taxable": 3,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 1,
+     "tax": 0,
+     "parts": []
+    }
+   ],
+   "taxable": 4,
+   "tax": 0,
+   "rounding": 0,
+   "total": 4
+  }
+ },
+ {
+  "name": "us: random 83",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 390,
+    "qty": 12000,
+    "rate": 6.625
+   },
+   {
+    "price": 500,
+    "qty": 3000,
+    "rate": 6
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 238,
+     "net": 238,
+     "taxable": 238,
+     "tax": 0
+    },
+    {
+     "gross": 4680,
+     "net": 4680,
+     "taxable": 4680,
+     "tax": 0
+    },
+    {
+     "gross": 1500,
+     "net": 1500,
+     "taxable": 1500,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 6418,
+   "tax": 0,
+   "rounding": 0,
+   "total": 6418
+  }
+ },
+ {
+  "name": "us: random 84",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 500,
+    "qty": 3000,
+    "rate": 0,
+    "discount": 437
+   },
+   {
+    "price": 320,
+    "qty": 1000,
+    "rate": 10.25
+   },
+   {
+    "price": 390,
+    "qty": 1000,
+    "rate": 7.25
+   }
+  ],
+  "billDiscount": 41,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1500,
+     "net": 1038,
+     "taxable": 1038,
+     "tax": 0
+    },
+    {
+     "gross": 320,
+     "net": 313,
+     "taxable": 284,
+     "tax": 29
+    },
+    {
+     "gross": 390,
+     "net": 381,
+     "taxable": 355,
+     "tax": 26
+    }
+   ],
+   "rates": [
+    {
+     "rate": 7.25,
+     "taxable": 355,
+     "tax": 26,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 284,
+     "tax": 29,
+     "parts": []
+    }
+   ],
+   "taxable": 1677,
+   "tax": 55,
+   "rounding": 0,
+   "total": 1732
+  }
+ },
+ {
+  "name": "us: random 85",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 390,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 12500,
+    "qty": 250,
+    "rate": 4.712
+   },
+   {
+    "price": 7,
+    "qty": 250,
+    "rate": 6
+   },
+   {
+    "price": 7,
+    "qty": 3000,
+    "rate": 6,
+    "discount": 15
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 390,
+     "net": 390,
+     "taxable": 361,
+     "tax": 29
+    },
+    {
+     "gross": 3125,
+     "net": 3125,
+     "taxable": 2984,
+     "tax": 141
+    },
+    {
+     "gross": 2,
+     "net": 2,
+     "taxable": 2,
+     "tax": 0
+    },
+    {
+     "gross": 21,
+     "net": 6,
+     "taxable": 6,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 2984,
+     "tax": 141,
+     "parts": []
+    },
+    {
+     "rate": 6,
+     "taxable": 8,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 361,
+     "tax": 29,
+     "parts": []
+    }
+   ],
+   "taxable": 3353,
+   "tax": 170,
+   "rounding": 0,
+   "total": 3523
+  }
+ },
+ {
+  "name": "us: random 86",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 250,
+    "rate": 9.5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3125,
+     "net": 3125,
+     "taxable": 3125,
+     "tax": 297
+    }
+   ],
+   "rates": [
+    {
+     "rate": 9.5,
+     "taxable": 3125,
+     "tax": 297,
+     "parts": []
+    }
+   ],
+   "taxable": 3125,
+   "tax": 297,
+   "rounding": 0,
+   "total": 3422
+  }
+ },
+ {
+  "name": "us: random 87",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 350,
+    "qty": 2000,
+    "rate": 4.712
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 700,
+     "net": 700,
+     "taxable": 669,
+     "tax": 31
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 669,
+     "tax": 31,
+     "parts": []
+    }
+   ],
+   "taxable": 669,
+   "tax": 31,
+   "rounding": 0,
+   "total": 700
+  }
+ },
+ {
+  "name": "us: random 88",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1,
+    "qty": 12000,
+    "rate": 8.875
+   },
+   {
+    "price": 950,
+    "qty": 750,
+    "rate": 9.5
+   },
+   {
+    "price": 950,
+    "qty": 12000,
+    "rate": 9.5
+   },
+   {
+    "price": 7,
+    "qty": 1000,
+    "rate": 9.5,
+    "discount": 2
+   },
+   {
+    "price": 890,
+    "qty": 3000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 12,
+     "net": 12,
+     "taxable": 12,
+     "tax": 1
+    },
+    {
+     "gross": 713,
+     "net": 713,
+     "taxable": 713,
+     "tax": 68
+    },
+    {
+     "gross": 11400,
+     "net": 11400,
+     "taxable": 11400,
+     "tax": 1083
+    },
+    {
+     "gross": 7,
+     "net": 5,
+     "taxable": 5,
+     "tax": 0
+    },
+    {
+     "gross": 2670,
+     "net": 2670,
+     "taxable": 2670,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 8.875,
+     "taxable": 12,
+     "tax": 1,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 12118,
+     "tax": 1151,
+     "parts": []
+    }
+   ],
+   "taxable": 14800,
+   "tax": 1152,
+   "rounding": 0,
+   "total": 15952
+  }
+ },
+ {
+  "name": "us: random 89",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 390,
+    "qty": 250,
+    "rate": 10.25,
+    "discount": 84
+   },
+   {
+    "price": 380,
+    "qty": 12000,
+    "rate": 6.625,
+    "discount": 668
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 98,
+     "net": 14,
+     "taxable": 14,
+     "tax": 0
+    },
+    {
+     "gross": 4560,
+     "net": 3892,
+     "taxable": 3892,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 3906,
+   "tax": 0,
+   "rounding": 0,
+   "total": 3906
+  }
+ },
+ {
+  "name": "us: random 90",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 1000,
+    "rate": 4.712,
+    "discount": 4732
+   },
+   {
+    "price": 950,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 420,
+    "qty": 3000,
+    "rate": 8.875
+   },
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 6.625
+   }
+  ],
+  "taxOff": true,
+  "billDiscount": 9590,
+  "expect": {
+   "lines": [
+    {
+     "gross": 12500,
+     "net": 476,
+     "taxable": 476,
+     "tax": 0
+    },
+    {
+     "gross": 950,
+     "net": 58,
+     "taxable": 58,
+     "tax": 0
+    },
+    {
+     "gross": 1260,
+     "net": 77,
+     "taxable": 77,
+     "tax": 0
+    },
+    {
+     "gross": 238,
+     "net": 15,
+     "taxable": 15,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 626,
+   "tax": 0,
+   "rounding": 0,
+   "total": 626
+  }
+ },
+ {
+  "name": "us: random 91",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 380,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 450,
+    "qty": 1000,
+    "rate": 8,
+    "discount": 357
+   },
+   {
+    "price": 12500,
+    "qty": 1000,
+    "rate": 6
+   },
+   {
+    "price": 450,
+    "qty": 3000,
+    "rate": 6.625
+   },
+   {
+    "price": 1999,
+    "qty": 1000,
+    "rate": 10.25
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 380,
+     "net": 380,
+     "taxable": 380,
+     "tax": 0
+    },
+    {
+     "gross": 450,
+     "net": 93,
+     "taxable": 93,
+     "tax": 0
+    },
+    {
+     "gross": 12500,
+     "net": 12500,
+     "taxable": 12500,
+     "tax": 0
+    },
+    {
+     "gross": 1350,
+     "net": 1350,
+     "taxable": 1350,
+     "tax": 0
+    },
+    {
+     "gross": 1999,
+     "net": 1999,
+     "taxable": 1999,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 16322,
+   "tax": 0,
+   "rounding": 0,
+   "total": 16322
+  }
+ },
+ {
+  "name": "us: random 92",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 250,
+    "rate": 6
+   },
+   {
+    "price": 390,
+    "qty": 12000,
+    "rate": 9.5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 238,
+     "net": 238,
+     "taxable": 238,
+     "tax": 14
+    },
+    {
+     "gross": 4680,
+     "net": 4680,
+     "taxable": 4680,
+     "tax": 445
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6,
+     "taxable": 238,
+     "tax": 14,
+     "parts": []
+    },
+    {
+     "rate": 9.5,
+     "taxable": 4680,
+     "tax": 445,
+     "parts": []
+    }
+   ],
+   "taxable": 4918,
+   "tax": 459,
+   "rounding": 0,
+   "total": 5377
+  }
+ },
+ {
+  "name": "us: random 93",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 420,
+    "qty": 1000,
+    "rate": 6.625
+   },
+   {
+    "price": 320,
+    "qty": 12000,
+    "rate": 4.712
+   },
+   {
+    "price": 500,
+    "qty": 250,
+    "rate": 7.25,
+    "discount": 7
+   },
+   {
+    "price": 12500,
+    "qty": 1000,
+    "rate": 6
+   },
+   {
+    "price": 1,
+    "qty": 1000,
+    "rate": 6
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 420,
+     "net": 420,
+     "taxable": 394,
+     "tax": 26
+    },
+    {
+     "gross": 3840,
+     "net": 3840,
+     "taxable": 3667,
+     "tax": 173
+    },
+    {
+     "gross": 125,
+     "net": 118,
+     "taxable": 110,
+     "tax": 8
+    },
+    {
+     "gross": 12500,
+     "net": 12500,
+     "taxable": 11792,
+     "tax": 708
+    },
+    {
+     "gross": 1,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 3667,
+     "tax": 173,
+     "parts": []
+    },
+    {
+     "rate": 6,
+     "taxable": 11793,
+     "tax": 708,
+     "parts": []
+    },
+    {
+     "rate": 6.625,
+     "taxable": 394,
+     "tax": 26,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 110,
+     "tax": 8,
+     "parts": []
+    }
+   ],
+   "taxable": 15964,
+   "tax": 915,
+   "rounding": 0,
+   "total": 16879
+  }
+ },
+ {
+  "name": "us: random 94",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1,
+    "qty": 1000,
+    "rate": 4.712
+   },
+   {
+    "price": 420,
+    "qty": 1000,
+    "rate": 8
+   },
+   {
+    "price": 420,
+    "qty": 3000,
+    "rate": 7.25
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1,
+     "net": 1,
+     "taxable": 1,
+     "tax": 0
+    },
+    {
+     "gross": 420,
+     "net": 420,
+     "taxable": 420,
+     "tax": 34
+    },
+    {
+     "gross": 1260,
+     "net": 1260,
+     "taxable": 1260,
+     "tax": 91
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 1,
+     "tax": 0,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 1260,
+     "tax": 91,
+     "parts": []
+    },
+    {
+     "rate": 8,
+     "taxable": 420,
+     "tax": 34,
+     "parts": []
+    }
+   ],
+   "taxable": 1681,
+   "tax": 125,
+   "rounding": 0,
+   "total": 1806
+  }
+ },
+ {
+  "name": "us: random 95",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 1999,
+    "qty": 250,
+    "rate": 7.25
+   },
+   {
+    "price": 380,
+    "qty": 2000,
+    "rate": 6.625,
+    "discount": 180
+   },
+   {
+    "price": 320,
+    "qty": 2000,
+    "rate": 8,
+    "discount": 304
+   }
+  ],
+  "taxOff": true,
+  "expect": {
+   "lines": [
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 500,
+     "tax": 0
+    },
+    {
+     "gross": 760,
+     "net": 580,
+     "taxable": 580,
+     "tax": 0
+    },
+    {
+     "gross": 640,
+     "net": 336,
+     "taxable": 336,
+     "tax": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 1416,
+   "tax": 0,
+   "rounding": 0,
+   "total": 1416
+  }
+ },
+ {
+  "name": "us: random 96",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 320,
+    "qty": 750,
+    "rate": 4.712
+   },
+   {
+    "price": 390,
+    "qty": 750,
+    "rate": 4.712
+   },
+   {
+    "price": 380,
+    "qty": 1500,
+    "rate": 10.25
+   }
+  ],
+  "billDiscount": 807,
+  "expect": {
+   "lines": [
+    {
+     "gross": 240,
+     "net": 64,
+     "taxable": 61,
+     "tax": 3
+    },
+    {
+     "gross": 293,
+     "net": 79,
+     "taxable": 76,
+     "tax": 3
+    },
+    {
+     "gross": 570,
+     "net": 153,
+     "taxable": 139,
+     "tax": 14
+    }
+   ],
+   "rates": [
+    {
+     "rate": 4.712,
+     "taxable": 137,
+     "tax": 6,
+     "parts": []
+    },
+    {
+     "rate": 10.25,
+     "taxable": 139,
+     "tax": 14,
+     "parts": []
+    }
+   ],
+   "taxable": 276,
+   "tax": 20,
+   "rounding": 0,
+   "total": 296
+  }
+ },
+ {
+  "name": "us: random 97",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 950,
+    "qty": 1000,
+    "rate": 0,
+    "discount": 315
+   },
+   {
+    "price": 390,
+    "qty": 1000,
+    "rate": 6.625
+   },
+   {
+    "price": 450,
+    "qty": 12000,
+    "rate": 6.625
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 950,
+     "net": 635,
+     "taxable": 635,
+     "tax": 0
+    },
+    {
+     "gross": 390,
+     "net": 390,
+     "taxable": 390,
+     "tax": 26
+    },
+    {
+     "gross": 5400,
+     "net": 5400,
+     "taxable": 5400,
+     "tax": 358
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 5790,
+     "tax": 384,
+     "parts": []
+    }
+   ],
+   "taxable": 6425,
+   "tax": 384,
+   "rounding": 0,
+   "total": 6809
+  }
+ },
+ {
+  "name": "us: random 98",
+  "policy": {
+   "inclusive": true,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 12500,
+    "qty": 250,
+    "rate": 6
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3125,
+     "net": 3125,
+     "taxable": 2948,
+     "tax": 177
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6,
+     "taxable": 2948,
+     "tax": 177,
+     "parts": []
+    }
+   ],
+   "taxable": 2948,
+   "tax": 177,
+   "rounding": 0,
+   "total": 3125
+  }
+ },
+ {
+  "name": "us: random 99",
+  "policy": {
+   "inclusive": false,
+   "perLine": false
+  },
+  "lines": [
+   {
+    "price": 7,
+    "qty": 12000,
+    "rate": 6.625
+   },
+   {
+    "price": 7,
+    "qty": 1000,
+    "rate": 6.625
+   },
+   {
+    "price": 7,
+    "qty": 750,
+    "rate": 8.875
+   },
+   {
+    "price": 450,
+    "qty": 1000,
+    "rate": 7.25,
+    "discount": 157
+   }
+  ],
+  "billDiscount": 71,
+  "expect": {
+   "lines": [
+    {
+     "gross": 84,
+     "net": 69,
+     "taxable": 69,
+     "tax": 5
+    },
+    {
+     "gross": 7,
+     "net": 6,
+     "taxable": 6,
+     "tax": 0
+    },
+    {
+     "gross": 5,
+     "net": 4,
+     "taxable": 4,
+     "tax": 0
+    },
+    {
+     "gross": 450,
+     "net": 239,
+     "taxable": 239,
+     "tax": 17
+    }
+   ],
+   "rates": [
+    {
+     "rate": 6.625,
+     "taxable": 75,
+     "tax": 5,
+     "parts": []
+    },
+    {
+     "rate": 7.25,
+     "taxable": 239,
+     "tax": 17,
+     "parts": []
+    },
+    {
+     "rate": 8.875,
+     "taxable": 4,
+     "tax": 0,
+     "parts": []
+    }
+   ],
+   "taxable": 318,
+   "tax": 22,
+   "rounding": 0,
+   "total": 340
+  }
+ }
+]

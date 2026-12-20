@@ -32,9 +32,9 @@ export function billRows(o: Order, shop: Shop): Row[] {
   rows.push({ rule: true })
   if (shop.gst) {
     rows.push({ text: 'Taxable', right: money(b.taxable) })
-    b.rates.forEach((r) => rows.push({ text: `CGST ${r.rate / 2}%`, right: money(r.cgst) }, { text: `SGST ${r.rate / 2}%`, right: money(r.sgst) }))
+    b.rates.forEach((r) => rows.push({ text: `CGST ${r.rate / 2}%`, right: money(r.parts[0]) }, { text: `SGST ${r.rate / 2}%`, right: money(r.parts[1]) }))
   }
-  if (b.roundOff) rows.push({ text: 'Round off', right: money(b.roundOff) })
+  if (b.rounding) rows.push({ text: 'Round off', right: money(b.rounding) })
   rows.push({ text: t('Total').toUpperCase(), right: rupees(b.total), bold: true, size: 2 })
   for (const p of o.payments ?? []) {
     if (p.method === 'upi') rows.push({ text: `${t('Paid')} UPI`, right: money(p.amount) })
@@ -100,10 +100,10 @@ export function dayCsv(paid: Order[]): string {
   const head = ['Bill', 'Date', 'Time', 'Token', 'Items', 'Taxable', 'CGST', 'SGST', 'Round off', 'Total', 'Paid by']
   const rows = paid.map((o) => {
     const b = o.bill!
-    const cgst = b.rates.reduce((s, r) => s + r.cgst, 0)
-    const sgst = b.rates.reduce((s, r) => s + r.sgst, 0)
+    const cgst = b.rates.reduce((s, r) => s + r.parts[0], 0)
+    const sgst = b.rates.reduce((s, r) => s + r.parts[1], 0)
     const items = o.lines.map((l) => `${l.qty} ${l.name}`).join('; ')
-    return [o.billNo!, o.day, time(o.paidAt!), o.token, items, b.taxable / 100, cgst / 100, sgst / 100, b.roundOff / 100, b.total / 100, (o.payments ?? []).map((p) => p.method.toUpperCase()).join('+')]
+    return [o.billNo!, o.day, time(o.paidAt!), o.token, items, b.taxable / 100, cgst / 100, sgst / 100, b.rounding / 100, b.total / 100, (o.payments ?? []).map((p) => p.method.toUpperCase()).join('+')]
   })
   return [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n')
 }

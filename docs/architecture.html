@@ -64,13 +64,14 @@ pre{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;background:#111;color:#e
 <tr><td>Sync</td><td>Every change is a small "op". Ops go to one cloud room per shop, which numbers them and sends them to every device at once</td><td>Live orders board, kitchen and ready screen; easy to replay; works with a hub later</td><td class="q">PowerSync, Firestore, CRDT libraries</td><td><span class="tag new">New</span></td></tr>
 <tr><td>Cloud</td><td>Cloudflare Workers (API and webhooks), Durable Objects (one per shop), D1 (accounts), R2 (backups)</td><td>One low bill, global, sockets that sleep when idle</td><td class="q">AWS, Supabase, Firebase</td><td><span class="tag keep">Keep</span></td></tr>
 <tr><td>In-store hub</td><td>Optional later: one tablet or mini PC runs the same room on the shop network</td><td>Toast, McDonald's, Chick-fil-A, NCR keep devices in step when internet drops</td><td class="q">Required server in every shop</td><td><span class="tag later">Later</span></td></tr>
-<tr><td>Card payments</td><td>Stripe Terminal smart readers first, behind a payment slot others can fill</td><td>Works from a web app in many countries</td><td class="q">Building our own card stack</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Card payments</td><td>Stripe Terminal smart readers first (S700, WisePOS E), behind a payment slot others can fill</td><td>Your call, 2026-12-20. Works from a web app in the US</td><td class="q">Square, Adyen first</td><td><span class="tag new">Decided</span></td></tr>
 <tr><td>Cash and QR</td><td>Built in, work offline</td><td>No provider needed</td><td class="q"></td><td><span class="tag change">Change</span></td></tr>
 <tr><td>Printing</td><td>One <code>print()</code> with three roads: USB/Bluetooth, shop network, cloud printers</td><td>Covers Android, Windows, Mac and iPad</td><td class="q">Driver installs, print dialogs</td><td><span class="tag change">Change</span></td></tr>
 <tr><td>Kitchen</td><td>Items route to prep stations; a station is a printer or a screen; tap to bump</td><td>Toast model, works for café and restaurant</td><td class="q">One kitchen printer only</td><td><span class="tag new">New</span></td></tr>
 <tr><td>Delivery apps</td><td>Deliverect: one link for DoorDash, Uber Eats, Grubhub, Deliveroo, Just Eat</td><td>One integration instead of five</td><td class="q">Each app's own API first</td><td><span class="tag new">New</span></td></tr>
 <tr><td>Sign in</td><td>Owner: email code. Staff: 4-digit PIN on the device</td><td>Works in any country, PIN works offline</td><td class="q">Phone OTP (India rules), passwords</td><td><span class="tag change">Change</span></td></tr>
-<tr><td>Money and tax</td><td>Whole minor units (cents). Tax rules stored as settings per country</td><td>No rounding bugs; new country is data, not code</td><td class="q">GST hard-coded</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>First market</td><td>United States, US dollars</td><td>Your call, 2026-12-20</td><td class="q">India first</td><td><span class="tag new">Decided</span></td></tr>
+<tr><td>Money and tax</td><td>Whole cents. Tax policy per country as data. US: tax added on top, rounded once per rate on the whole bill, rates to 4 decimals (8.875%), separate to-go rate where a state needs it</td><td>No rounding bugs; new country is data, not code. Built and tested</td><td class="q">GST hard-coded</td><td><span class="tag keep">Built</span></td></tr>
 <tr><td>Bills</td><td>A paid order is frozen. Refunds are new linked orders</td><td>No sync clashes, clean audit</td><td class="q">Editing paid bills</td><td><span class="tag keep">Keep</span></td></tr>
 <tr><td>App stores</td><td>Play Store through TWA. iPad App Store through Capacitor only when Tap to Pay or offline cards are needed</td><td>Native shell only where hardware forces it</td><td class="q">Native rewrite</td><td><span class="tag later">Later</span></td></tr>
 <tr><td>Errors and analytics</td><td>PostHog</td><td>Errors, events and flags in one free tool</td><td class="q">Sentry + Mixpanel</td><td><span class="tag new">New</span></td></tr>
@@ -255,10 +256,9 @@ room adds: seq = 48121        // one order for the whole shop</pre>
 <div class="grid2">
 <div class="card">
 <pre>pos/
-  packages/
-    app/        screens, modes, local store, printer roads
-    worker/     API, shop room, webhooks, print queue
-    shared/     money, tax rules, orders, ops, routing
+  app/          screens, modes, local store, printer roads (phase 2)
+  worker/       API, shop room, webhooks, print queue (phase 4)
+  shared/       money and tax (built), orders, ops, routing
   mockups/      round 13 is the design source
   docs/</pre>
 </div>
@@ -287,7 +287,7 @@ room adds: seq = 48121        // one order for the whole shop</pre>
 
 <h2 id="build">Build order</h2>
 <div class="card">
-  <div class="phase"><span class="p">1</span><b>Repo split and shared core</b><span>Money in cents, tax rules as data, op types. Done when all money tests pass in two currencies.</span></div>
+  <div class="phase"><span class="p">1</span><b>Shared money core <span class="tag keep">Done</span></b><span>Cents, tax policy per country, US rules. 100 golden carts (50 US, 50 India) pass, old India results unchanged.</span></div>
   <div class="phase"><span class="p">2</span><b>Screens from round 13</b><span>Sell, options, pay, orders, modes on every size. Done when Playwright finds no overlap on phone, tablet, computer.</span></div>
   <div class="phase"><span class="p">3</span><b>Ops and local store</b><span>Every change is an op in the outbox. Done when a full day replays to the same totals.</span></div>
   <div class="phase"><span class="p">4</span><b>Shop room and live sync</b><span>Worker, Durable Object, sockets. Done when two devices go offline, sell, reconnect and match.</span></div>
@@ -300,8 +300,6 @@ room adds: seq = 48121        // one order for the whole shop</pre>
 
 <h2 id="open">Your calls before we build</h2>
 <div class="card">
-  <p class="ask"><b>First country.</b> Sets the first currency, tax rules and whether Stripe Terminal is sold there. The mockups use the US.</p>
-  <p class="ask"><b>Card provider.</b> Stripe first, or a provider you already have.</p>
   <p class="ask"><b>Delivery link.</b> Deliverect has partner fees not checked yet. Alternative is starting with one app directly.</p>
   <p class="ask"><b>Hardware to test.</b> One Epson network printer, one Star cloud printer, one Stripe reader before phase 6.</p>
   <p class="ask"><b>Domain and accounts.</b> Cloudflare, Stripe, Deliverect sandbox, PostHog under your name.</p>

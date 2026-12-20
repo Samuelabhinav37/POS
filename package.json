@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check": "tsc",
-    "golden": "python -I scripts/golden.py"
+    "golden": "python -I shared/money/golden.py"
   },
   "repository": {
     "type": "git",

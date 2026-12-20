@@ -1,5 +1,5 @@
 import { db, type Item, type Order, type OrderLine, type OrderType, type Payment, type Shop } from './db'
-import { priceCart } from './money/price'
+import { IN, priceCart } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string }
 export const emptyDraft = (): Draft => ({ lines: [], type: 'counter' })
@@ -27,7 +27,7 @@ export const setQty = (lines: OrderLine[], key: string, qty: number) =>
 export const countOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + l.qty, 0)
 
 export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'gst'>) =>
-  priceCart({ gst: shop.gst, lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.rate })) })
+  priceCart({ policy: IN, taxOff: !shop.gst, lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.rate })) })
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
 export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>

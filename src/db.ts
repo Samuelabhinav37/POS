@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie'
-import type { Priced } from './money/price'
+import type { Priced } from '../shared/money/price'
 
 export type Choice = { name: string; price: number } // price in paise, added to the item
 export type Option = { name: string; choices: Choice[]; multi?: boolean }
