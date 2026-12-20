@@ -1,0 +1,5 @@
+# Cloudflare Pages: always fetch the service worker fresh so updates reach shops
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

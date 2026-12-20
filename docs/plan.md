@@ -12,6 +12,10 @@ Every screen and feature is checked against these five.
 | Legal by default | Every bill follows GST rules (invoice fields, numbering, credit notes, bill of supply for non-GST shops). Records kept 8 years (72 months from the annual return due date) |
 | Taxes made easy | Monthly GST summary ready for GSTR-1 and GSTR-3B, one tap to send to the CA, every bill and document stored and searchable |
 
+## Status 2026-12-20
+
+Cafe-only build done on `feat/foundations-2026-12`: setup, sell, options, UPI and cash, bill and kitchen printing, orders, today and close day, Hindi. Play Store steps in [play-store.md](play-store.md) wait on a domain and a Play account. Next: cafe visits and the 20-shop pilot ([make-it-work](research/2026-12-15-make-it-work.md)).
+
 ## Simple version
 
 Four steps. Each ends with a demo.
