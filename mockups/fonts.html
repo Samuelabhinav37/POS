@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+Thai:wght@400;600&family=Noto+Sans+JP:wght@400;600&display=swap">
+<style>
+:root{--page:#f2f3f5;--paper:#fff;--ink:#111;--quiet:#5d6067;--line:#dadde2;--fill:#e8eaed;
+  --ui:"Inter",system-ui,sans-serif;
+  --world:"Noto Sans Devanagari","Noto Sans Arabic","Noto Sans Thai","Noto Sans JP",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 var(--ui)}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+a{color:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:600;margin:48px 0 16px}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.layout>div{min-width:0}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:8px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-bottom:8px}
+.pick{background:var(--paper);border-radius:14px;padding:12px 14px;text-align:left;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:2px}
+.pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.pick .nm{font-size:19px;line-height:1.2}
+.pick .meta{font-size:13px;color:var(--quiet)}
+.controls{background:var(--paper);border-radius:16px;padding:16px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+.controls label{display:flex;align-items:center;gap:8px;font-size:14px}
+.controls input[type=range]{width:120px;accent-color:#111}
+.seg{display:inline-flex;background:var(--fill);border-radius:99px;padding:3px}
+.seg button{height:34px;padding:0 14px;border-radius:99px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.card{background:var(--paper);border-radius:16px;padding:14px 16px}
+.card .k{font-size:13px;color:var(--quiet)}
+.card .v{font-size:16px;margin-top:2px}
+.stage{background:#d9dce1;border-radius:20px;padding:20px;overflow:hidden;position:relative}
+.frame-holder{transform-origin:top left;flex:none}
+.frame{background:var(--page);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.4);display:flex;flex-direction:column;font-family:var(--f)}
+/* POS preview */
+.pos{display:grid;grid-template-columns:1fr;height:100%}
+.pos.wide{grid-template-columns:88px 1fr 340px}
+.rail{display:none;background:var(--paper);border-right:1px solid var(--line);flex-direction:column;align-items:center;padding-top:16px;gap:4px}
+.pos.wide .rail{display:flex}
+.rail div{width:72px;height:64px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:var(--s-sm);color:var(--quiet);gap:4px}
+.rail div.on{background:var(--fill);color:var(--ink)}
+.rail i,.tabs i{width:20px;height:20px;border:1.6px solid currentColor;border-radius:6px;display:block}
+.main{display:flex;flex-direction:column;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px}
+.shop{font-size:var(--s-lg);font-weight:var(--w-title);text-transform:var(--tt);letter-spacing:var(--ls-title)}
+.token{font-size:var(--s-sm);border:1px solid var(--ink);border-radius:99px;padding:5px 12px}
+.pills{display:flex;gap:8px;padding:4px 20px 14px;overflow:hidden}
+.pill{height:44px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;font-size:var(--s-sm);white-space:nowrap}
+.pill.on{background:var(--ink);color:#fff;box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:12px;padding:0 20px 20px;flex:1;align-content:start;overflow:hidden}
+.tile{background:var(--paper);border-radius:16px;padding:14px 14px 12px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;position:relative}
+.tile b{font-weight:var(--w-name);font-size:var(--s-name);line-height:1.25;padding-right:24px}
+.tile span{color:var(--quiet);font-size:var(--s-sm)}
+.tile.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tile em{position:absolute;top:10px;right:10px;min-width:24px;height:24px;border-radius:99px;background:var(--ink);color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center;padding:0 7px}
+.photo .tile{padding-top:10px}
+.tile .ph{display:none;height:64px;border-radius:10px;background:linear-gradient(135deg,#e7d8c6,#cdb79f)}
+.photo .tile .ph{display:block}
+.tint .tile[data-c=a]{background:#fbf3e8}.tint .tile[data-c=b]{background:#eef3fb}.tint .tile[data-c=c]{background:#f1f6ee}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px 12px 20px;background:rgba(255,255,255,.9);border-top:1px solid var(--line)}
+.pos.wide .bar{display:none}
+.btn{height:56px;border-radius:99px;background:var(--ink);color:#fff;font-size:var(--s-base);font-weight:var(--w-btn);padding:0 26px;display:inline-flex;align-items:center;justify-content:center}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line)}
+.pos.wide .tabs{display:none}
+.tabs div{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--s-sm);color:var(--quiet)}
+.tabs div.on{color:var(--ink)}
+.order{display:none;background:var(--paper);border-left:1px solid var(--line);flex-direction:column}
+.pos.wide .order{display:flex}
+.order h3{font-size:var(--s-lg);font-weight:var(--w-title);padding:20px 20px 8px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);font-size:var(--s-base)}
+.ln small{display:block;color:var(--quiet);font-size:var(--s-sm)}
+.tot{margin-top:auto;padding:20px;display:grid;gap:12px}
+.tot .row{display:flex;justify-content:space-between;font-size:var(--s-base)}
+.tot .big{font-size:var(--s-xl);font-weight:var(--w-title);letter-spacing:-.02em}
+.num{font-variant-numeric:var(--nums)}
+.quiet{color:var(--quiet)}
+/* tests */
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.test{background:var(--paper);border-radius:16px;padding:16px;font-family:var(--f)}
+.test .k{font-family:var(--ui);font-size:13px;color:var(--quiet);margin-bottom:8px}
+.glyphs{font-size:34px;letter-spacing:.04em}
+.digits{font-size:30px;line-height:1.3}
+.world{font-family:var(--f),var(--world);font-size:20px;line-height:1.7}
+/* compare */
+.compare{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cmp{background:var(--paper);border-radius:16px;padding:16px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
+.cmp:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .t{font-size:13px;color:var(--quiet);font-family:var(--ui)}
+.cmp .n{font-size:20px;margin:6px 0 2px}
+.cmp .p{font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cmp .g{font-size:22px;margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+tr:last-child td{border-bottom:0}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ref{background:var(--paper);border-radius:16px;padding:14px 16px}
+.ref b{font-weight:600}
+.note{font-size:13px;color:var(--quiet);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Font playground</h1>
+
+<div class="layout">
+  <div class="list" id="list"></div>
+
+  <div>
+    <div class="controls">
+      <span class="seg" id="device">
+        <button data-w="390" aria-pressed="true">Phone</button>
+        <button data-w="820">Tablet</button>
+        <button data-w="1280">Computer</button>
+      </span>
+      <label>Size <input type="range" id="size" min="14" max="20" step="1" value="16"><span id="sizeV" class="num">16</span></label>
+      <label>Weight <select id="weight"><option value="400">Regular</option><option value="500" selected>Medium</option><option value="600">Semibold</option></select></label>
+      <label>Spacing <input type="range" id="ls" min="-2" max="6" step="1" value="0"><span id="lsV">0</span></label>
+      <label>Distance <input type="range" id="dist" min="0" max="10" step="1" value="0"></label>
+      <label><input type="checkbox" id="tnum" checked> Even numbers</label>
+      <label><input type="checkbox" id="caps"> Capital titles</label>
+      <label><input type="checkbox" id="photo"> Photos</label>
+      <label><input type="checkbox" id="tint"> Category colour</label>
+      <label>Menu <select id="lang"><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="ja">日本語</option><option value="th">ไทย</option></select></label>
+    </div>
+
+    <div class="info" id="info"></div>
+
+    <div class="stage" id="stage"><div class="frame-holder" id="holder"><div class="frame" id="frame"></div></div></div>
+  </div>
+</div>
+
+<h2>Tests</h2>
+<div class="tests" id="tests"></div>
+
+<h2>All 10 side by side</h2>
+<div class="compare" id="compare"></div>
+
+<h2>Free and paid</h2>
+<table id="prices"></table>
+<p class="note">Paid fonts can't load on this page without a licence, so only the free twin is shown. App licences are priced by monthly users or downloads, so these are starting prices. Check the foundry before buying.</p>
+
+<h2>What others use</h2>
+<div class="refs">
+  <div class="ref"><b>Shopify</b> · Inter, free. Admin and mobile app. Falls back to system fonts for scripts Inter lacks. <a href="https://polaris.shopify.com/design/typography/font-and-typescale">Polaris</a> · <a href="https://mobbin.com/screens/f7844fba-b65f-4a38-9534-89b69ab3d3c0">Mobbin: edit order</a> · <a href="https://mobbin.com/screens/e5dabbff-f5ac-4c48-835e-a2838b816214">Mobbin: add products</a></div>
+  <div class="ref"><b>Square</b> · Square Sans, custom, by Colophon. Bold titles, plain rows. <a href="https://aaronpoeandco.com/square-custom-typeface/">Aaron Poe & Co</a> · <a href="https://mobbin.com/screens/2d58dfb9-0a43-40f8-81a6-b782522cd92b">Mobbin: Square Go</a></div>
+  <div class="ref"><b>Squarespace</b> · Custom grotesk. Small capital buttons (CANCEL, SAVE), which read slower at a glance. <a href="https://mobbin.com/screens/f4e6c8de-e5d3-42ce-b480-fd4f9fe9271a">Mobbin: add product</a> · <a href="https://mobbin.com/screens/d58645c7-a57d-4b5d-9da9-33c665314811">Mobbin: items</a></div>
+  <div class="ref"><b>Stripe</b> · Söhne, paid (Klim). Even numbers in money tables. <a href="https://welovedaily.net/article/stripe-font">Source</a> · <a href="https://mobbin.com/screens/f706524f-2964-47a5-ba06-4fdf75779e0f">Mobbin: transactions</a></div>
+  <div class="ref"><b>Our app now</b> · System sans for text, Marcellus serif capitals for titles.</div>
+</div>
+</div>
+
+<script>
+const F = [
+  {id:'inter', name:'Inter', css:'"Inter"', kind:'Free', why:'Shopify uses it. Large x-height, many weights, even numbers.', paid:'Söhne (Klim), used by Stripe', price:'From $60 a style, one-off. App licence priced by monthly users', src:'https://klim.co.nz/licences/', style:'Neo-grotesque'},
+  {id:'atk', name:'Atkinson Hyperlegible Next', css:'"Atkinson Hyperlegible Next"', kind:'Free', why:'Made by the Braille Institute so similar letters never look alike.', paid:'Frutiger Next (Linotype)', price:'From $53.99 a style; 21-style family $548.99 (desktop). Web and app extra', src:'https://www.myfonts.com/collections/frutiger-next-font-linotype', style:'Humanist'},
+  {id:'noto', name:'Noto Sans', css:'"Noto Sans"', kind:'Free', why:'Google family that covers almost every writing system. Best for any country.', paid:'Not needed', price:'—', src:'https://fonts.google.com/noto', style:'Humanist'},
+  {id:'source', name:'Source Sans 3', css:'"Source Sans 3"', kind:'Free', why:'Adobe\'s open humanist sans, close to Myriad.', paid:'Myriad (Adobe)', price:'In any paid Creative Cloud plan, web only through Adobe\'s embed. Apps need a foundry licence', src:'https://helpx.adobe.com/fonts/web/font-licensing/font-licensing.html', style:'Humanist'},
+  {id:'plex', name:'IBM Plex Sans', css:'"IBM Plex Sans"', kind:'Free', why:'IBM\'s sans. Clear numbers, strong character.', paid:'GT America (Grilli Type)', price:'Style from $75 to $80; family $702+; full collection $945+', src:'https://www.grillitype.com/font/gt-america', style:'Grotesque'},
+  {id:'geist', name:'Geist', css:'"Geist"', kind:'Free', why:'Vercel\'s sans. Clean and modern, narrow letters.', paid:'Graphik (Commercial Type)', price:'Web $60 a style, $480 full family (about 10 years old)', src:'https://type.today/en/Graphik', style:'Grotesque'},
+  {id:'fig', name:'Figtree', css:'"Figtree"', kind:'Free', why:'Friendly and round. Easy for new readers.', paid:'Proxima Nova (Mark Simonson)', price:'Web about $500+; up to $1,015 a year at 2.5M views', src:'https://news.ycombinator.com/item?id=37508094', style:'Geometric'},
+  {id:'open', name:'Open Sans', css:'"Open Sans"', kind:'Free', why:'Classic humanist, open letters, wide language support.', paid:'Not needed', price:'—', src:'https://fonts.google.com/specimen/Open+Sans', style:'Humanist'},
+  {id:'sys', name:'System font', css:'system-ui,-apple-system,"Segoe UI",Roboto', kind:'Built in', why:'San Francisco, Segoe UI or Roboto. Zero download, fastest start.', paid:'Not needed', price:'—', src:'https://developer.mozilla.org/docs/Web/CSS/font-family', style:'Varies by device'},
+  {id:'lex', name:'Lexend', css:'"Lexend"', kind:'Free', why:'Wide letter spacing, designed for reading ease.', paid:'Not needed', price:'—', src:'https://fonts.google.com/specimen/Lexend', style:'Geometric'},
+];
+// single quotes so the stacks can sit inside style="" attributes
+F.forEach(f => f.css = f.css.replace(/"/g, "'"));
+const world = ",'Noto Sans Devanagari','Noto Sans Arabic','Noto Sans Thai','Noto Sans JP',sans-serif";
+
+const MENUS = {
+  en:{shop:'Corner Café', cats:['All','Coffee','Tea','Bakery'], items:[['Flat white',4.5],['Cappuccino',4.2],['Iced latte',5],['Masala chai',3.5],['Croissant',3.8],['Banana bread',4],['Avocado toast',9.5],['Lemonade',3.9],['Muffin',3.2]], tabs:['Sell','Orders','Today','Menu'], order:'Order', charge:'Charge', items1:'items', sub:'Subtotal', tax:'Tax', total:'Total', cur:'$'},
+  es:{shop:'Café Esquina', cats:['Todo','Café','Té','Panadería'], items:[['Café con leche',2.8],['Cortado',2.2],['Latte frío',3.5],['Té chai',3],['Croissant',2.5],['Magdalena',1.9],['Tostada',3.9],['Limonada',2.9],['Ensaimada',2.4]], tabs:['Vender','Pedidos','Hoy','Carta'], order:'Pedido', charge:'Cobrar', items1:'artículos', sub:'Subtotal', tax:'IVA', total:'Total', cur:'€'},
+  de:{shop:'Eckcafé', cats:['Alle','Kaffee','Tee','Gebäck'], items:[['Milchkaffee',3.9],['Cappuccino',3.6],['Eiskaffee',4.8],['Chai Latte',4.2],['Croissant',2.9],['Apfelstrudel',4.5],['Brezel',1.9],['Zitronenlimonade',3.9],['Käsekuchen',4.2]], tabs:['Verkauf','Bestellungen','Heute','Karte'], order:'Bestellung', charge:'Kassieren', items1:'Artikel', sub:'Zwischensumme', tax:'MwSt.', total:'Summe', cur:'€'},
+  hi:{shop:'कोना कैफ़े', cats:['सब','कॉफ़ी','चाय','बेकरी'], items:[['मसाला चाय',20],['कटिंग चाय',12],['फ़िल्टर कॉफ़ी',40],['कोल्ड कॉफ़ी',110],['समोसा',25],['वड़ा पाव',30],['बन मस्का',35],['नींबू पानी',30],['पोहा',45]], tabs:['बेचें','ऑर्डर','आज','मेन्यू'], order:'ऑर्डर', charge:'चार्ज', items1:'आइटम', sub:'उप-योग', tax:'GST', total:'कुल', cur:'₹'},
+  ar:{shop:'مقهى الزاوية', cats:['الكل','قهوة','شاي','مخبوزات'], items:[['قهوة عربية',12],['كابتشينو',15],['لاتيه مثلج',18],['شاي بالنعناع',8],['كرواسون',10],['كعك',9],['معمول',6],['ليموناضة',12],['بسبوسة',11]], tabs:['بيع','الطلبات','اليوم','القائمة'], order:'الطلب', charge:'ادفع', items1:'عناصر', sub:'المجموع الفرعي', tax:'ضريبة', total:'الإجمالي', cur:'﷼'},
+  ja:{shop:'角のカフェ', cats:['すべて','コーヒー','お茶','パン'], items:[['ブレンドコーヒー',450],['カフェラテ',520],['アイスラテ',560],['抹茶ラテ',580],['クロワッサン',320],['メロンパン',280],['たまごサンド',480],['レモネード',420],['どら焼き',220]], tabs:['販売','注文','今日','メニュー'], order:'注文', charge:'会計', items1:'点', sub:'小計', tax:'税', total:'合計', cur:'¥'},
+  th:{shop:'คาเฟ่หัวมุม', cats:['ทั้งหมด','กาแฟ','ชา','เบเกอรี่'], items:[['อเมริกาโน่',55],['ลาเต้เย็น',65],['ชาไทย',45],['ชาเขียว',50],['ครัวซองต์',60],['ขนมปังปิ้ง',35],['เค้กกล้วยหอม',55],['น้ำมะนาว',40],['มัฟฟิน',45]], tabs:['ขาย','ออเดอร์','วันนี้','เมนู'], order:'ออเดอร์', charge:'ชำระเงิน', items1:'รายการ', sub:'ยอดรวมย่อย', tax:'ภาษี', total:'รวม', cur:'฿'},
+};
+
+const $ = (s) => document.querySelector(s);
+const state = {f: F[0], w: 390};
+const money = (n, m) => m.cur + (Number.isInteger(n) ? n : n.toFixed(2));
+
+function renderList(){
+  $('#list').innerHTML = F.map((f,i) => `<button class="pick" data-i="${i}" aria-pressed="${f===state.f}" style="font-family:${f.css},sans-serif"><span class="nm">${i+1}. ${f.name}</span><span class="meta" style="font-family:var(--ui)">${f.kind} · ${f.style}${f.paid!=='Not needed'?' · paid twin: '+f.paid.split(' (')[0]:''}</span></button>`).join('');
+  $('#list').querySelectorAll('.pick').forEach(b => b.onclick = () => { state.f = F[+b.dataset.i]; render(); });
+}
+
+function measure(f){
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = `400 100px ${f.css},sans-serif`;
+  const x = c.measureText('x').actualBoundingBoxAscent, H = c.measureText('H').actualBoundingBoxAscent;
+  const ws = [...'0123456789'].map(d => c.measureText(d).width);
+  const even = Math.max(...ws) - Math.min(...ws) < 0.5;
+  return {xh: Math.round(x/H*100), even};
+}
+
+async function renderInfo(){
+  const f = state.f;
+  const draw = (m) => { $('#info').innerHTML = `
+    <div class="card"><div class="k">Price</div><div class="v">${f.kind}</div></div>
+    <div class="card"><div class="k">Paid twin</div><div class="v">${f.paid}</div></div>
+    <div class="card"><div class="k">x-height to capitals, measured</div><div class="v">${m ? m.xh+'%' : '…'}</div></div>
+    <div class="card"><div class="k">Numbers same width by default, measured</div><div class="v">${m ? (m.even?'Yes':'No, needs the Even numbers setting') : '…'}</div></div>
+    <div class="card" style="grid-column:1/-1"><div class="k">Why it's here</div><div class="v">${f.why}</div></div>`; };
+  draw(null);
+  await document.fonts.load(`400 100px ${f.css}`);
+  if (f === state.f) draw(measure(f));
+}
+
+function renderFrame(){
+  const m = MENUS[$('#lang').value], wide = state.w >= 840;
+  const sel = [0,4], qty = {0:2,4:1};
+  const cats = ['a','a','a','b','c','c','c','b','c'];
+  const tiles = m.items.map(([n,p],i) => `<div class="tile ${sel.includes(i)?'on':''}" data-c="${cats[i]}"><div class="ph"></div><b>${n}</b><span class="num">${money(p,m)}</span>${qty[i]?`<em class="num">${qty[i]}</em>`:''}</div>`).join('');
+  const lines = sel.map(i => `<div class="ln"><span>${m.items[i][0]}<small class="num">${qty[i]} × ${money(m.items[i][1],m)}</small></span><span class="num">${money(m.items[i][1]*qty[i],m)}</span></div>`).join('');
+  const sub = sel.reduce((s,i) => s + m.items[i][1]*qty[i], 0), tax = Math.round(sub*0.05*100)/100, tot = Math.round((sub+tax)*100)/100;
+  const nav = (cls) => m.tabs.map((t,i) => `<div class="${i===0?'on':''}"><i></i>${t}</div>`).join('');
+  $('#frame').innerHTML = `<div class="pos ${wide?'wide':''}" dir="${$('#lang').value==='ar'?'rtl':'ltr'}">
+    <div class="rail">${nav()}</div>
+    <div class="main">
+      <div class="top"><span class="shop">${m.shop}</span><span class="token num">#14</span></div>
+      <div class="pills">${m.cats.map((c,i)=>`<span class="pill ${i===0?'on':''}">${c}</span>`).join('')}</div>
+      <div class="grid">${tiles}</div>
+      <div class="bar"><span class="quiet num">3 ${m.items1}</span><span class="btn num">${m.charge} ${money(tot,m)}</span></div>
+      <div class="tabs">${nav()}</div>
+    </div>
+    <div class="order"><h3>${m.order} #14</h3>${lines}
+      <div class="tot"><div class="row quiet"><span>${m.sub}</span><span class="num">${money(sub,m)}</span></div><div class="row quiet"><span>${m.tax}</span><span class="num">${money(tax,m)}</span></div><div class="row big"><span>${m.total}</span><span class="num">${money(tot,m)}</span></div><span class="btn">${m.charge} ${money(tot,m)}</span></div>
+    </div></div>`;
+}
+
+function applyVars(){
+  const s = +$('#size').value, w = +$('#weight').value, ls = +$('#ls').value/100, d = +$('#dist').value;
+  const fr = $('#frame'), st = fr.style;
+  st.setProperty('--f', state.f.css + world);
+  st.setProperty('--s-sm', (s-2)+'px'); st.setProperty('--s-base', s+'px'); st.setProperty('--s-name', (s+2)+'px');
+  st.setProperty('--s-lg', (s+4)+'px'); st.setProperty('--s-xl', (s+14)+'px');
+  st.setProperty('--w-name', w); st.setProperty('--w-btn', Math.max(500,w)); st.setProperty('--w-title', Math.max(600,w));
+  st.setProperty('--nums', $('#tnum').checked ? 'tabular-nums' : 'normal');
+  st.setProperty('--tt', $('#caps').checked ? 'uppercase' : 'none'); st.setProperty('--ls-title', $('#caps').checked ? '.1em' : '0');
+  st.letterSpacing = ls+'em';
+  st.setProperty('--tile', state.w >= 840 ? (s*9.5)+'px' : (s*8.6)+'px');
+  fr.firstElementChild.classList.toggle('photo', $('#photo').checked);
+  fr.firstElementChild.classList.toggle('tint', $('#tint').checked);
+  $('#sizeV').textContent = s; $('#lsV').textContent = $('#ls').value;
+  const h = state.w >= 840 ? 760 : (state.w >= 600 ? 900 : 780);
+  fr.style.width = state.w+'px'; fr.style.height = h+'px';
+  const avail = $('#stage').clientWidth - 40, k = Math.min(1, avail/state.w);
+  const holder = $('#holder');
+  const kk = k * (1 - d*0.04);
+  holder.style.transform = `scale(${kk})`; holder.style.marginLeft = ((avail - state.w*kk)/2)+'px'; holder.style.filter = d ? `blur(${d*0.12}px)` : '';
+  $('#stage').style.height = (h*k + 40)+'px';
+}
+
+function renderTests(){
+  const f = state.f.css + world;
+  $('#tests').innerHTML = `
+    <div class="test" style="--f:${f}"><div class="k">Letters people mix up</div><div class="glyphs">Il1| O0 8B 5S rn m</div></div>
+    <div class="test" style="--f:${f}"><div class="k">Prices with even numbers on and off</div><div class="digits" style="font-variant-numeric:tabular-nums">111.10<br>888.80</div><div class="digits" style="font-variant-numeric:normal;color:var(--quiet)">111.10<br>888.80</div></div>
+    <div class="test" style="--f:${f}"><div class="k">Small text at 14 px</div><div style="font-size:14px">2 × Flat white · No sugar · Oat milk · Table 4 · Paid by card</div></div>
+    <div class="test" style="--f:${f}"><div class="k">Other scripts, with Noto fallback where missing</div><div class="world">Café Ñandú Øl · Привет · Γειά<br>मसाला चाय · قهوة عربية · ชาไทย · 抹茶ラテ</div></div>`;
+}
+
+function renderCompare(){
+  $('#compare').innerHTML = F.map((f,i) => `<div class="cmp" data-i="${i}" style="font-family:${f.css}${world}"><div class="t">${i+1}. ${f.name} · ${f.kind}</div><div class="n">Flat white, oat milk</div><div class="p">$1,284.50</div><div class="g">Il1 O0 rn m</div></div>`).join('');
+  $('#compare').querySelectorAll('.cmp').forEach(c => c.onclick = () => { state.f = F[+c.dataset.i]; render(); scrollTo({top:0,behavior:'smooth'}); });
+}
+
+function renderPrices(){
+  $('#prices').innerHTML = `<tr><th>#</th><th>Free font</th><th>Style</th><th>Paid twin</th><th>Paid price</th></tr>` +
+    F.map((f,i) => `<tr><td>${i+1}</td><td style="font-family:${f.css},sans-serif;font-size:16px">${f.name}</td><td>${f.style}</td><td>${f.paid}</td><td>${f.price==='—'?'—':`<a href="${f.src}">${f.price}</a>`}</td></tr>`).join('');
+}
+
+function render(){ renderList(); renderInfo(); renderFrame(); applyVars(); renderTests(); }
+
+$('#device').querySelectorAll('button').forEach(b => b.onclick = () => {
+  $('#device').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x===b));
+  state.w = +b.dataset.w; renderFrame(); applyVars();
+});
+['size','weight','ls','dist','tnum','caps','photo','tint'].forEach(id => $('#'+id).oninput = applyVars);
+$('#lang').onchange = () => { renderFrame(); applyVars(); };
+addEventListener('resize', applyVars);
+document.fonts.ready.then(() => { renderInfo(); applyVars(); });
+renderCompare(); renderPrices(); render();
+</script>
+</body>
+</html>
