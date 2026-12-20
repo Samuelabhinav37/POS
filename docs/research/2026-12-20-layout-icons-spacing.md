@@ -60,3 +60,45 @@ Our rules from this: tiles at least 112px tall and about 160px or more wide; 12p
 - https://keep.lib.asu.edu/system/files/c265/WangC_201605_HSE_RestaurantPOSInterfacesMenuOrganizationEfficiency.pdf
 - https://www.fieldstack.com/blog/how-ergonomics-and-accessibility-power-better-retail-tech
 - Mobbin: Square checkout demo https://mobbin.com/screens/8acf34b5-ee7f-4224-91c8-e4425e728680
+
+## Round 8 review: spacing, layout, glass
+
+### What looks wrong in round 8
+
+| Where | Problem |
+|---|---|
+| Computer | Four zones side by side (menu bar, categories, grid, order), each with its own edge and padding; the category column is mostly empty |
+| Spacing | Paddings mixed (10, 12, 14, 20, 24px), so nothing lines up across columns |
+| Order panel | Outlined steppers repeated on every line, full-width dividers, a gap between the order type and the totals |
+| Glass | White glass on a light, flat page just looks grey; the dark phone bar sits on empty grey |
+
+### What Mobbin shows
+
+| App | Pattern |
+|---|---|
+| Shopify admin | One grey canvas; sidebar same grey with no border; content in white rounded cards; nav rows are icon plus word; sub-items nest under the active item |
+| DoorDash web | One left sidebar (icon plus word rows), grid with even 16px gaps, 24px page margin |
+| sweetgreen, Uber Eats, Instacart | Cart is one white panel on the right; rows: name, small borderless stepper, price; totals and a full-width button pinned to the bottom |
+| Blank Street, Blue Bottle | Quiet palette, categories as a plain text tab row, hairline dividers, lots of white space |
+| Square demo | Grid left, plain text cart right, Charge pinned at the bottom of the cart |
+
+### How Shopify's glass really works (measured on hardware.shopify.com)
+
+| Part | Value |
+|---|---|
+| Nav bar | rgba(30,30,30,.6), blur 20px, saturate 1.8, hairline white 10% border, radius 25px |
+| Dropdown panels | Same tint, blur 40px, radius 40px, shadow 0 4px 20px rgba(0,0,0,.15) |
+| Backdrop behind a popup | rgba(0,0,0,.4) with only 5px blur, so the page stays recognisable |
+| Why it works | The page is dark with big photos, so the glass has something to show |
+
+Apple: glass belongs to the floating control layer only, never content; on bright content add a dim layer of about 35%; avoid glass on glass. NN/g: glass hurts legibility unless the panel is near opaque over busy backgrounds.
+
+Meaning for us: our app is light and flat, so glass panels will always read as grey. Use the Shopify backdrop (dim 40%, blur 5px) behind popups, keep the popup itself solid white, and keep the Charge bar solid.
+
+### Sources
+
+- https://hardware.shopify.com/ (computed styles)
+- https://developer.apple.com/design/human-interface-guidelines/materials
+- https://www.nngroup.com/articles/glassmorphism/
+- https://developer.android.com/codelabs/adaptive-material-guidance
+- Mobbin: Shopify https://mobbin.com/screens/9d340199-2077-4a72-9fd6-4e235e10b410, DoorDash https://mobbin.com/screens/97763dbc-2558-442a-876f-b713e7d55974, sweetgreen https://mobbin.com/screens/1057b3f6-3710-4f37-b2f0-8e5ada1eb6d4, Uber Eats https://mobbin.com/screens/5a3e701b-f2d5-4307-8ff5-d026d7d5ac0c, Instacart https://mobbin.com/screens/d348ad45-becf-4175-bac1-2ebaebd3263b, Blank Street https://mobbin.com/screens/72bb4cc2-5638-4758-af69-9e4f34054444
