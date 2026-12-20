@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POS architecture and decisions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#f2f3f5;--paper:#fff;--ink:#111;--quiet:#5f636b;--line:#dfe1e5;--fill:#e9eaed;--red:#c4302b;--sans:"Noto Sans",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.55 var(--sans);padding:48px 24px 96px}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:36px;letter-spacing:-.02em;line-height:1.15}
+h2{font-size:24px;margin:72px 0 20px;padding-bottom:12px;border-bottom:1px solid #cfd2d8;letter-spacing:-.01em}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+nav a{height:40px;padding:0 16px;border-radius:99px;background:var(--paper);display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+nav a:hover{background:var(--ink);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--paper);border-radius:16px;overflow:hidden;font-size:15px}
+th{text-align:left;font-weight:600;padding:14px 16px;background:var(--fill);font-size:14px}
+td{padding:14px 16px;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:500;white-space:nowrap}
+.q{color:var(--quiet)}
+.tag{display:inline-block;height:24px;line-height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--fill);white-space:nowrap}
+.tag.keep{background:#e7f1e5}.tag.new{background:#111;color:#fff}.tag.change{background:#fbf0dc}.tag.later{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.card{background:var(--paper);border-radius:20px;padding:28px;box-shadow:inset 0 0 0 1px var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+svg text{font-family:var(--sans)}
+.flow{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:40px 180px 1fr;gap:16px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.step .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}
+.step .who{font-weight:600}
+.step.off .n{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.layers{display:flex;flex-direction:column;gap:8px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;background:var(--page);border-radius:14px;padding:14px 16px}
+.layer b{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:30px;padding:0 12px;border-radius:99px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;font-size:13px}
+.chip.dark{background:var(--ink);color:#fff;box-shadow:none}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--fill);padding:2px 6px;border-radius:6px}
+pre{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;background:#111;color:#eee;padding:20px;border-radius:16px;overflow:auto}
+.phase{display:grid;grid-template-columns:56px 1fr 1.2fr;gap:16px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.phase:first-child{border-top:0}
+.phase .p{font:700 28px/1 var(--sans);color:#b9bcc3}
+.ask{border-left:4px solid var(--ink);padding:4px 0 4px 16px;margin:12px 0}
+@media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}.step{grid-template-columns:40px 1fr}.step .what{grid-column:2}.layer,.phase{grid-template-columns:1fr}td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<h1>POS architecture and decisions</h1>
+<nav>
+  <a href="#decisions">Decisions</a><a href="#map">System map</a><a href="#device">Inside a device</a><a href="#sale">A sale</a><a href="#delivery">A delivery order</a><a href="#offline">Offline</a><a href="#sync">Sync</a><a href="#data">Data</a><a href="#print">Printing</a><a href="#pay">Payments</a><a href="#repo">Code layout</a><a href="#now">Today's code</a><a href="#build">Build order</a><a href="#open">Your calls</a>
+</nav>
+
+<h2 id="decisions">Decisions</h2>
+<table>
+<tr><th>Area</th><th>Decision</th><th>Why</th><th>Not chosen</th><th></th></tr>
+<tr><td>Kind of app</td><td>One web app that runs on phone, tablet, computer and TV</td><td>One codebase, updates without app stores, Odoo proves a browser POS works</td><td class="q">React Native (Shopify left it), Flutter, separate native apps</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>Screens</td><td>Preact + TypeScript + plain CSS tokens from round 13</td><td>Small and fast on cheap tablets; already built</td><td class="q">React + UI kits, Tailwind</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>Data on device</td><td>Dexie on IndexedDB, persistent storage requested</td><td>Sells for days without internet</td><td class="q">SQLite in the browser, Firestore</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>Sync</td><td>Every change is a small "op". Ops go to one cloud room per shop, which numbers them and sends them to every device at once</td><td>Live orders board, kitchen and ready screen; easy to replay; works with a hub later</td><td class="q">PowerSync, Firestore, CRDT libraries</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Cloud</td><td>Cloudflare Workers (API and webhooks), Durable Objects (one per shop), D1 (accounts), R2 (backups)</td><td>One low bill, global, sockets that sleep when idle</td><td class="q">AWS, Supabase, Firebase</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>In-store hub</td><td>Optional later: one tablet or mini PC runs the same room on the shop network</td><td>Toast, McDonald's, Chick-fil-A, NCR keep devices in step when internet drops</td><td class="q">Required server in every shop</td><td><span class="tag later">Later</span></td></tr>
+<tr><td>Card payments</td><td>Stripe Terminal smart readers first, behind a payment slot others can fill</td><td>Works from a web app in many countries</td><td class="q">Building our own card stack</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Cash and QR</td><td>Built in, work offline</td><td>No provider needed</td><td class="q"></td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Printing</td><td>One <code>print()</code> with three roads: USB/Bluetooth, shop network, cloud printers</td><td>Covers Android, Windows, Mac and iPad</td><td class="q">Driver installs, print dialogs</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Kitchen</td><td>Items route to prep stations; a station is a printer or a screen; tap to bump</td><td>Toast model, works for café and restaurant</td><td class="q">One kitchen printer only</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Delivery apps</td><td>Deliverect: one link for DoorDash, Uber Eats, Grubhub, Deliveroo, Just Eat</td><td>One integration instead of five</td><td class="q">Each app's own API first</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Sign in</td><td>Owner: email code. Staff: 4-digit PIN on the device</td><td>Works in any country, PIN works offline</td><td class="q">Phone OTP (India rules), passwords</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Money and tax</td><td>Whole minor units (cents). Tax rules stored as settings per country</td><td>No rounding bugs; new country is data, not code</td><td class="q">GST hard-coded</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Bills</td><td>A paid order is frozen. Refunds are new linked orders</td><td>No sync clashes, clean audit</td><td class="q">Editing paid bills</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>App stores</td><td>Play Store through TWA. iPad App Store through Capacitor only when Tap to Pay or offline cards are needed</td><td>Native shell only where hardware forces it</td><td class="q">Native rewrite</td><td><span class="tag later">Later</span></td></tr>
+<tr><td>Errors and analytics</td><td>PostHog</td><td>Errors, events and flags in one free tool</td><td class="q">Sentry + Mixpanel</td><td><span class="tag new">New</span></td></tr>
+<tr><td>Tests</td><td>Vitest for logic, Playwright for screens (the overlap checks from the mockups)</td><td>Same checks that caught every collision</td><td class="q"></td><td><span class="tag new">New</span></td></tr>
+</table>
+
+<h2 id="map">System map</h2>
+<div class="card">
+<svg viewBox="0 0 1124 560" width="100%" role="img" aria-label="Devices in the shop connect to an optional hub and to the cloud room for the shop. The cloud talks to Stripe, Deliverect, email and PostHog.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs>
+  <!-- shop -->
+  <rect x="10" y="10" width="420" height="540" rx="20" fill="#f2f3f5" stroke="#cfd2d8"/>
+  <text x="30" y="44" font-size="18" font-weight="600">In the shop</text>
+  <g font-size="14">
+    <rect x="30" y="64" width="180" height="64" rx="14" fill="#111"/><text x="46" y="92" fill="#fff" font-weight="600">Till</text><text x="46" y="114" fill="#bbb" font-size="12">Tablet or computer</text>
+    <rect x="230" y="64" width="180" height="64" rx="14" fill="#111"/><text x="246" y="92" fill="#fff" font-weight="600">Phone</text><text x="246" y="114" fill="#bbb" font-size="12">Line orders, waiters</text>
+    <rect x="30" y="144" width="180" height="64" rx="14" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="46" y="172" font-weight="600">Kitchen screen</text><text x="46" y="194" fill="#5f636b" font-size="12">Same app, kitchen mode</text>
+    <rect x="230" y="144" width="180" height="64" rx="14" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="246" y="172" font-weight="600">Ready TV</text><text x="246" y="194" fill="#5f636b" font-size="12">Same app, TV mode</text>
+    <rect x="30" y="240" width="180" height="56" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="46" y="274">Printers</text>
+    <rect x="230" y="240" width="180" height="56" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="246" y="264">Card reader</text><text x="246" y="284" fill="#5f636b" font-size="12">Talks to Stripe itself</text>
+    <rect x="30" y="312" width="180" height="56" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="46" y="346">Scanner, cash drawer</text>
+    <rect x="30" y="420" width="380" height="108" rx="16" fill="#fff" stroke="#111" stroke-dasharray="6 5"/>
+    <text x="50" y="452" font-weight="600">In-store hub (later, optional)</text>
+    <text x="50" y="476" fill="#5f636b" font-size="13">Same shop room on the local network.</text>
+    <text x="50" y="498" fill="#5f636b" font-size="13">Keeps all devices in step without internet.</text>
+  </g>
+  <!-- cloud -->
+  <rect x="490" y="10" width="330" height="540" rx="20" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="510" y="44" font-size="18" font-weight="600">Our cloud (Cloudflare)</text>
+  <g font-size="14">
+    <rect x="510" y="64" width="290" height="70" rx="14" fill="#f2f3f5"/><text x="526" y="94" font-weight="600">Worker API</text><text x="526" y="116" fill="#5f636b" font-size="12">Sign in, setup, webhooks, print jobs</text>
+    <rect x="510" y="150" width="290" height="110" rx="14" fill="#111"/><text x="526" y="182" fill="#fff" font-weight="600">Shop room (Durable Object)</text><text x="526" y="206" fill="#ccc" font-size="12">One per shop. Numbers every op,</text><text x="526" y="224" fill="#ccc" font-size="12">stores them, sends them live to</text><text x="526" y="242" fill="#ccc" font-size="12">every device over WebSocket</text>
+    <rect x="510" y="276" width="140" height="64" rx="14" fill="#f2f3f5"/><text x="526" y="306" font-weight="600">D1</text><text x="526" y="326" fill="#5f636b" font-size="12">Accounts, shops</text>
+    <rect x="660" y="276" width="140" height="64" rx="14" fill="#f2f3f5"/><text x="676" y="306" font-weight="600">R2</text><text x="676" y="326" fill="#5f636b" font-size="12">Backups, files</text>
+    <rect x="510" y="356" width="290" height="64" rx="14" fill="#f2f3f5"/><text x="526" y="386" font-weight="600">Print queue</text><text x="526" y="406" fill="#5f636b" font-size="12">Cloud printers fetch jobs here</text>
+  </g>
+  <line x1="410" y1="96" x2="508" y2="190" stroke="#111" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="430" y="140" font-size="12" fill="#5f636b" transform="rotate(42 430 140)">live ops</text>
+  <line x1="410" y1="474" x2="508" y2="240" stroke="#111" stroke-dasharray="6 5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="210" y1="268" x2="508" y2="388" stroke="#999" marker-start="url(#a)"/>
+  <!-- outside -->
+  <rect x="880" y="10" width="234" height="540" rx="20" fill="#f2f3f5" stroke="#cfd2d8"/>
+  <text x="900" y="44" font-size="18" font-weight="600">Outside services</text>
+  <g font-size="14">
+    <rect x="900" y="64" width="194" height="64" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="916" y="92" font-weight="600">Stripe</text><text x="916" y="112" fill="#5f636b" font-size="12">Card readers</text>
+    <rect x="900" y="144" width="194" height="80" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="916" y="172" font-weight="600">Deliverect</text><text x="916" y="192" fill="#5f636b" font-size="12">DoorDash, Uber Eats,</text><text x="916" y="208" fill="#5f636b" font-size="12">Grubhub, Deliveroo</text>
+    <rect x="900" y="240" width="194" height="64" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="916" y="268" font-weight="600">Email</text><text x="916" y="288" fill="#5f636b" font-size="12">Sign-in codes, receipts</text>
+    <rect x="900" y="320" width="194" height="64" rx="14" fill="#fff" stroke="#dfe1e5"/><text x="916" y="348" font-weight="600">PostHog</text><text x="916" y="368" fill="#5f636b" font-size="12">Errors, usage</text>
+  </g>
+  <line x1="800" y1="100" x2="898" y2="96" stroke="#111" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="800" y1="110" x2="898" y2="184" stroke="#111" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="800" y1="120" x2="898" y2="272" stroke="#111" marker-end="url(#a)"/>
+  <line x1="655" y1="134" x2="655" y2="148" stroke="#111" marker-end="url(#a)"/>
+</svg>
+</div>
+
+<h2 id="device">Inside a device</h2>
+<div class="card">
+<div class="layers">
+  <div class="layer"><b>Screens</b><div class="chips"><span class="chip dark">Sell</span><span class="chip">Options</span><span class="chip">Pay</span><span class="chip">Orders board</span><span class="chip">Tables</span><span class="chip">Kitchen</span><span class="chip">Ready TV</span><span class="chip">Menu</span><span class="chip">Today</span><span class="chip">Shift</span><span class="chip">Settings</span><span class="chip">PIN</span></div></div>
+  <div class="layer"><b>Modes</b><div class="chips"><span class="chip">Till</span><span class="chip">Phone</span><span class="chip">Kitchen</span><span class="chip">TV</span><span class="chip">Light, dark, daylight</span></div></div>
+  <div class="layer"><b>Shop logic (shared)</b><div class="chips"><span class="chip dark">Money</span><span class="chip dark">Tax rules</span><span class="chip">Orders</span><span class="chip">Kitchen routing</span><span class="chip">Roles</span><span class="chip">Op types</span></div></div>
+  <div class="layer"><b>Local store</b><div class="chips"><span class="chip">Dexie: current state</span><span class="chip">Outbox of unsent ops</span><span class="chip">Last seen op number</span></div></div>
+  <div class="layer"><b>Connections</b><div class="chips"><span class="chip">Sync socket to shop room</span><span class="chip">Printer roads</span><span class="chip">Payment slot</span><span class="chip">Scanner as keyboard</span></div></div>
+  <div class="layer"><b>Shell</b><div class="chips"><span class="chip">Browser</span><span class="chip">Installed web app</span><span class="chip">Play Store (TWA)</span><span class="chip">iPad app (Capacitor, later)</span></div></div>
+</div>
+</div>
+
+<h2 id="sale">Flow: a sale at the counter</h2>
+<div class="card flow">
+  <div class="step"><span class="n">1</span><span class="who">Staff</span><span class="what">Signs in with PIN. Every op after this carries their name.</span></div>
+  <div class="step"><span class="n">2</span><span class="who">Till</span><span class="what">Tap items, options in make order. Each tap writes an op to the local store first, so the screen never waits for the network.</span></div>
+  <div class="step"><span class="n">3</span><span class="who">Till</span><span class="what">"Kitchen first" or Charge sends new lines to their prep stations: drinks to the bar screen, food to the kitchen printer.</span></div>
+  <div class="step"><span class="n">4</span><span class="who">Payment slot</span><span class="what">Cash and QR finish on the device. Card asks the cloud to start a Stripe payment on the reader and waits for the result.</span></div>
+  <div class="step"><span class="n">5</span><span class="who">Till</span><span class="what">Writes "paid" with the frozen bill. Receipt prints on the nearest printer road.</span></div>
+  <div class="step"><span class="n">6</span><span class="who">Sync</span><span class="what">Outbox sends the ops to the shop room. The room numbers them and pushes them to every other device.</span></div>
+  <div class="step"><span class="n">7</span><span class="who">Kitchen and TV</span><span class="what">Kitchen screen shows the ticket. Bump moves the number to Ready on the TV and to "Bring to tables" if it has a table number.</span></div>
+</div>
+
+<h2 id="delivery">Flow: a delivery app order</h2>
+<div class="card flow">
+  <div class="step"><span class="n">1</span><span class="who">Customer</span><span class="what">Orders on DoorDash or Uber Eats.</span></div>
+  <div class="step"><span class="n">2</span><span class="who">Deliverect</span><span class="what">Calls our Worker webhook with the order.</span></div>
+  <div class="step"><span class="n">3</span><span class="who">Worker</span><span class="what">Checks the signature, maps items to our menu, writes an "online order arrived" op into the shop room.</span></div>
+  <div class="step"><span class="n">4</span><span class="who">Every device</span><span class="what">Rings. Red count on Orders. Someone picks a ready time and taps Accept.</span></div>
+  <div class="step"><span class="n">5</span><span class="who">Worker</span><span class="what">Tells Deliverect it is accepted with the ready time. Ticket goes to the stations.</span></div>
+  <div class="step"><span class="n">6</span><span class="who">Menu changes</span><span class="what">Sold out and price changes on the till flow the other way: shop room to Worker to Deliverect to every app.</span></div>
+</div>
+
+<h2 id="offline">Flow: internet goes down</h2>
+<div class="card">
+<div class="grid2">
+<div>
+<table>
+<tr><th>Keeps working</th><th>How</th></tr>
+<tr><td>Selling, options, tables</td><td>All on the device</td></tr>
+<tr><td>Cash and QR</td><td>No network needed</td></tr>
+<tr><td>Printers on USB, Bluetooth, shop network</td><td>Device talks to them directly</td></tr>
+<tr><td>Staff PIN</td><td>Checked on the device</td></tr>
+<tr><td>Order numbers</td><td>Each device holds a block of numbers in advance</td></tr>
+</table>
+</div>
+<div>
+<table>
+<tr><th>Waits</th><th>What staff see</th></tr>
+<tr><td>Card payments</td><td>"Reader offline" on the Card button; cash and QR stay</td></tr>
+<tr><td>Other devices' orders</td><td>Each device sells alone until back (or the hub keeps them in step)</td></tr>
+<tr><td>Cloud printers</td><td>Jobs wait in the queue</td></tr>
+<tr><td>Delivery orders</td><td>Arrive when back; Deliverect retries</td></tr>
+<tr><td>Backups</td><td>Outbox grows, sends on reconnect</td></tr>
+</table>
+</div>
+</div>
+<div class="flow" style="margin-top:20px">
+  <div class="step off"><span class="n">1</span><span class="who">Drop</span><span class="what">Socket closes. A small grey "Offline" shows in the corner. Nothing else changes.</span></div>
+  <div class="step off"><span class="n">2</span><span class="who">Selling</span><span class="what">Ops pile up in the outbox with the device's own numbers.</span></div>
+  <div class="step"><span class="n">3</span><span class="who">Back</span><span class="what">Device sends its outbox, then asks the room for every op after the last one it saw. Paid bills never clash because they never change.</span></div>
+</div>
+</div>
+
+<h2 id="sync">How sync works</h2>
+<div class="grid2">
+<div class="card">
+<pre>op = {
+  id:     "dev7-000312",    // device + its own count
+  store:  "s_8f2",
+  device: "dev7",
+  staff:  "sam",
+  type:   "line.add",
+  data:   { order, item, picks, qty },
+  at:     1766236800000
+}
+room adds: seq = 48121        // one order for the whole shop</pre>
+</div>
+<div class="card">
+<table>
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td>Ops only add, never edit</td><td>Replay gives the same state on every device</td></tr>
+<tr><td>Quantities are changes (+1, −1)</td><td>Two waiters adding to one table both count</td></tr>
+<tr><td>Settings: last write wins per field</td><td>Rare, simple</td></tr>
+<tr><td>Paid orders frozen</td><td>No clash after payment</td></tr>
+<tr><td>Same op twice is ignored</td><td>Safe retries</td></tr>
+<tr><td>Snapshots to R2 nightly</td><td>New device loads fast</td></tr>
+</table>
+</div>
+</div>
+
+<h2 id="data">Data</h2>
+<table>
+<tr><th>Thing</th><th>Holds</th><th>Lives in</th></tr>
+<tr><td>Account</td><td>Owner email, shops they own</td><td>D1</td></tr>
+<tr><td>Shop</td><td>Name, country, currency, tax rules, how they serve, settings version</td><td>D1 + shop room</td></tr>
+<tr><td>Device</td><td>Name, mode (till, phone, kitchen, TV), number block</td><td>Shop room</td></tr>
+<tr><td>Staff</td><td>Name, PIN hash, role (staff, manager, owner)</td><td>Shop room</td></tr>
+<tr><td>Menu</td><td>Categories, items, options in make order, sold out, colours, station</td><td>Shop room</td></tr>
+<tr><td>Stations</td><td>Bar, kitchen; printer or screen</td><td>Shop room</td></tr>
+<tr><td>Areas and tables</td><td>Inside, patio; shape, seats, x and y</td><td>Shop room</td></tr>
+<tr><td>Customer</td><td>Name, phone or email, usual, last order</td><td>Shop room</td></tr>
+<tr><td>Order</td><td>Number, type (here, to go, table, delivery), source, lines, status, frozen bill</td><td>Shop room + device</td></tr>
+<tr><td>Payment</td><td>Method, amount, change, Stripe id</td><td>Shop room</td></tr>
+<tr><td>Shift</td><td>Who, cash expected, counted, difference</td><td>Shop room</td></tr>
+</table>
+
+<h2 id="print">Printing roads</h2>
+<div class="grid3">
+<div class="card"><span class="tag keep">Have</span><h3 style="margin:12px 0 8px;font-size:18px">USB and Bluetooth</h3><p>Chrome on Android, Windows, Mac. Web Serial, WebUSB, Web Bluetooth. Receipt encoder already in the code.</p><p class="q" style="margin-top:8px">Not on iPad.</p></div>
+<div class="card"><span class="tag new">New</span><h3 style="margin:12px 0 8px;font-size:18px">Shop network</h3><p>Epson ePOS printers take jobs straight from the browser over Wi-Fi.</p><p class="q" style="margin-top:8px">Printer certificate accepted once at setup.</p></div>
+<div class="card"><span class="tag new">New</span><h3 style="margin:12px 0 8px;font-size:18px">Cloud printers</h3><p>Star CloudPRNT and Epson Server Direct Print fetch jobs from our print queue every few seconds.</p><p class="q" style="margin-top:8px">Works from iPad and any device. Needs internet.</p></div>
+</div>
+
+<h2 id="pay">Payment slot</h2>
+<table>
+<tr><th>Provider</th><th>Works offline</th><th>Devices</th><th>When</th></tr>
+<tr><td>Cash</td><td>Yes</td><td>All</td><td><span class="tag keep">Now</span></td></tr>
+<tr><td>QR (shop's own payment QR)</td><td>Yes, staff confirms</td><td>All</td><td><span class="tag keep">Now</span></td></tr>
+<tr><td>Stripe smart reader</td><td>No</td><td>All, reader on its own internet</td><td><span class="tag new">First</span></td></tr>
+<tr><td>Stripe Tap to Pay, offline cards</td><td>Yes</td><td>Needs native shell (Capacitor)</td><td><span class="tag later">Later</span></td></tr>
+<tr><td>Adyen, Square, local providers</td><td>Depends</td><td>Same slot</td><td><span class="tag later">Later</span></td></tr>
+</table>
+
+<h2 id="repo">Code layout</h2>
+<div class="grid2">
+<div class="card">
+<pre>pos/
+  packages/
+    app/        screens, modes, local store, printer roads
+    worker/     API, shop room, webhooks, print queue
+    shared/     money, tax rules, orders, ops, routing
+  mockups/      round 13 is the design source
+  docs/</pre>
+</div>
+<div class="card">
+<table>
+<tr><th>Check</th><th>Runs</th></tr>
+<tr><td>Money and tax tests</td><td>Every commit</td></tr>
+<tr><td>Sync replay tests</td><td>Two fake devices, offline, reconnect, same result</td></tr>
+<tr><td>Screen layout checks</td><td>Playwright on phone, tablet, computer sizes</td></tr>
+<tr><td>Bundle and speed budget</td><td>Every commit</td></tr>
+</table>
+</div>
+</div>
+
+<h2 id="now">Today's code</h2>
+<table>
+<tr><th>Part</th><th>Now</th><th>Becomes</th><th></th></tr>
+<tr><td>Money</td><td>Paise, GST engine with worked carts</td><td>Cents in any currency, tax rules per country, same test style</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Orders</td><td>Open orders edited in place, paid frozen, kitchen gets only new lines</td><td>Same rules, written as ops</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Payments</td><td>UPI and cash</td><td>Payment slot: cash, QR, Stripe</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Printing</td><td>Bluetooth and system print, receipt encoder</td><td>Kept as road one, two more roads added</td><td><span class="tag keep">Keep</span></td></tr>
+<tr><td>Screens</td><td>Phone portrait café screens, Hindi</td><td>Round 13 any-screen design, languages as files</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Bill numbers</td><td>Indian financial year</td><td>Per device series, year set by country</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Install</td><td>Portrait only, en-IN</td><td>Any orientation, language from the device</td><td><span class="tag change">Change</span></td></tr>
+</table>
+
+<h2 id="build">Build order</h2>
+<div class="card">
+  <div class="phase"><span class="p">1</span><b>Repo split and shared core</b><span>Money in cents, tax rules as data, op types. Done when all money tests pass in two currencies.</span></div>
+  <div class="phase"><span class="p">2</span><b>Screens from round 13</b><span>Sell, options, pay, orders, modes on every size. Done when Playwright finds no overlap on phone, tablet, computer.</span></div>
+  <div class="phase"><span class="p">3</span><b>Ops and local store</b><span>Every change is an op in the outbox. Done when a full day replays to the same totals.</span></div>
+  <div class="phase"><span class="p">4</span><b>Shop room and live sync</b><span>Worker, Durable Object, sockets. Done when two devices go offline, sell, reconnect and match.</span></div>
+  <div class="phase"><span class="p">5</span><b>Staff, stations, kitchen, TV</b><span>PINs and roles, routing, kitchen screen, ready TV, table numbers. Done when a café runs a lunch rush in a test.</span></div>
+  <div class="phase"><span class="p">6</span><b>Stripe and printer roads</b><span>Smart reader, shop network and cloud printers. Done on real hardware.</span></div>
+  <div class="phase"><span class="p">7</span><b>Tables and floor plan</b><span>Areas, layout editor, move, merge, split.</span></div>
+  <div class="phase"><span class="p">8</span><b>Delivery apps</b><span>Deliverect orders in, accept, menu and sold out out.</span></div>
+  <div class="phase"><span class="p">9</span><b>Hub and native shells</b><span>In-store hub, Play Store, iPad with Tap to Pay.</span></div>
+</div>
+
+<h2 id="open">Your calls before we build</h2>
+<div class="card">
+  <p class="ask"><b>First country.</b> Sets the first currency, tax rules and whether Stripe Terminal is sold there. The mockups use the US.</p>
+  <p class="ask"><b>Card provider.</b> Stripe first, or a provider you already have.</p>
+  <p class="ask"><b>Delivery link.</b> Deliverect has partner fees not checked yet. Alternative is starting with one app directly.</p>
+  <p class="ask"><b>Hardware to test.</b> One Epson network printer, one Star cloud printer, one Stripe reader before phase 6.</p>
+  <p class="ask"><b>Domain and accounts.</b> Cloudflare, Stripe, Deliverect sandbox, PostHog under your name.</p>
+</div>
+
+</main>
+</body>
+</html>
