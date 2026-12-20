@@ -82,6 +82,15 @@ h2{font-size:20px;font-weight:600;margin:48px 0 16px}
 .tot .big{font-size:var(--s-xl);font-weight:var(--w-title);letter-spacing:-.02em}
 .num{font-variant-numeric:var(--nums)}
 .quiet{color:var(--quiet)}
+/* shortlist */
+.short{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sc{display:flex;flex-direction:column;gap:10px;cursor:pointer}
+.sc .box{background:#d9dce1;border-radius:18px;padding:12px;overflow:hidden}
+.sc .frame{transform-origin:top left}
+.sc .nm{font-size:18px;font-weight:600}
+.sc .k{font-size:13px;color:var(--quiet)}
+.sc .gl{font-size:24px}
 /* tests */
 .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .test{background:var(--paper);border-radius:16px;padding:16px;font-family:var(--f)}
@@ -137,6 +146,9 @@ tr:last-child td{border-bottom:0}
     <div class="stage" id="stage"><div class="frame-holder" id="holder"><div class="frame" id="frame"></div></div></div>
   </div>
 </div>
+
+<h2>Your 4</h2>
+<div class="short" id="short"></div>
 
 <h2>Tests</h2>
 <div class="tests" id="tests"></div>
@@ -259,6 +271,27 @@ function applyVars(){
   const kk = k * (1 - d*0.04);
   holder.style.transform = `scale(${kk})`; holder.style.marginLeft = ((avail - state.w*kk)/2)+'px'; holder.style.filter = d ? `blur(${d*0.12}px)` : '';
   $('#stage').style.height = (h*k + 40)+'px';
+  renderShort();
+}
+
+const SHORT = ['open','atk','noto','geist'];
+const NOTES = {open:'Same designer as Noto; slightly lighter and rounder', atk:'Every look-alike letter drawn apart; slashed zero', noto:'Open Sans family extended to every script; one look in every country', geist:'Modern, narrow and tight; grotesque, so a little slower at a glance'};
+function renderShort(){
+  const src = $('#frame'), box = $('#short');
+  if (!box.children.length) box.innerHTML = SHORT.map(id => `<div class="sc" data-id="${id}"><div class="box"><div class="frame"></div></div><div class="nm"></div><div class="gl"></div><div class="k"></div></div>`).join('');
+  box.querySelectorAll('.sc').forEach(sc => {
+    const f = F.find(x => x.id === sc.dataset.id), fr = sc.querySelector('.frame'), m = measure(f);
+    fr.style.cssText = src.style.cssText;
+    fr.style.setProperty('--f', f.css + world);
+    fr.style.width = '390px'; fr.style.height = '720px';
+    fr.innerHTML = src.innerHTML.replace('pos wide', 'pos');
+    const bw = sc.querySelector('.box').clientWidth - 24, k = bw / 390;
+    fr.style.transform = `scale(${k})`; sc.querySelector('.box').style.height = (720*k + 24) + 'px';
+    sc.querySelector('.nm').textContent = f.name;
+    sc.querySelector('.gl').style.fontFamily = f.css + world; sc.querySelector('.gl').textContent = 'Il1 O0 $1,284.50';
+    sc.querySelector('.k').textContent = `${NOTES[f.id]}. x-height ${m.xh}%. Even numbers by default: ${m.even ? 'yes' : 'no'}.`;
+    sc.onclick = () => { state.f = f; render(); scrollTo({top:0, behavior:'smooth'}); };
+  });
 }
 
 function renderTests(){
