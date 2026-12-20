@@ -1,0 +1,3301 @@
+[
+ {
+  "name": "round 6 order",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 3810,
+     "cgst": 95,
+     "sgst": 95
+    },
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 4762,
+     "cgst": 119,
+     "sgst": 119
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10476,
+     "cgst": 262,
+     "sgst": 262
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 19048,
+     "cgst": 476,
+     "sgst": 476
+    }
+   ],
+   "taxable": 19048,
+   "tax": 952,
+   "roundOff": 0,
+   "total": 20000
+  }
+ },
+ {
+  "name": "one chai no gst",
+  "gst": false,
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 2000,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 2000,
+   "tax": 0,
+   "roundOff": 0,
+   "total": 2000
+  }
+ },
+ {
+  "name": "exclusive 18",
+  "inclusive": false,
+  "lines": [
+   {
+    "price": 10000,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 10000,
+     "net": 10000,
+     "taxable": 10000,
+     "cgst": 900,
+     "sgst": 900
+    }
+   ],
+   "rates": [
+    {
+     "rate": 18,
+     "taxable": 10000,
+     "cgst": 900,
+     "sgst": 900
+    }
+   ],
+   "taxable": 10000,
+   "tax": 1800,
+   "roundOff": 0,
+   "total": 11800
+  }
+ },
+ {
+  "name": "half kg",
+  "lines": [
+   {
+    "price": 6050,
+    "qty": 500,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3025,
+     "net": 3025,
+     "taxable": 3025,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 3025,
+   "tax": 0,
+   "roundOff": -25,
+   "total": 3000
+  }
+ },
+ {
+  "name": "round off up",
+  "inclusive": false,
+  "lines": [
+   {
+    "price": 1000,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 49,
+    "qty": 1000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3000,
+     "net": 3000,
+     "taxable": 3000,
+     "cgst": 75,
+     "sgst": 75
+    },
+    {
+     "gross": 49,
+     "net": 49,
+     "taxable": 49,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 3000,
+     "cgst": 75,
+     "sgst": 75
+    }
+   ],
+   "taxable": 3049,
+   "tax": 150,
+   "roundOff": 1,
+   "total": 3200
+  }
+ },
+ {
+  "name": "random 5",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 18
+   },
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 250,
+    "rate": 18,
+    "discount": 7
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 18,
+    "discount": 18
+   }
+  ],
+  "inclusive": false,
+  "billDiscount": 6519,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1200,
+     "net": 21,
+     "taxable": 21,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 250,
+     "net": 4,
+     "taxable": 4,
+     "cgst": 1,
+     "sgst": 0
+    },
+    {
+     "gross": 4950,
+     "net": 85,
+     "taxable": 85,
+     "cgst": 2,
+     "sgst": 2
+    },
+    {
+     "gross": 8,
+     "net": 0,
+     "taxable": 0,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 250,
+     "net": 4,
+     "taxable": 4,
+     "cgst": 1,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 85,
+     "cgst": 2,
+     "sgst": 2
+    },
+    {
+     "rate": 18,
+     "taxable": 8,
+     "cgst": 2,
+     "sgst": 0
+    }
+   ],
+   "taxable": 114,
+   "tax": 6,
+   "roundOff": -20,
+   "total": 100
+  }
+ },
+ {
+  "name": "random 6",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 2000,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10476,
+     "cgst": 262,
+     "sgst": 262
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 10476,
+     "cgst": 262,
+     "sgst": 262
+    }
+   ],
+   "taxable": 12476,
+   "tax": 524,
+   "roundOff": 0,
+   "total": 13000
+  }
+ },
+ {
+  "name": "random 7",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 12000,
+    "rate": 18
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 4000,
+    "qty": 12000,
+    "rate": 0
+   },
+   {
+    "price": 2000,
+    "qty": 3000,
+    "rate": 12
+   }
+  ],
+  "billDiscount": 13556,
+  "expect": {
+   "lines": [
+    {
+     "gross": 24000,
+     "net": 19892,
+     "taxable": 16858,
+     "cgst": 1517,
+     "sgst": 1517
+    },
+    {
+     "gross": 1200,
+     "net": 995,
+     "taxable": 995,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 48000,
+     "net": 39784,
+     "taxable": 39784,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 6000,
+     "net": 4973,
+     "taxable": 4440,
+     "cgst": 267,
+     "sgst": 266
+    }
+   ],
+   "rates": [
+    {
+     "rate": 12,
+     "taxable": 4440,
+     "cgst": 267,
+     "sgst": 266
+    },
+    {
+     "rate": 18,
+     "taxable": 16858,
+     "cgst": 1517,
+     "sgst": 1517
+    }
+   ],
+   "taxable": 62077,
+   "tax": 3567,
+   "roundOff": -44,
+   "total": 65600
+  }
+ },
+ {
+  "name": "random 8",
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 1500,
+    "rate": 5,
+    "discount": 1406
+   },
+   {
+    "price": 11000,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 4000,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 6000,
+     "net": 4594,
+     "taxable": 4375,
+     "cgst": 110,
+     "sgst": 109
+    },
+    {
+     "gross": 33000,
+     "net": 33000,
+     "taxable": 31429,
+     "cgst": 786,
+     "sgst": 785
+    },
+    {
+     "gross": 48000,
+     "net": 48000,
+     "taxable": 45714,
+     "cgst": 1143,
+     "sgst": 1143
+    },
+    {
+     "gross": 4425,
+     "net": 4425,
+     "taxable": 4214,
+     "cgst": 106,
+     "sgst": 105
+    },
+    {
+     "gross": 42000,
+     "net": 42000,
+     "taxable": 42000,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 85732,
+     "cgst": 2145,
+     "sgst": 2142
+    }
+   ],
+   "taxable": 127732,
+   "tax": 4287,
+   "roundOff": -19,
+   "total": 132000
+  }
+ },
+ {
+  "name": "random 9",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 12000,
+    "rate": 40,
+    "discount": 15599
+   },
+   {
+    "price": 999,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 4000,
+    "qty": 3000,
+    "rate": 12,
+    "discount": 1068
+   },
+   {
+    "price": 4950,
+    "qty": 3000,
+    "rate": 12
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 24000,
+     "net": 8401,
+     "taxable": 6001,
+     "cgst": 1200,
+     "sgst": 1200
+    },
+    {
+     "gross": 11988,
+     "net": 11988,
+     "taxable": 11417,
+     "cgst": 286,
+     "sgst": 285
+    },
+    {
+     "gross": 28000,
+     "net": 28000,
+     "taxable": 26667,
+     "cgst": 667,
+     "sgst": 666
+    },
+    {
+     "gross": 14000,
+     "net": 14000,
+     "taxable": 11864,
+     "cgst": 1068,
+     "sgst": 1068
+    },
+    {
+     "gross": 12000,
+     "net": 10932,
+     "taxable": 9761,
+     "cgst": 586,
+     "sgst": 585
+    },
+    {
+     "gross": 14850,
+     "net": 14850,
+     "taxable": 13259,
+     "cgst": 796,
+     "sgst": 795
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 38084,
+     "cgst": 953,
+     "sgst": 951
+    },
+    {
+     "rate": 12,
+     "taxable": 23020,
+     "cgst": 1382,
+     "sgst": 1380
+    },
+    {
+     "rate": 18,
+     "taxable": 11864,
+     "cgst": 1068,
+     "sgst": 1068
+    },
+    {
+     "rate": 40,
+     "taxable": 6001,
+     "cgst": 1200,
+     "sgst": 1200
+    }
+   ],
+   "taxable": 78969,
+   "tax": 9202,
+   "roundOff": 29,
+   "total": 88200
+  }
+ },
+ {
+  "name": "random 10",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3713,
+     "net": 3713,
+     "taxable": 3536,
+     "cgst": 89,
+     "sgst": 88
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 3536,
+     "cgst": 89,
+     "sgst": 88
+    }
+   ],
+   "taxable": 3536,
+   "tax": 177,
+   "roundOff": -13,
+   "total": 3700
+  }
+ },
+ {
+  "name": "random 11",
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 9610
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11000,
+     "net": 1390,
+     "taxable": 1387,
+     "cgst": 2,
+     "sgst": 1
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1387,
+     "cgst": 2,
+     "sgst": 1
+    }
+   ],
+   "taxable": 1387,
+   "tax": 3,
+   "roundOff": 10,
+   "total": 1400
+  }
+ },
+ {
+  "name": "random 12",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 1500,
+    "rate": 3,
+    "discount": 1271
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "inclusive": false,
+  "billDiscount": 11279,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1800,
+     "net": 11,
+     "taxable": 11,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 11000,
+     "net": 239,
+     "taxable": 239,
+     "cgst": 6,
+     "sgst": 6
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 11,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "rate": 5,
+     "taxable": 239,
+     "cgst": 6,
+     "sgst": 6
+    }
+   ],
+   "taxable": 250,
+   "tax": 12,
+   "roundOff": 38,
+   "total": 300
+  }
+ },
+ {
+  "name": "random 13",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 1500,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 1800,
+     "net": 1800,
+     "taxable": 1800,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 1800,
+   "tax": 0,
+   "roundOff": 0,
+   "total": 1800
+  }
+ },
+ {
+  "name": "random 14",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 12
+   },
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 3000,
+    "rate": 5,
+    "discount": 8
+   },
+   {
+    "price": 11000,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 2000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3713,
+     "net": 3713,
+     "taxable": 3713,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 1200,
+     "net": 1200,
+     "taxable": 1071,
+     "cgst": 65,
+     "sgst": 64
+    },
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3429,
+     "cgst": 86,
+     "sgst": 85
+    },
+    {
+     "gross": 99,
+     "net": 91,
+     "taxable": 87,
+     "cgst": 2,
+     "sgst": 2
+    },
+    {
+     "gross": 132000,
+     "net": 132000,
+     "taxable": 125714,
+     "cgst": 3143,
+     "sgst": 3143
+    },
+    {
+     "gross": 9900,
+     "net": 9900,
+     "taxable": 9429,
+     "cgst": 236,
+     "sgst": 235
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 138659,
+     "cgst": 3467,
+     "sgst": 3465
+    },
+    {
+     "rate": 12,
+     "taxable": 1071,
+     "cgst": 65,
+     "sgst": 64
+    }
+   ],
+   "taxable": 143443,
+   "tax": 7061,
+   "roundOff": -4,
+   "total": 150500
+  }
+ },
+ {
+  "name": "random 15",
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 472,
+  "expect": {
+   "lines": [
+    {
+     "gross": 750,
+     "net": 568,
+     "taxable": 568,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 1200,
+     "net": 910,
+     "taxable": 867,
+     "cgst": 22,
+     "sgst": 21
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 867,
+     "cgst": 22,
+     "sgst": 21
+    }
+   ],
+   "taxable": 1435,
+   "tax": 43,
+   "roundOff": 22,
+   "total": 1500
+  }
+ },
+ {
+  "name": "random 16",
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 3500,
+    "qty": 2000,
+    "rate": 0.25
+   },
+   {
+    "price": 11000,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 1500,
+    "rate": 40
+   }
+  ],
+  "inclusive": false,
+  "billDiscount": 163669,
+  "expect": {
+   "lines": [
+    {
+     "gross": 132000,
+     "net": 52656,
+     "taxable": 52656,
+     "cgst": 1317,
+     "sgst": 1316
+    },
+    {
+     "gross": 7000,
+     "net": 2792,
+     "taxable": 2792,
+     "cgst": 4,
+     "sgst": 3
+    },
+    {
+     "gross": 132000,
+     "net": 52657,
+     "taxable": 52657,
+     "cgst": 1317,
+     "sgst": 1316
+    },
+    {
+     "gross": 1238,
+     "net": 494,
+     "taxable": 494,
+     "cgst": 13,
+     "sgst": 12
+    },
+    {
+     "gross": 50,
+     "net": 20,
+     "taxable": 20,
+     "cgst": 4,
+     "sgst": 4
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 2792,
+     "cgst": 4,
+     "sgst": 3
+    },
+    {
+     "rate": 5,
+     "taxable": 105807,
+     "cgst": 2647,
+     "sgst": 2644
+    },
+    {
+     "rate": 40,
+     "taxable": 20,
+     "cgst": 4,
+     "sgst": 4
+    }
+   ],
+   "taxable": 108619,
+   "tax": 5306,
+   "roundOff": -25,
+   "total": 113900
+  }
+ },
+ {
+  "name": "random 17",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 999,
+    "qty": 3000,
+    "rate": 18
+   }
+  ],
+  "billDiscount": 6810,
+  "expect": {
+   "lines": [
+    {
+     "gross": 7425,
+     "net": 2573,
+     "taxable": 2450,
+     "cgst": 62,
+     "sgst": 61
+    },
+    {
+     "gross": 2997,
+     "net": 1039,
+     "taxable": 881,
+     "cgst": 79,
+     "sgst": 79
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 2450,
+     "cgst": 62,
+     "sgst": 61
+    },
+    {
+     "rate": 18,
+     "taxable": 881,
+     "cgst": 79,
+     "sgst": 79
+    }
+   ],
+   "taxable": 3331,
+   "tax": 281,
+   "roundOff": -12,
+   "total": 3600
+  }
+ },
+ {
+  "name": "random 18",
+  "lines": [
+   {
+    "price": 999,
+    "qty": 12000,
+    "rate": 0.25,
+    "discount": 9905
+   },
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 358
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11988,
+     "net": 2083,
+     "taxable": 2078,
+     "cgst": 3,
+     "sgst": 2
+    },
+    {
+     "gross": 999,
+     "net": 641,
+     "taxable": 639,
+     "cgst": 1,
+     "sgst": 1
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 2717,
+     "cgst": 4,
+     "sgst": 3
+    }
+   ],
+   "taxable": 2717,
+   "tax": 7,
+   "roundOff": -24,
+   "total": 2700
+  }
+ },
+ {
+  "name": "random 19",
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 12000,
+    "rate": 0
+   },
+   {
+    "price": 11000,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 2000,
+    "rate": 0.25
+   },
+   {
+    "price": 14000,
+    "qty": 1000,
+    "rate": 0,
+    "discount": 1667
+   }
+  ],
+  "inclusive": false,
+  "billDiscount": 11876,
+  "expect": {
+   "lines": [
+    {
+     "gross": 36000,
+     "net": 29412,
+     "taxable": 29412,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 16500,
+     "net": 13481,
+     "taxable": 13481,
+     "cgst": 337,
+     "sgst": 337
+    },
+    {
+     "gross": 66,
+     "net": 54,
+     "taxable": 54,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 14000,
+     "net": 10076,
+     "taxable": 10076,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 54,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "rate": 5,
+     "taxable": 13481,
+     "cgst": 337,
+     "sgst": 337
+    }
+   ],
+   "taxable": 53023,
+   "tax": 674,
+   "roundOff": 3,
+   "total": 53700
+  }
+ },
+ {
+  "name": "random 20",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 12000,
+    "rate": 3
+   }
+  ],
+  "gst": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 14400,
+     "net": 14400,
+     "taxable": 14400,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 14400,
+   "tax": 0,
+   "roundOff": 0,
+   "total": 14400
+  }
+ },
+ {
+  "name": "random 21",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1500,
+    "rate": 40,
+    "discount": 1423
+   },
+   {
+    "price": 3000,
+    "qty": 1000,
+    "rate": 3
+   }
+  ],
+  "billDiscount": 979,
+  "expect": {
+   "lines": [
+    {
+     "gross": 3000,
+     "net": 1240,
+     "taxable": 886,
+     "cgst": 177,
+     "sgst": 177
+    },
+    {
+     "gross": 3000,
+     "net": 2358,
+     "taxable": 2289,
+     "cgst": 35,
+     "sgst": 34
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 2289,
+     "cgst": 35,
+     "sgst": 34
+    },
+    {
+     "rate": 40,
+     "taxable": 886,
+     "cgst": 177,
+     "sgst": 177
+    }
+   ],
+   "taxable": 3175,
+   "tax": 423,
+   "roundOff": 2,
+   "total": 3600
+  }
+ },
+ {
+  "name": "random 22",
+  "lines": [
+   {
+    "price": 2500,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 2000,
+    "qty": 750,
+    "rate": 40,
+    "discount": 736
+   },
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "inclusive": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 30000,
+     "net": 30000,
+     "taxable": 30000,
+     "cgst": 750,
+     "sgst": 750
+    },
+    {
+     "gross": 1500,
+     "net": 764,
+     "taxable": 764,
+     "cgst": 153,
+     "sgst": 153
+    },
+    {
+     "gross": 999,
+     "net": 999,
+     "taxable": 999,
+     "cgst": 25,
+     "sgst": 25
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 30999,
+     "cgst": 775,
+     "sgst": 775
+    },
+    {
+     "rate": 40,
+     "taxable": 764,
+     "cgst": 153,
+     "sgst": 153
+    }
+   ],
+   "taxable": 31763,
+   "tax": 1856,
+   "roundOff": -19,
+   "total": 33600
+  }
+ },
+ {
+  "name": "random 23",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 1500,
+    "rate": 12
+   },
+   {
+    "price": 17700,
+    "qty": 1000,
+    "rate": 3,
+    "discount": 6508
+   },
+   {
+    "price": 2500,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 12000,
+    "rate": 5,
+    "discount": 35362
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 17700,
+    "qty": 2000,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 67783,
+  "expect": {
+   "lines": [
+    {
+     "gross": 7425,
+     "net": 1455,
+     "taxable": 1299,
+     "cgst": 78,
+     "sgst": 78
+    },
+    {
+     "gross": 17700,
+     "net": 2193,
+     "taxable": 2129,
+     "cgst": 32,
+     "sgst": 32
+    },
+    {
+     "gross": 3750,
+     "net": 735,
+     "taxable": 700,
+     "cgst": 18,
+     "sgst": 17
+    },
+    {
+     "gross": 59400,
+     "net": 4711,
+     "taxable": 4487,
+     "cgst": 112,
+     "sgst": 112
+    },
+    {
+     "gross": 2500,
+     "net": 490,
+     "taxable": 415,
+     "cgst": 38,
+     "sgst": 37
+    },
+    {
+     "gross": 35400,
+     "net": 6938,
+     "taxable": 6608,
+     "cgst": 165,
+     "sgst": 165
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 2129,
+     "cgst": 32,
+     "sgst": 32
+    },
+    {
+     "rate": 5,
+     "taxable": 11795,
+     "cgst": 295,
+     "sgst": 294
+    },
+    {
+     "rate": 12,
+     "taxable": 1299,
+     "cgst": 78,
+     "sgst": 78
+    },
+    {
+     "rate": 18,
+     "taxable": 415,
+     "cgst": 38,
+     "sgst": 37
+    }
+   ],
+   "taxable": 15638,
+   "tax": 884,
+   "roundOff": -22,
+   "total": 16500
+  }
+ },
+ {
+  "name": "random 24",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 0
+   },
+   {
+    "price": 3500,
+    "qty": 3000,
+    "rate": 0.25
+   },
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 0.25,
+    "discount": 3043
+   },
+   {
+    "price": 1200,
+    "qty": 3000,
+    "rate": 3
+   },
+   {
+    "price": 3500,
+    "qty": 1000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3600,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 10500,
+     "net": 10500,
+     "taxable": 10474,
+     "cgst": 13,
+     "sgst": 13
+    },
+    {
+     "gross": 3713,
+     "net": 670,
+     "taxable": 668,
+     "cgst": 1,
+     "sgst": 1
+    },
+    {
+     "gross": 3600,
+     "net": 3600,
+     "taxable": 3495,
+     "cgst": 53,
+     "sgst": 52
+    },
+    {
+     "gross": 3500,
+     "net": 3500,
+     "taxable": 3333,
+     "cgst": 84,
+     "sgst": 83
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 11142,
+     "cgst": 14,
+     "sgst": 14
+    },
+    {
+     "rate": 3,
+     "taxable": 3495,
+     "cgst": 53,
+     "sgst": 52
+    },
+    {
+     "rate": 5,
+     "taxable": 3333,
+     "cgst": 84,
+     "sgst": 83
+    }
+   ],
+   "taxable": 21570,
+   "tax": 300,
+   "roundOff": 30,
+   "total": 21900
+  }
+ },
+ {
+  "name": "random 25",
+  "lines": [
+   {
+    "price": 33,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 250,
+    "rate": 18
+   },
+   {
+    "price": 14000,
+    "qty": 1500,
+    "rate": 5
+   },
+   {
+    "price": 2000,
+    "qty": 3000,
+    "rate": 3
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 33,
+     "net": 33,
+     "taxable": 31,
+     "cgst": 1,
+     "sgst": 1
+    },
+    {
+     "gross": 212400,
+     "net": 212400,
+     "taxable": 202286,
+     "cgst": 5057,
+     "sgst": 5057
+    },
+    {
+     "gross": 4425,
+     "net": 4425,
+     "taxable": 3750,
+     "cgst": 338,
+     "sgst": 337
+    },
+    {
+     "gross": 21000,
+     "net": 21000,
+     "taxable": 20000,
+     "cgst": 500,
+     "sgst": 500
+    },
+    {
+     "gross": 6000,
+     "net": 6000,
+     "taxable": 5825,
+     "cgst": 88,
+     "sgst": 87
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 5825,
+     "cgst": 88,
+     "sgst": 87
+    },
+    {
+     "rate": 5,
+     "taxable": 222317,
+     "cgst": 5558,
+     "sgst": 5558
+    },
+    {
+     "rate": 18,
+     "taxable": 3750,
+     "cgst": 338,
+     "sgst": 337
+    }
+   ],
+   "taxable": 231892,
+   "tax": 11966,
+   "roundOff": 42,
+   "total": 243900
+  }
+ },
+ {
+  "name": "random 26",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 250,
+    "rate": 18
+   },
+   {
+    "price": 4950,
+    "qty": 2000,
+    "rate": 0
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 3,
+    "discount": 877
+   },
+   {
+    "price": 2500,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "gst": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 500,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 9900,
+     "net": 9900,
+     "taxable": 9900,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 2500,
+     "net": 2500,
+     "taxable": 2500,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 3713,
+     "net": 2836,
+     "taxable": 2836,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 7500,
+     "net": 7500,
+     "taxable": 7500,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 23236,
+   "tax": 0,
+   "roundOff": -36,
+   "total": 23200
+  }
+ },
+ {
+  "name": "random 27",
+  "lines": [
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 14000,
+    "qty": 2000,
+    "rate": 5
+   }
+  ],
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 4762,
+     "cgst": 119,
+     "sgst": 119
+    },
+    {
+     "gross": 28000,
+     "net": 28000,
+     "taxable": 26667,
+     "cgst": 667,
+     "sgst": 666
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 31429,
+     "cgst": 786,
+     "sgst": 785
+    }
+   ],
+   "taxable": 31429,
+   "tax": 1571,
+   "roundOff": 0,
+   "total": 33000
+  }
+ },
+ {
+  "name": "random 28",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 5,
+    "discount": 275
+   }
+  ],
+  "inclusive": false,
+  "gst": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 2000,
+     "net": 1725,
+     "taxable": 1725,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 1725,
+   "tax": 0,
+   "roundOff": -25,
+   "total": 1700
+  }
+ },
+ {
+  "name": "random 29",
+  "lines": [
+   {
+    "price": 33,
+    "qty": 3000,
+    "rate": 5,
+    "discount": 8
+   },
+   {
+    "price": 33,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "inclusive": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 99,
+     "net": 91,
+     "taxable": 91,
+     "cgst": 3,
+     "sgst": 2
+    },
+    {
+     "gross": 396,
+     "net": 396,
+     "taxable": 396,
+     "cgst": 10,
+     "sgst": 10
+    },
+    {
+     "gross": 33,
+     "net": 33,
+     "taxable": 33,
+     "cgst": 3,
+     "sgst": 3
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 487,
+     "cgst": 13,
+     "sgst": 12
+    },
+    {
+     "rate": 18,
+     "taxable": 33,
+     "cgst": 3,
+     "sgst": 3
+    }
+   ],
+   "taxable": 520,
+   "tax": 31,
+   "roundOff": 49,
+   "total": 600
+  }
+ },
+ {
+  "name": "random 30",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 750,
+    "rate": 40,
+    "discount": 566
+   },
+   {
+    "price": 4000,
+    "qty": 1000,
+    "rate": 5,
+    "discount": 821
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 18,
+    "discount": 2034
+   },
+   {
+    "price": 4000,
+    "qty": 1000,
+    "rate": 18
+   }
+  ],
+  "inclusive": false,
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 900,
+     "net": 334,
+     "taxable": 334,
+     "cgst": 67,
+     "sgst": 67
+    },
+    {
+     "gross": 4000,
+     "net": 3179,
+     "taxable": 3179,
+     "cgst": 80,
+     "sgst": 79
+    },
+    {
+     "gross": 2500,
+     "net": 466,
+     "taxable": 466,
+     "cgst": 42,
+     "sgst": 42
+    },
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 4000,
+     "cgst": 360,
+     "sgst": 360
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 3179,
+     "cgst": 80,
+     "sgst": 79
+    },
+    {
+     "rate": 18,
+     "taxable": 4466,
+     "cgst": 402,
+     "sgst": 402
+    },
+    {
+     "rate": 40,
+     "taxable": 334,
+     "cgst": 67,
+     "sgst": 67
+    }
+   ],
+   "taxable": 7979,
+   "tax": 1097,
+   "roundOff": 0,
+   "total": 9076
+  }
+ },
+ {
+  "name": "random 31",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 1500,
+    "rate": 5
+   }
+  ],
+  "gst": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 4000,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 50,
+     "net": 50,
+     "taxable": 50,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 4050,
+   "tax": 0,
+   "roundOff": 50,
+   "total": 4100
+  }
+ },
+ {
+  "name": "random 32",
+  "lines": [
+   {
+    "price": 3500,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 4950,
+    "qty": 250,
+    "rate": 0
+   },
+   {
+    "price": 2500,
+    "qty": 1500,
+    "rate": 0.25
+   },
+   {
+    "price": 17700,
+    "qty": 2000,
+    "rate": 12
+   },
+   {
+    "price": 3000,
+    "qty": 3000,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 750,
+    "rate": 3
+   }
+  ],
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 7000,
+     "net": 7000,
+     "taxable": 6667,
+     "cgst": 167,
+     "sgst": 166
+    },
+    {
+     "gross": 1238,
+     "net": 1238,
+     "taxable": 1238,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 3750,
+     "net": 3750,
+     "taxable": 3741,
+     "cgst": 5,
+     "sgst": 4
+    },
+    {
+     "gross": 35400,
+     "net": 35400,
+     "taxable": 31607,
+     "cgst": 1897,
+     "sgst": 1896
+    },
+    {
+     "gross": 9000,
+     "net": 9000,
+     "taxable": 9000,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 749,
+     "net": 749,
+     "taxable": 727,
+     "cgst": 11,
+     "sgst": 11
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 3741,
+     "cgst": 5,
+     "sgst": 4
+    },
+    {
+     "rate": 3,
+     "taxable": 727,
+     "cgst": 11,
+     "sgst": 11
+    },
+    {
+     "rate": 5,
+     "taxable": 6667,
+     "cgst": 167,
+     "sgst": 166
+    },
+    {
+     "rate": 12,
+     "taxable": 31607,
+     "cgst": 1897,
+     "sgst": 1896
+    }
+   ],
+   "taxable": 52980,
+   "tax": 4157,
+   "roundOff": 0,
+   "total": 57137
+  }
+ },
+ {
+  "name": "random 33",
+  "lines": [
+   {
+    "price": 1200,
+    "qty": 2000,
+    "rate": 3
+   },
+   {
+    "price": 11000,
+    "qty": 750,
+    "rate": 0.25
+   },
+   {
+    "price": 3000,
+    "qty": 12000,
+    "rate": 0.25,
+    "discount": 12214
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 0
+   },
+   {
+    "price": 2500,
+    "qty": 12000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 750,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2400,
+     "net": 2400,
+     "taxable": 2330,
+     "cgst": 35,
+     "sgst": 35
+    },
+    {
+     "gross": 8250,
+     "net": 8250,
+     "taxable": 8229,
+     "cgst": 11,
+     "sgst": 10
+    },
+    {
+     "gross": 36000,
+     "net": 23786,
+     "taxable": 23727,
+     "cgst": 30,
+     "sgst": 29
+    },
+    {
+     "gross": 1200,
+     "net": 1200,
+     "taxable": 1200,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 30000,
+     "net": 30000,
+     "taxable": 28571,
+     "cgst": 715,
+     "sgst": 714
+    },
+    {
+     "gross": 13275,
+     "net": 13275,
+     "taxable": 12643,
+     "cgst": 316,
+     "sgst": 316
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 31956,
+     "cgst": 41,
+     "sgst": 39
+    },
+    {
+     "rate": 3,
+     "taxable": 2330,
+     "cgst": 35,
+     "sgst": 35
+    },
+    {
+     "rate": 5,
+     "taxable": 41214,
+     "cgst": 1031,
+     "sgst": 1030
+    }
+   ],
+   "taxable": 76700,
+   "tax": 2211,
+   "roundOff": -11,
+   "total": 78900
+  }
+ },
+ {
+  "name": "random 34",
+  "lines": [
+   {
+    "price": 17700,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 12
+   },
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 12
+   }
+  ],
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 53100,
+     "net": 53100,
+     "taxable": 50571,
+     "cgst": 1265,
+     "sgst": 1264
+    },
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 4464,
+     "cgst": 268,
+     "sgst": 268
+    },
+    {
+     "gross": 750,
+     "net": 750,
+     "taxable": 670,
+     "cgst": 40,
+     "sgst": 40
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 50571,
+     "cgst": 1265,
+     "sgst": 1264
+    },
+    {
+     "rate": 12,
+     "taxable": 5134,
+     "cgst": 308,
+     "sgst": 308
+    }
+   ],
+   "taxable": 55705,
+   "tax": 3145,
+   "roundOff": 0,
+   "total": 58850
+  }
+ },
+ {
+  "name": "random 35",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 999,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 3000,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 2000,
+     "net": 2000,
+     "taxable": 1905,
+     "cgst": 48,
+     "sgst": 47
+    },
+    {
+     "gross": 2997,
+     "net": 2997,
+     "taxable": 2854,
+     "cgst": 72,
+     "sgst": 71
+    },
+    {
+     "gross": 9000,
+     "net": 9000,
+     "taxable": 8571,
+     "cgst": 215,
+     "sgst": 214
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 13330,
+     "cgst": 335,
+     "sgst": 332
+    }
+   ],
+   "taxable": 13330,
+   "tax": 667,
+   "roundOff": 3,
+   "total": 14000
+  }
+ },
+ {
+  "name": "random 36",
+  "lines": [
+   {
+    "price": 33,
+    "qty": 1500,
+    "rate": 12
+   },
+   {
+    "price": 17700,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 11000,
+    "qty": 1500,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 50,
+     "net": 50,
+     "taxable": 45,
+     "cgst": 3,
+     "sgst": 2
+    },
+    {
+     "gross": 4425,
+     "net": 4425,
+     "taxable": 4214,
+     "cgst": 106,
+     "sgst": 105
+    },
+    {
+     "gross": 16500,
+     "net": 16500,
+     "taxable": 15714,
+     "cgst": 393,
+     "sgst": 393
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 19928,
+     "cgst": 499,
+     "sgst": 498
+    },
+    {
+     "rate": 12,
+     "taxable": 45,
+     "cgst": 3,
+     "sgst": 2
+    }
+   ],
+   "taxable": 19973,
+   "tax": 1002,
+   "roundOff": 25,
+   "total": 21000
+  }
+ },
+ {
+  "name": "random 37",
+  "lines": [
+   {
+    "price": 999,
+    "qty": 750,
+    "rate": 0
+   },
+   {
+    "price": 999,
+    "qty": 250,
+    "rate": 3
+   },
+   {
+    "price": 4950,
+    "qty": 12000,
+    "rate": 5
+   }
+  ],
+  "billDiscount": 12961,
+  "expect": {
+   "lines": [
+    {
+     "gross": 749,
+     "net": 588,
+     "taxable": 588,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 250,
+     "net": 196,
+     "taxable": 190,
+     "cgst": 3,
+     "sgst": 3
+    },
+    {
+     "gross": 59400,
+     "net": 46654,
+     "taxable": 44432,
+     "cgst": 1111,
+     "sgst": 1111
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 190,
+     "cgst": 3,
+     "sgst": 3
+    },
+    {
+     "rate": 5,
+     "taxable": 44432,
+     "cgst": 1111,
+     "sgst": 1111
+    }
+   ],
+   "taxable": 45210,
+   "tax": 2228,
+   "roundOff": -38,
+   "total": 47400
+  }
+ },
+ {
+  "name": "random 38",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 2000,
+    "rate": 40
+   },
+   {
+    "price": 3000,
+    "qty": 3000,
+    "rate": 0.25
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 3
+   },
+   {
+    "price": 3000,
+    "qty": 250,
+    "rate": 18
+   }
+  ],
+  "inclusive": false,
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 4000,
+     "net": 4000,
+     "taxable": 4000,
+     "cgst": 800,
+     "sgst": 800
+    },
+    {
+     "gross": 9000,
+     "net": 9000,
+     "taxable": 9000,
+     "cgst": 12,
+     "sgst": 11
+    },
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 5000,
+     "cgst": 75,
+     "sgst": 75
+    },
+    {
+     "gross": 750,
+     "net": 750,
+     "taxable": 750,
+     "cgst": 68,
+     "sgst": 67
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 9000,
+     "cgst": 12,
+     "sgst": 11
+    },
+    {
+     "rate": 3,
+     "taxable": 5000,
+     "cgst": 75,
+     "sgst": 75
+    },
+    {
+     "rate": 18,
+     "taxable": 750,
+     "cgst": 68,
+     "sgst": 67
+    },
+    {
+     "rate": 40,
+     "taxable": 4000,
+     "cgst": 800,
+     "sgst": 800
+    }
+   ],
+   "taxable": 18750,
+   "tax": 1908,
+   "roundOff": 0,
+   "total": 20658
+  }
+ },
+ {
+  "name": "random 39",
+  "lines": [
+   {
+    "price": 3000,
+    "qty": 1000,
+    "rate": 0
+   }
+  ],
+  "gst": false,
+  "roundOff": false,
+  "billDiscount": 2071,
+  "expect": {
+   "lines": [
+    {
+     "gross": 3000,
+     "net": 929,
+     "taxable": 929,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 929,
+   "tax": 0,
+   "roundOff": 0,
+   "total": 929
+  }
+ },
+ {
+  "name": "random 40",
+  "lines": [
+   {
+    "price": 999,
+    "qty": 3000,
+    "rate": 0,
+    "discount": 972
+   },
+   {
+    "price": 3500,
+    "qty": 750,
+    "rate": 5
+   },
+   {
+    "price": 2000,
+    "qty": 250,
+    "rate": 5,
+    "discount": 403
+   }
+  ],
+  "billDiscount": 4720,
+  "expect": {
+   "lines": [
+    {
+     "gross": 2997,
+     "net": 11,
+     "taxable": 11,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 2625,
+     "net": 15,
+     "taxable": 14,
+     "cgst": 1,
+     "sgst": 0
+    },
+    {
+     "gross": 500,
+     "net": 1,
+     "taxable": 1,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 15,
+     "cgst": 1,
+     "sgst": 0
+    }
+   ],
+   "taxable": 26,
+   "tax": 1,
+   "roundOff": -27,
+   "total": 0
+  }
+ },
+ {
+  "name": "random 41",
+  "lines": [
+   {
+    "price": 14000,
+    "qty": 750,
+    "rate": 18,
+    "discount": 4337
+   },
+   {
+    "price": 14000,
+    "qty": 3000,
+    "rate": 40,
+    "discount": 12558
+   },
+   {
+    "price": 2500,
+    "qty": 1000,
+    "rate": 0.25,
+    "discount": 885
+   },
+   {
+    "price": 11000,
+    "qty": 750,
+    "rate": 5,
+    "discount": 6293
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 3
+   },
+   {
+    "price": 14000,
+    "qty": 250,
+    "rate": 40
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 10500,
+     "net": 6163,
+     "taxable": 5223,
+     "cgst": 470,
+     "sgst": 470
+    },
+    {
+     "gross": 42000,
+     "net": 29442,
+     "taxable": 21030,
+     "cgst": 4206,
+     "sgst": 4206
+    },
+    {
+     "gross": 2500,
+     "net": 1615,
+     "taxable": 1611,
+     "cgst": 2,
+     "sgst": 2
+    },
+    {
+     "gross": 8250,
+     "net": 1957,
+     "taxable": 1864,
+     "cgst": 47,
+     "sgst": 46
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10680,
+     "cgst": 160,
+     "sgst": 160
+    },
+    {
+     "gross": 3500,
+     "net": 3500,
+     "taxable": 2500,
+     "cgst": 500,
+     "sgst": 500
+    }
+   ],
+   "rates": [
+    {
+     "rate": 0.25,
+     "taxable": 1611,
+     "cgst": 2,
+     "sgst": 2
+    },
+    {
+     "rate": 3,
+     "taxable": 10680,
+     "cgst": 160,
+     "sgst": 160
+    },
+    {
+     "rate": 5,
+     "taxable": 1864,
+     "cgst": 47,
+     "sgst": 46
+    },
+    {
+     "rate": 18,
+     "taxable": 5223,
+     "cgst": 470,
+     "sgst": 470
+    },
+    {
+     "rate": 40,
+     "taxable": 23530,
+     "cgst": 4706,
+     "sgst": 4706
+    }
+   ],
+   "taxable": 42908,
+   "tax": 10769,
+   "roundOff": 23,
+   "total": 53700
+  }
+ },
+ {
+  "name": "random 42",
+  "lines": [
+   {
+    "price": 2000,
+    "qty": 12000,
+    "rate": 0
+   }
+  ],
+  "inclusive": false,
+  "billDiscount": 297,
+  "expect": {
+   "lines": [
+    {
+     "gross": 24000,
+     "net": 23703,
+     "taxable": 23703,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 23703,
+   "tax": 0,
+   "roundOff": -3,
+   "total": 23700
+  }
+ },
+ {
+  "name": "random 43",
+  "lines": [
+   {
+    "price": 17700,
+    "qty": 2000,
+    "rate": 5,
+    "discount": 19769
+   }
+  ],
+  "inclusive": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 35400,
+     "net": 15631,
+     "taxable": 15631,
+     "cgst": 391,
+     "sgst": 391
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 15631,
+     "cgst": 391,
+     "sgst": 391
+    }
+   ],
+   "taxable": 15631,
+   "tax": 782,
+   "roundOff": -13,
+   "total": 16400
+  }
+ },
+ {
+  "name": "random 44",
+  "lines": [
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 12
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 3000,
+    "qty": 750,
+    "rate": 0
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 9821,
+     "cgst": 590,
+     "sgst": 589
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10476,
+     "cgst": 262,
+     "sgst": 262
+    },
+    {
+     "gross": 2250,
+     "net": 2250,
+     "taxable": 2250,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [
+    {
+     "rate": 5,
+     "taxable": 10476,
+     "cgst": 262,
+     "sgst": 262
+    },
+    {
+     "rate": 12,
+     "taxable": 9821,
+     "cgst": 590,
+     "sgst": 589
+    }
+   ],
+   "taxable": 22547,
+   "tax": 1703,
+   "roundOff": 50,
+   "total": 24300
+  }
+ },
+ {
+  "name": "random 45",
+  "lines": [
+   {
+    "price": 3500,
+    "qty": 1000,
+    "rate": 18
+   },
+   {
+    "price": 4950,
+    "qty": 250,
+    "rate": 40
+   },
+   {
+    "price": 11000,
+    "qty": 3000,
+    "rate": 12
+   },
+   {
+    "price": 2500,
+    "qty": 2000,
+    "rate": 3
+   },
+   {
+    "price": 17700,
+    "qty": 12000,
+    "rate": 3
+   },
+   {
+    "price": 999,
+    "qty": 1000,
+    "rate": 12
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3500,
+     "net": 3500,
+     "taxable": 2966,
+     "cgst": 267,
+     "sgst": 267
+    },
+    {
+     "gross": 1238,
+     "net": 1238,
+     "taxable": 884,
+     "cgst": 177,
+     "sgst": 177
+    },
+    {
+     "gross": 33000,
+     "net": 33000,
+     "taxable": 29464,
+     "cgst": 1768,
+     "sgst": 1768
+    },
+    {
+     "gross": 5000,
+     "net": 5000,
+     "taxable": 4854,
+     "cgst": 73,
+     "sgst": 73
+    },
+    {
+     "gross": 212400,
+     "net": 212400,
+     "taxable": 206214,
+     "cgst": 3093,
+     "sgst": 3093
+    },
+    {
+     "gross": 999,
+     "net": 999,
+     "taxable": 892,
+     "cgst": 54,
+     "sgst": 53
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 211068,
+     "cgst": 3166,
+     "sgst": 3166
+    },
+    {
+     "rate": 12,
+     "taxable": 30356,
+     "cgst": 1822,
+     "sgst": 1821
+    },
+    {
+     "rate": 18,
+     "taxable": 2966,
+     "cgst": 267,
+     "sgst": 267
+    },
+    {
+     "rate": 40,
+     "taxable": 884,
+     "cgst": 177,
+     "sgst": 177
+    }
+   ],
+   "taxable": 245274,
+   "tax": 10863,
+   "roundOff": -37,
+   "total": 256100
+  }
+ },
+ {
+  "name": "random 46",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 1000,
+    "rate": 40
+   },
+   {
+    "price": 3000,
+    "qty": 3000,
+    "rate": 5,
+    "discount": 6464
+   },
+   {
+    "price": 11000,
+    "qty": 1000,
+    "rate": 3
+   },
+   {
+    "price": 2500,
+    "qty": 3000,
+    "rate": 5,
+    "discount": 5757
+   },
+   {
+    "price": 11000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 2500,
+    "qty": 3000,
+    "rate": 12
+   }
+  ],
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 4950,
+     "net": 4950,
+     "taxable": 3536,
+     "cgst": 707,
+     "sgst": 707
+    },
+    {
+     "gross": 9000,
+     "net": 2536,
+     "taxable": 2415,
+     "cgst": 61,
+     "sgst": 60
+    },
+    {
+     "gross": 11000,
+     "net": 11000,
+     "taxable": 10680,
+     "cgst": 160,
+     "sgst": 160
+    },
+    {
+     "gross": 7500,
+     "net": 1743,
+     "taxable": 1660,
+     "cgst": 42,
+     "sgst": 41
+    },
+    {
+     "gross": 22000,
+     "net": 22000,
+     "taxable": 20952,
+     "cgst": 524,
+     "sgst": 524
+    },
+    {
+     "gross": 7500,
+     "net": 7500,
+     "taxable": 6696,
+     "cgst": 402,
+     "sgst": 402
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 10680,
+     "cgst": 160,
+     "sgst": 160
+    },
+    {
+     "rate": 5,
+     "taxable": 25027,
+     "cgst": 627,
+     "sgst": 625
+    },
+    {
+     "rate": 12,
+     "taxable": 6696,
+     "cgst": 402,
+     "sgst": 402
+    },
+    {
+     "rate": 40,
+     "taxable": 3536,
+     "cgst": 707,
+     "sgst": 707
+    }
+   ],
+   "taxable": 45939,
+   "tax": 3790,
+   "roundOff": 0,
+   "total": 49729
+  }
+ },
+ {
+  "name": "random 47",
+  "lines": [
+   {
+    "price": 4950,
+    "qty": 750,
+    "rate": 3
+   },
+   {
+    "price": 2000,
+    "qty": 250,
+    "rate": 5
+   },
+   {
+    "price": 3000,
+    "qty": 750,
+    "rate": 5
+   },
+   {
+    "price": 1200,
+    "qty": 1000,
+    "rate": 5,
+    "discount": 330
+   },
+   {
+    "price": 14000,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 3000,
+    "rate": 5
+   }
+  ],
+  "expect": {
+   "lines": [
+    {
+     "gross": 3713,
+     "net": 3713,
+     "taxable": 3605,
+     "cgst": 54,
+     "sgst": 54
+    },
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 476,
+     "cgst": 12,
+     "sgst": 12
+    },
+    {
+     "gross": 2250,
+     "net": 2250,
+     "taxable": 2143,
+     "cgst": 54,
+     "sgst": 53
+    },
+    {
+     "gross": 1200,
+     "net": 870,
+     "taxable": 829,
+     "cgst": 21,
+     "sgst": 20
+    },
+    {
+     "gross": 28000,
+     "net": 28000,
+     "taxable": 26667,
+     "cgst": 667,
+     "sgst": 666
+    },
+    {
+     "gross": 53100,
+     "net": 53100,
+     "taxable": 50571,
+     "cgst": 1265,
+     "sgst": 1264
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 3605,
+     "cgst": 54,
+     "sgst": 54
+    },
+    {
+     "rate": 5,
+     "taxable": 80686,
+     "cgst": 2019,
+     "sgst": 2015
+    }
+   ],
+   "taxable": 84291,
+   "tax": 4142,
+   "roundOff": -33,
+   "total": 88400
+  }
+ },
+ {
+  "name": "random 48",
+  "lines": [
+   {
+    "price": 4000,
+    "qty": 250,
+    "rate": 3
+   },
+   {
+    "price": 33,
+    "qty": 1000,
+    "rate": 5
+   },
+   {
+    "price": 33,
+    "qty": 750,
+    "rate": 5
+   },
+   {
+    "price": 17700,
+    "qty": 2000,
+    "rate": 5
+   },
+   {
+    "price": 2000,
+    "qty": 250,
+    "rate": 12
+   }
+  ],
+  "roundOff": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 1000,
+     "net": 1000,
+     "taxable": 971,
+     "cgst": 15,
+     "sgst": 14
+    },
+    {
+     "gross": 33,
+     "net": 33,
+     "taxable": 31,
+     "cgst": 1,
+     "sgst": 1
+    },
+    {
+     "gross": 25,
+     "net": 25,
+     "taxable": 24,
+     "cgst": 1,
+     "sgst": 0
+    },
+    {
+     "gross": 35400,
+     "net": 35400,
+     "taxable": 33714,
+     "cgst": 843,
+     "sgst": 843
+    },
+    {
+     "gross": 500,
+     "net": 500,
+     "taxable": 446,
+     "cgst": 27,
+     "sgst": 27
+    }
+   ],
+   "rates": [
+    {
+     "rate": 3,
+     "taxable": 971,
+     "cgst": 15,
+     "sgst": 14
+    },
+    {
+     "rate": 5,
+     "taxable": 33769,
+     "cgst": 845,
+     "sgst": 844
+    },
+    {
+     "rate": 12,
+     "taxable": 446,
+     "cgst": 27,
+     "sgst": 27
+    }
+   ],
+   "taxable": 35186,
+   "tax": 1772,
+   "roundOff": 0,
+   "total": 36958
+  }
+ },
+ {
+  "name": "random 49",
+  "lines": [
+   {
+    "price": 33,
+    "qty": 3000,
+    "rate": 5
+   },
+   {
+    "price": 2000,
+    "qty": 3000,
+    "rate": 3
+   }
+  ],
+  "inclusive": false,
+  "gst": false,
+  "expect": {
+   "lines": [
+    {
+     "gross": 99,
+     "net": 99,
+     "taxable": 99,
+     "cgst": 0,
+     "sgst": 0
+    },
+    {
+     "gross": 6000,
+     "net": 6000,
+     "taxable": 6000,
+     "cgst": 0,
+     "sgst": 0
+    }
+   ],
+   "rates": [],
+   "taxable": 6099,
+   "tax": 0,
+   "roundOff": 1,
+   "total": 6100
+  }
+ }
+]

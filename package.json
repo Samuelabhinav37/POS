@@ -1,0 +1,36 @@
+{
+  "name": "pos",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "tsc",
+    "golden": "python -I scripts/golden.py"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samuelabhinav37/POS.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Samuelabhinav37/POS/issues"
+  },
+  "homepage": "https://github.com/Samuelabhinav37/POS#readme",
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}
