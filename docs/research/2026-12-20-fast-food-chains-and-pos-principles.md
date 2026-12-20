@@ -44,3 +44,17 @@ What it teaches us:
 - https://paymentnerds.com/blog/what-pos-system-does-chick-fil-a-use-and-why-it-works/
 - https://www.qsrmagazine.com/operations/design/taco-bell-unveils-new-restaurant-built-digital-future/
 - Mobbin: McDonald's customise https://mobbin.com/screens/eeb9d402-6ce0-4178-800a-299624310733
+
+## Round 12-13 findings (2026-12-20)
+
+| Topic | What real systems do | What we copy |
+|---|---|---|
+| Sold out | Toast: button greyed, 0 on it, cannot be tapped | Grey stripes, red "Sold out" label, price struck, tap blocked |
+| Repeat order | NCR Aloha "Repeat item" keeps modifiers; Starbucks saved drinks; SkyTab "Order again" by phone; Square for Restaurants recalls past orders | + on a line copies options; customer usual and last order one tap; usual on top of options |
+| Delivery apps | Uber Eats on Square: orders land in POS, sold out syncs, pause when busy; cancels happen in the app; Otter/Deliverect/Chowly merge apps | One Orders board with source label, ring until accepted with ready time, pause, connect per app, +% app prices |
+| Table number at counter | McDonald's: numbered tent, number typed at kiosk/counter, staff bring food; Chick-fil-A: tap or type table number in app | Table number keypad, number on the order and kitchen ticket, kitchen pass "Bring to tables" |
+| Order number | Counter shops show numbers on receipt and a ready screen | Preparing / Ready TV screen |
+| Floor plan | Toast: tables change colour by status; Square: time since bill opened, merged tables shown linked | Tables where they stand, seated = dark with bill and time, bill printed, food ready dot, Move/Merge/Split, edit layout on a grid |
+| Cash | Quick buttons below the total are useless; change must never go negative | Exact, then next notes above total; "Still to pay" in red, Done waits |
+
+Sources: support.toasttab.com/en/article/86-an-Item, docs.ncrvoyix.com/restaurant/aloha-cloud/using/repeating_an_item, releasenotes.shift4.com/announcements/ann_WUz6AFqoS5vuT, merchants.ubereats.com (Square integration relaunch May 2025), squareup.com/help/us/en/article/8445, mcdonalds.com/gb/en-gb/help/faq/how-does-table-service-work.html, chick-fil-a.com/customer-support (Mobile Dine-In), support.toasttab.com/en/article/New-POS-Managing-Tables, squareup.com/help/us/en/article/8146. KFC's table-number process was not found in any source.
