@@ -1,37 +1,83 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
-import { Sell } from './sell'
+import { getShop, saveShop, type Shop } from './db'
+import { setLang, t } from './i18n'
+import { MenuTab, ItemEdit, ShopEdit } from './menu-tab'
+import { emptyDraft, type Draft } from './orders'
+import { BillView, OrdersTab } from './orders-tab'
+import { Cash, Done, PaySheet, PrintFail, Upi } from './pay'
+import type { Row } from './print/receipts'
+import { printRows } from './print/run'
+import { Review, Sell } from './sell'
+import { Setup } from './setup'
+import { CloseDay, TodayTab } from './today'
+import { AppCtx, Icon, icons, type Screen } from './ui'
 
-const icon = {
-  Sell: <path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0" />,
-  Orders: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
-  Today: <path d="M5 20V11M12 20V5M19 20v-6" />,
-  Menu: <path d="M5 6h14M5 12h14M5 18h9" />,
-}
-type Tab = keyof typeof icon
+const tabs = [['Sell', icons.sell], ['Orders', icons.orders], ['Today', icons.today], ['Menu', icons.menu]] as const
+type Tab = (typeof tabs)[number][0]
 
 export function App() {
+  const [shop, setShopState] = useState<Shop | null>()
   const [tab, setTab] = useState<Tab>('Sell')
+  const [screen, go] = useState<Screen>({ name: 'tabs' })
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [paySheet, setPaySheet] = useState(false)
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
+  useEffect(() => {
+    getShop().then((s) => { if (s) setLang(s.lang); setShopState(s ?? null) })
+    navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
+  }, [])
+
+  if (shop === undefined) return null
+  if (shop === null) return <Setup onDone={setShopState} />
+
+  const setShop = async (s: Shop) => { await saveShop(s); setShopState(s) }
+  const printJobs = async (jobs: Row[][], then: Screen, billNo?: string) => {
+    try {
+      for (const rows of jobs) await printRows(rows, shop)
+      go(then)
+    } catch {
+      go({ name: 'printFail', jobs, then, billNo })
+    }
+  }
+
+  const page = (() => {
+    switch (screen.name) {
+      case 'review': return <Review />
+      case 'upi': return <Upi />
+      case 'cash': return <Cash />
+      case 'done': return <Done order={screen.order} />
+      case 'printFail': return <PrintFail jobs={screen.jobs} then={screen.then} billNo={screen.billNo} />
+      case 'bill': return <BillView order={screen.order} />
+      case 'close': return <CloseDay />
+      case 'item': return <ItemEdit item={screen.item} />
+      case 'shop': return <ShopEdit />
+    }
+    return (
+      <>
+        {tab === 'Sell' && <Sell />}
+        {tab === 'Orders' && <OrdersTab />}
+        {tab === 'Today' && <TodayTab />}
+        {tab === 'Menu' && <MenuTab />}
+        <nav class="tabs">
+          {tabs.map(([name, d]) => (
+            <button aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}><Icon d={d} />{t(name)}</button>
+          ))}
+        </nav>
+      </>
+    )
+  })()
+
   return (
-    <div class="app">
-      {tab === 'Sell' ? <Sell /> : (
-        <>
-          <header class="top"><h1 class="title">{tab}</h1></header>
-          <main class="body"><p class="empty">Coming in the next step</p></main>
-        </>
-      )}
-      <nav class="tabs">
-        {(Object.keys(icon) as Tab[]).map((t) => (
-          <button aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">{icon[t]}</svg>{t}
-          </button>
-        ))}
-      </nav>
-      {needRefresh && (
-        <div class="update" role="status"><span>Update ready</span><button onClick={() => updateServiceWorker(true)}>Update</button></div>
-      )}
-    </div>
+    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, go, printJobs, paySheet, setPaySheet }}>
+      <div class="app">
+        {page}
+        {paySheet && <PaySheet />}
+        {needRefresh && screen.name === 'tabs' && (
+          <div class="update" role="status"><span>{t('Update ready')}</span><button onClick={() => updateServiceWorker(true)}>{t('Update')}</button></div>
+        )}
+      </div>
+    </AppCtx.Provider>
   )
 }

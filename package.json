@@ -23,10 +23,15 @@
   },
   "homepage": "https://github.com/Samuelabhinav37/POS#readme",
   "dependencies": {
-    "preact": "^11.3.0"
+    "@point-of-sale/receipt-printer-encoder": "^4.0.1",
+    "dexie": "^4.4.7",
+    "preact": "^11.3.0",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/web-bluetooth": "^0.0.22",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",

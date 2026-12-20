@@ -9,7 +9,7 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "vite-plugin-pwa/preact"]
+    "types": ["vite/client", "vite-plugin-pwa/preact", "web-bluetooth"]
   },
   "include": ["src", "vite.config.ts"]
 }
