@@ -83,7 +83,7 @@ h2{font-size:20px;font-weight:600;margin:48px 0 16px}
 .num{font-variant-numeric:var(--nums)}
 .quiet{color:var(--quiet)}
 /* shortlist */
-.short{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.short{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 @media(max-width:1100px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sc{display:flex;flex-direction:column;gap:10px;cursor:pointer}
 .sc .box{background:#d9dce1;border-radius:18px;padding:12px;overflow:hidden}
@@ -147,7 +147,7 @@ tr:last-child td{border-bottom:0}
   </div>
 </div>
 
-<h2>Your 4</h2>
+<h2>Your 5</h2>
 <div class="short" id="short"></div>
 
 <h2>Tests</h2>
@@ -274,8 +274,8 @@ function applyVars(){
   renderShort();
 }
 
-const SHORT = ['open','atk','noto','geist'];
-const NOTES = {open:'Same designer as Noto; slightly lighter and rounder', atk:'Every look-alike letter drawn apart; slashed zero', noto:'Open Sans family extended to every script; one look in every country', geist:'Modern, narrow and tight; grotesque, so a little slower at a glance'};
+const SHORT = ['open','atk','noto','geist','lex'];
+const NOTES = {open:'Same designer as Noto; slightly lighter and rounder', atk:'Every look-alike letter drawn apart; slashed zero', noto:'Open Sans family extended to every script; one look in every country', geist:'Modern, narrow and tight; grotesque, so a little slower at a glance', lex:'Wide letters and spacing made for reading ease; geometric, Latin scripts only'};
 function renderShort(){
   const src = $('#frame'), box = $('#short');
   if (!box.children.length) box.innerHTML = SHORT.map(id => `<div class="sc" data-id="${id}"><div class="box"><div class="frame"></div></div><div class="nm"></div><div class="gl"></div><div class="k"></div></div>`).join('');
