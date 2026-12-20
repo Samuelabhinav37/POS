@@ -102,3 +102,15 @@ Meaning for us: our app is light and flat, so glass panels will always read as g
 - https://www.nngroup.com/articles/glassmorphism/
 - https://developer.android.com/codelabs/adaptive-material-guidance
 - Mobbin: Shopify https://mobbin.com/screens/9d340199-2077-4a72-9fd6-4e235e10b410, DoorDash https://mobbin.com/screens/97763dbc-2558-442a-876f-b713e7d55974, sweetgreen https://mobbin.com/screens/1057b3f6-3710-4f37-b2f0-8e5ada1eb6d4, Uber Eats https://mobbin.com/screens/5a3e701b-f2d5-4307-8ff5-d026d7d5ac0c, Instacart https://mobbin.com/screens/d348ad45-becf-4175-bac1-2ebaebd3263b, Blank Street https://mobbin.com/screens/72bb4cc2-5638-4758-af69-9e4f34054444
+
+## Round 9 collisions and the fix (round 10)
+
+| Collision found by an automatic overlap check | Fix, and why |
+|---|---|
+| Tablet: last row of tiles under the Charge bar and cut at the screen edge | Grid shows only whole rows as pages with a pager, the way Square (add/delete pages, auto tile size) and Toast (items land on later pages) work; positions stay fixed, which helps staff memory |
+| Phone: category pill cut at the right edge | Pills sized to fit the width (5 categories fit on a 390 screen) |
+| Narrow order panel: item name touching the stepper | Panel 380px, price column 68px, long names wrap |
+| Doubled line between order items | One divider only |
+| Order type far from the order | Here / To go / Table moved under the Order title, as in Toast and Square |
+
+Sources: https://squareup.com/help/article/7804, https://support.toasttab.com/en/article/Get-Started-Open-View
