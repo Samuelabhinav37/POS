@@ -77,7 +77,7 @@ if(!P.has('s')){
   document.body.innerHTML=`<h1>Round 16</h1><div class="ctl">${scenes.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div>
   <div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
   const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
-  const fit=()=>{const w=innerWidth-48,s=Math.min(.86,w>1000?(w-28)/(1440+390*.95):w/1440),p=Math.min(1,w>1000?s*1.08:w/390);for(const[id,x,y,z]of[['pc',1440,900,s],['ph',390,844,p]]){const e=document.getElementById(id);e.style.width=x*z+'px';e.style.height=y*z+'px';e.firstChild.style.transform=`scale(${z})`}}
+  const fit=()=>{const w=innerWidth-48,s=Math.min(.86,w>1000?(w-32)/(1440+390*1.08):w/1440),p=Math.min(1,w>1000?s*1.08:w/390);for(const[id,x,y,z]of[['pc',1440,900,s],['ph',390,844,p]]){const e=document.getElementById(id);e.style.width=x*z+'px';e.style.height=y*z+'px';e.firstChild.style.transform=`scale(${z})`}}
   document.querySelector('.ctl').onclick=e=>e.target.dataset.k&&show(e.target.dataset.k)
   onresize=fit;fit();show(now)
 }else{
