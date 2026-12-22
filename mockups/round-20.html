@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 20 kitchen screen</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+
+:root{--wait:#f6e2b3;--on-wait:#111;--late:#c4302b;--on-late:#fff}
+[data-mode=dark]{--wait:#5a4617;--on-wait:#fff;--late:#b3302b}
+.kitchen{height:100dvh;display:flex;flex-direction:column;position:relative}
+.kitchen .top{gap:12px}
+.kitchen .top .pill{background:var(--paper)}
+.kitchen .top .pill[aria-pressed=true]{background:var(--ink)}
+.wall{flex:1;min-height:0;overflow-y:auto;padding:0 var(--pad) 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;grid-auto-rows:max-content;align-content:start;align-items:start}
+.tk{background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 var(--edge) var(--tile-line);display:flex;flex-direction:column}
+.tk header{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tk header b{font:600 36px/1 var(--sans);letter-spacing:-.02em}
+.tk header span{font-size:18px;font-weight:500;overflow-wrap:anywhere;line-height:1.2}
+.tk header time{font-size:18px;font-weight:600}
+.tk[data-age=wait] header{background:var(--wait);color:var(--on-wait);border-color:transparent}
+.tk[data-age=late] header{background:var(--late);color:var(--on-late);border-color:transparent}
+.tk .note{margin:12px 16px 4px;padding:10px 12px;border-radius:10px;background:var(--fill);font-weight:600;font-size:18px;line-height:1.3}
+.it{width:100%;min-height:52px;padding:10px 16px;display:grid;grid-template-columns:32px 1fr auto;gap:4px;text-align:left;font-size:20px;line-height:1.3;font-weight:600;align-items:baseline;align-content:start}
+.it + .it{border-top:1px solid var(--line)}
+.it .nm{min-height:0}
+.it small{font-size:17px;font-weight:400;color:var(--ink);line-height:1.35}
+.it em{font:600 14px/24px var(--sans);padding:0 10px;border-radius:99px;background:var(--ink);color:var(--on-ink)}
+.it[data-done=true]{color:var(--quiet);font-weight:400}
+.it[data-done=true] .nm{text-decoration:line-through}
+.it[data-done=true] small{color:inherit}
+.it[data-gone=true]{color:var(--danger);cursor:default}
+.it[data-gone=true] .nm{text-decoration:line-through;text-decoration-thickness:2px}
+.it[data-gone=true] em{background:none;padding:0;color:inherit}
+.tk .btn{margin:8px 16px 16px}
+.more{align-self:center;margin:12px 0 16px}
+.more:active:not(:disabled){transform:none}
+.nil{margin:auto;text-align:center;font-size:22px;color:var(--quiet)}
+.done{flex:1;min-height:0;overflow-y:auto;padding:0 var(--pad) 24px;width:100%;max-width:760px}
+.done .r b{flex:none;min-width:52px}
+.done .grow{flex:1;min-width:0}
+.undo{flex:none;align-self:center;margin:12px 0 16px;display:flex;align-items:center;gap:20px;height:56px;padding:0 24px;border-radius:99px;background:var(--ink);color:var(--on-ink);white-space:nowrap}
+.undo button{font-weight:600;height:100%;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:759px){.kitchen .top{flex-wrap:wrap}.kitchen .top .pills{order:9;width:100%}.kitchen .top .pills .pill{flex:1;justify-content:center}}
+@media (prefers-reduced-motion:no-preference){.tk[data-in=true]{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(12px)}}}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),s0=q.get('s')
+const P={shop:'M4 5h16v5H4zM6 10v9M18 10v9',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',x:'M6 6l12 12M18 6L6 18',chef:'M7 14a4 4 0 1 1 2-7.5 4 4 0 0 1 6 0A4 4 0 1 1 17 14v5H7zM7 16h10',on:'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6',off:'M5 9v6h4l5 4V5L9 9zM17 9l4 6M21 9l-4 6'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const VIEWS={open:'Where it opens',busy:'Busy',change:'Order changed',done:'Done',quiet:'Quiet',dark:'Dark'}
+if(!s0){
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Kitchen screen</h1><div class="ctl">${Object.entries(VIEWS).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="frames"><div class="fr" id="pc"><iframe title="Kitchen monitor" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div><div class="ctl"><button data-new>Send a new order</button></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const h=Math.min(innerHeight-240,(innerWidth-90)/(1440/900+390/844));for(const [id,w,H] of [['pc',1440,900],['ph',390,844]]){const e=document.getElementById(id),z=Math.max(.3,h/H);e.style.cssText=`width:${w*z}px;height:${H*z}px`;e.firstChild.style.transform=`scale(${z})`}}
+  onresize=fit;fit()
+  document.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)show(b.dataset.k);else document.querySelectorAll('iframe').forEach(f=>f.contentWindow.postMessage('new','*'))}
+  show(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'busy')
+}else{
+if(s0==='dark')document.documentElement.dataset.mode='dark'
+const T=(no,at,min,items,o={})=>({no,at,min,items:items.map(([n,name,picks,f])=>({n,name,picks,...f})),...o})
+let list=[
+ T(31,'Table 4',12,[[2,'Burger','Medium, no onion',{done:true}],[1,'Caesar salad','Dressing on the side',{done:true}],[1,'Fries']]),
+ T(32,'To go',8,[[1,'Margherita pizza','Large, half mushroom'],[2,'Lemonade']]),
+ T(33,'Table 9',6,[[1,'Steak','Medium rare, pepper sauce'],[1,'Pasta','Gluten free'],[1,'Soup']],{note:'Nut allergy'}),
+ T(34,'Table 2',4,[[3,'Tacos','Chicken'],[1,'Fries','Large']]),
+ T(35,'For here',3,[[1,'Club sandwich','No mayo'],[1,'Iced tea']]),
+ T(36,'Table 7',2,[[4,'Burger','Well done'],[2,'Fries'],[2,'Onion rings']]),
+ T(37,'To go',1,[[2,'Chicken wrap','Extra sauce']]),
+ T(38,'Table 1',0,[[1,'Pancakes','Maple syrup'],[1,'Omelette','Cheese, ham']])]
+let past=[T(30,'To go',9,[[2,'Burger'],[1,'Fries']]),T(29,'Table 6',11,[[1,'Steak'],[1,'Pasta']]),T(28,'For here',5,[[1,'Soup']]),T(27,'Table 3',7,[[2,'Tacos'],[2,'Lemonade']])]
+if(s0==='change'){list[0].items.push({n:1,name:'Onion rings',picks:'',fresh:true});list[2].items[2].gone=true}
+if(s0==='quiet')list=[]
+let scr=s0==='open'?'orders':'kitchen',tab=s0==='done'?'done':'make',sound=true,last,next=39,timer
+const names=t=>t.items.map(i=>i.n>1?i.n+' '+i.name:i.name).join(', ')
+const ticket=t=>`<article class="tk" data-age="${t.min>=10?'late':t.min>=5?'wait':'ok'}" data-in="${!!t.isNew}" aria-label="Order ${t.no}"><header><b class="num">${t.no}</b><span>${t.at}</span><time class="num">${t.min?t.min+' min':'Now'}</time></header>${t.note?`<p class="note">${t.note}</p>`:''}<div>${t.items.map((i,k)=>`<button class="it" data-a="item" data-no="${t.no}" data-i="${k}" data-done="${!!i.done}" data-gone="${!!i.gone}" aria-pressed="${!!i.done}" ${i.gone?'disabled':''}><span class="num">${i.n}</span><span class="nm">${i.name}${i.picks?`<small>${i.picks}</small>`:''}</span>${i.gone?'<em>Removed</em>':i.fresh&&!i.done?'<em>New</em>':''}</button>`).join('')}</div><button class="btn ${t.items.every(i=>i.done||i.gone)?'':'soft'}" data-a="done" data-no="${t.no}">Done</button></article>`
+const kitchen=()=>`<main class="kitchen"><header class="top"><h1 class="h">Kitchen</h1><div class="pills"><button class="pill" data-a="tab" data-k="make" aria-pressed="${tab==='make'}">To make <span class="num">${list.length}</span></button><button class="pill" data-a="tab" data-k="done" aria-pressed="${tab==='done'}">Done</button></div><button class="iconbtn paper" data-a="sound" aria-pressed="${sound}" aria-label="Sound for new orders">${ic(sound?'on':'off',22)}</button><button class="iconbtn paper" data-a="leave" aria-label="Close kitchen screen">${ic('x',22)}</button></header>
+${tab==='done'?`<div class="done"><div class="rows">${past.map(t=>`<div class="r"><b class="num">${t.no}</b><span class="grow">${names(t)}<small>${t.at}</small></span><button class="btn sm soft" data-a="back" data-no="${t.no}">Bring back</button></div>`).join('')}</div></div>`
+:list.length?`<div class="wall">${list.map(ticket).join('')}</div><button class="btn more" data-a="down" hidden></button>`:'<p class="nil">No orders waiting</p>'}
+${last?`<div class="undo" role="status"><span>Order ${last.no} done</span><button data-a="undo">Undo</button></div>`:''}</main>`
+const orders=()=>`<div class="app"><nav class="nav">${[['shop','Tables'],['orders','Orders'],['today','Today'],['menu','Menu']].map(([i,t],k)=>`<button class="tab" ${k===1?'aria-current="page"':''}>${ic(i,22)}<span>${t}</span></button>`).join('')}</nav><main class="page"><header class="top"><h1 class="h">Orders</h1><button class="btn sm soft" data-a="enter">${ic('chef')}Kitchen screen</button></header><div class="body halves"><section><h2 class="sec">Not paid</h2><div class="rows">${list.slice(0,4).map((t,i)=>`<button class="r"><b class="num">#${t.no}</b><span class="grow">${names(t)}<small>${t.at}</small></span><span class="num">$${[46.8,31.2,52.4,28.6][i].toFixed(2)}</span></button>`).join('')}<button class="r"><b class="num">#29</b><span class="grow">${names(past[1])}<small><b style="color:var(--ink)">Ready</b>, Table 6</small></span><span class="num">$42.45</span></button></div></section><section><h2 class="sec">Paid today</h2><div class="rows">${[past[0],past[2],past[3]].map((t,i)=>`<button class="r"><b class="num">#${t.no}</b><span class="grow">${names(t)}<small>${i?'Cash':'<b style="color:var(--ink)">Ready</b>, Cash'}</small></span><span class="num">$${[38.1,8.71,34.6][i].toFixed(2)}</span></button>`).join('')}</div></section></div></main></div>`
+const below=()=>{const w=document.querySelector('.wall'),m=document.querySelector('.more');if(!w)return;const n=[...w.children].filter(c=>c.offsetTop-w.offsetTop>w.scrollTop+w.clientHeight-80).length;m.hidden=!n||!!last;m.style.display=m.hidden?'none':'';m.textContent=n+' more'}
+const draw=()=>{const y=document.querySelector('.wall')?.scrollTop||0;document.body.innerHTML=scr==='orders'?orders():kitchen();const w=document.querySelector('.wall');if(w){w.scrollTop=y;w.onscroll=below;below()}list.forEach(t=>t.isNew=false)}
+const beep=()=>{try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.4);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.4)}catch{}}
+const find=(l,b)=>l.find(t=>t.no===+b.dataset.no)
+const restore=t=>{past=past.filter(x=>x!==t);list.push(t);list.sort((a,b)=>a.no-b.no);if(last===t)last=undefined}
+const A={enter(){scr='kitchen'},leave(){scr='orders'},tab(b){tab=b.dataset.k},sound(){sound=!sound},
+ item(b){const i=find(list,b).items[b.dataset.i];i.done=!i.done},
+ done(b){const t=find(list,b);list=list.filter(x=>x!==t);past.unshift(t);last=t;clearTimeout(timer);timer=setTimeout(()=>{last=undefined;draw()},5000)},
+ undo(){restore(last)},back(b){restore(find(past,b));tab='make'},down(){const w=document.querySelector('.wall');w.scrollBy({top:w.clientHeight*.8,behavior:'smooth'})}}
+document.onclick=e=>{const a=e.target.closest('[data-a]');if(!a||a.disabled)return;A[a.dataset.a](a);if(a.dataset.a!=='down')draw()}
+onmessage=e=>{if(e.data!=='new')return;list.push(Object.assign(T(next++,'Table 5',0,[[1,'Burger','Rare'],[1,'Lemonade']]),{isNew:true}));if(sound&&innerWidth>800&&scr==='kitchen')beep();draw()}
+onresize=below
+draw()}
+</script>
+</body>
+</html>
