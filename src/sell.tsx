@@ -5,7 +5,7 @@ import { db, type Item, type Option } from './db'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, sendToKitchen, servesFood, setQty } from './orders'
+import { addLine, countOf, discountName, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, sendToKitchen, servesFood, setQty } from './orders'
 import { paidLine } from './pay'
 import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
 import { LockBtn } from './people-view'
@@ -321,7 +321,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           {seated && draft.type === 'table' && <button disabled={none} onClick={bill}>{t(shop.printer === 'none' ? 'Bill given' : 'Print bill')}</button>}
         </div>
         {(off > 0 || tax > 0) && <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(priced.reduce((s, l) => s + l.gross, 0))}</span></div>}
-        {off > 0 && <div class="between"><span>{t('Discount')}</span><span>{money(-off)}</span></div>}
+        {off > 0 && <div class="between"><span>{discountName(draft.discount)}</span><span>{money(-off)}</span></div>}
         {tax > 0 && <div class="between quiet"><span>{t('Tax')}</span><span>{money(tax)}</span></div>}
         {paid > 0 && <div class="between"><span>{t('Paid')}</span><span>{money(-paid)}</span></div>}
         <div class="between total"><span>{t(paid ? 'Left' : 'Total')}</span><span>{money(total - paid)}</span></div>

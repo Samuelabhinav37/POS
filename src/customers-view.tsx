@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { couponProblem } from './coupons'
 import { addCustomer, again, find, forget, historyOf, nicePhone, problem, startOf } from './customers'
 import { db, type Customer } from './db'
 import { t } from './i18n'
@@ -8,7 +9,7 @@ import { Line } from './settings'
 import { Field } from './setup'
 import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, useWide } from './ui'
 
-const day = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
+export const day = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
 const useCustomers = () => useLive(() => db.customers.toArray())
 const Who = ({ c }: { c: Customer }) => <><Face name={c.name} /><span class="grow">{c.name}{c.phone && <small class="num">{c.phone}</small>}</span></>
 
@@ -16,6 +17,17 @@ const Who = ({ c }: { c: Customer }) => <><Face name={c.name} /><span class="gro
 function useOpen() {
   const { approve, go, setSheet } = useApp()
   return (c: Customer) => approve(t('Owner PIN to open {name}', { name: c.name }), () => { setSheet(undefined); go({ name: 'customer', id: c.id }) })
+}
+
+// Puts someone on the order. A coupon that was for somebody else, or needs a customer, goes with them
+function useCustomer() {
+  const { draft, setDraft, setSheet } = useApp()
+  return async (c?: Customer) => {
+    const id = draft.discount?.coupon
+    const wrong = id && await couponProblem(await db.coupons.get(id), { id: draft.id, customer: c?.id })
+    setDraft((d) => ({ ...d, customer: c?.id, who: c?.name, ...(wrong && { discount: undefined }) }))
+    setSheet(undefined)
+  }
 }
 
 // On top of the order: who it is for. Never asked, only there
@@ -32,10 +44,10 @@ export function CustomerRow() {
 }
 
 function FindCustomer({ text = '' }: { text?: string }) {
-  const { setDraft, setSheet } = useApp()
+  const { setSheet } = useApp()
+  const pick = useCustomer()
   const [q, setQ] = useState(text)
   const list = useCustomers()
-  const pick = (c: Customer) => { setDraft((d) => ({ ...d, customer: c.id, who: c.name })); setSheet(undefined) }
   const found = find(list ?? [], q).slice(0, 5)
   const create = () => setSheet(<AddCustomer {...startOf(q)} onAdded={pick} />)
   return (
@@ -45,7 +57,7 @@ function FindCustomer({ text = '' }: { text?: string }) {
         <div class="on-page" style="margin:16px 0 10px"><Field focus label={t('Name or phone')} value={q} onInput={setQ} /></div>
         {found.length > 0 && <div class="rows on-page" style="margin-bottom:10px">{found.map((c) => <button type="button" class="r" key={c.id} onClick={() => pick(c)}><Who c={c} /></button>)}</div>}
         <button type="button" class="btn wide soft" onClick={create}><Icon d={icons.plus} size={20} /><span class="clip">{q.trim() ? t('Add {name}', { name: q.trim() }) : t('Add customer')}</span></button>
-        {text && <button type="button" class="textbtn" onClick={() => { setDraft((d) => ({ ...d, who: undefined })); setSheet(undefined) }}>{t('Take off this order')}</button>}
+        {text && <button type="button" class="textbtn" onClick={() => pick()}>{t('Take off this order')}</button>}
       </form>
     </Sheet>
   )
@@ -73,8 +85,8 @@ export function AddCustomer({ name: n = '', phone: p = '', onAdded }: { name?: s
 }
 
 function OnOrder({ c }: { c: Customer }) {
-  const { setDraft, setSheet } = useApp()
-  const open = useOpen()
+  const { setSheet } = useApp()
+  const open = useOpen(), put = useCustomer()
   const past = useLive(() => historyOf(c.id), [c.id])
   return (
     <Sheet onClose={() => setSheet(undefined)} label={c.name}>
@@ -85,7 +97,7 @@ function OnOrder({ c }: { c: Customer }) {
       </div>
       <button class="btn wide soft" onClick={() => open(c)}>{t('Open')}</button>
       <button class="textbtn" onClick={() => setSheet(<FindCustomer />)}>{t('Someone else')}</button>
-      <button class="textbtn" onClick={() => { setDraft((d) => ({ ...d, customer: undefined, who: undefined })); setSheet(undefined) }}>{t('Take off this order')}</button>
+      <button class="textbtn" onClick={() => put()}>{t('Take off this order')}</button>
     </Sheet>
   )
 }

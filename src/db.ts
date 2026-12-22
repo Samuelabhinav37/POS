@@ -22,7 +22,7 @@ export type Item = { id: string; name: string; price: number; taxFree?: boolean;
 }
 
 export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[]; cost?: number } // itemId '' = an amount typed in at the till
-export type Discount = { kind: '%' | '$'; value: number; ok?: string } // percent, or cents off the order; ok = the owner who allowed it
+export type Discount = { kind: '%' | '$'; value: number; ok?: string; coupon?: string; code?: string } // percent, or cents off the order; ok = the owner who allowed it; or the coupon it came from
 // amount = everything handed over for the bill, tip in. Split bills also keep who paid, when, and the tip of each.
 export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number; tip?: number; guest?: number; at?: number }
 export type SplitBy = { mode: 'even' | 'item' | 'amount'; guests: number; who: Record<string, number[]> } // who = guests of each thing on the order
@@ -67,6 +67,8 @@ export type DayClose = { day: string; expected: number; counted: number; total: 
 export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; customer?: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
 // okAt = when they said yes to messages from the shop; missing = never. seen = their last sale
 export type Customer = { id: string; name: string; phone?: string; email?: string; note?: string; okAt?: number; at: number; seen?: number }
+// until = last day it works; once = once for each customer; max = how often in all. How often it was used is counted from the orders.
+export type Coupon = { id: string; code: string; kind: '%' | '$'; value: number; until?: string; once?: boolean; max?: number; stopped?: number; at: number }
 export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
@@ -107,6 +109,7 @@ export const db = new Dexie('pos') as Dexie & {
   bookings: EntityTable<Booking, 'id'>
   tickets: EntityTable<Ticket, 'id'>
   customers: EntityTable<Customer, 'id'>
+  coupons: EntityTable<Coupon, 'id'>
   link: EntityTable<Link, 'id'>
   synced: EntityTable<Synced, 'id'>
 }
@@ -132,6 +135,7 @@ db.version(6).stores({ tickets: 'id, orderId, at' })
 export const nameItems = (k: { items: Partial<TicketItem>[] }) => k.items.forEach((i) => { i.id ??= crypto.randomUUID() })
 db.version(7).stores({ link: 'id', synced: 'id' }).upgrade((tx) => tx.table('tickets').toCollection().modify(nameItems))
 db.version(8).stores({ customers: 'id', orders: 'id, day, status, billNo, customer' })
+db.version(9).stores({ coupons: 'id, code', orders: 'id, day, status, billNo, customer, discount.coupon' })
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 // A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.

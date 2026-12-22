@@ -1,6 +1,8 @@
 import { chosenOf } from './choices'
+import { couponProblem } from './coupons'
 import { db, type CashMove, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
 import { tellKitchen } from './kitchen'
+import { t } from './i18n'
 import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
 
@@ -44,6 +46,8 @@ export const isLow = (i: Item, taken = 0) => i.stock !== undefined && i.stock - 
 
 export const countOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + l.qty, 0)
 
+export const discountName = (d?: Discount) => (d?.code ? `${t('Coupon')} ${d.code}` : t('Discount'))
+export const discounted = (o: Order) => o.bill!.lines.reduce((s, l) => s + l.gross - l.net, 0)
 export function discountOf(lines: OrderLine[], d?: Discount) {
   const sum = lines.reduce((s, l) => s + l.price * l.qty, 0)
   return !d ? 0 : Math.min(sum, d.kind === '%' ? Math.round((sum * d.value) / 100) : d.value)
@@ -151,12 +155,14 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers], async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
     if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
     const base = payment.amount - tip, before = paidOf(o)
+    const wrong = o.discount?.coupon && !before && await couponProblem(await db.coupons.get(o.discount.coupon), o, dayOf(now))
+    if (wrong) throw new Error(wrong)
     if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error('payment does not match the bill')
     if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
     const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [payment]

@@ -3,7 +3,7 @@ import type { CashMove, DayClose, Order, OrderLine, Payment, Refund, Shop } from
 import type { Priced } from '../../shared/money/price'
 import { t } from '../i18n'
 import { money } from '../menu'
-import { paidOf, priceLines, servesFood } from '../orders'
+import { discounted, discountName, paidOf, priceLines, servesFood } from '../orders'
 import { partOf } from '../split'
 
 export type Row =
@@ -24,7 +24,7 @@ const sumRows = (o: Pick<Order, 'discount'>, b: Priced, tip = 0): Row[] => {
   const gross = b.lines.reduce((s, l) => s + l.gross, 0), off = b.lines.reduce((s, l) => s + l.gross - l.net, 0)
   return [
     ...(off || b.tax || tip ? [{ text: t('Subtotal'), right: plain(gross) }] : []),
-    ...(off ? [{ text: `${t('Discount')}${o.discount?.kind === '%' ? ` ${o.discount.value}%` : ''}`, right: plain(-off) }] : []),
+    ...(off ? [{ text: `${discountName(o.discount)}${o.discount?.kind === '%' && !o.discount.code ? ` ${o.discount.value}%` : ''}`, right: plain(-off) }] : []),
     ...b.rates.map((r) => ({ text: `${t('Tax')} ${r.rate}%`, right: plain(r.tax) })),
     ...(tip ? [{ text: t('Tip'), right: plain(tip) }] : []),
   ]
@@ -55,7 +55,7 @@ export function partRows(o: Order, index: number, shop: Shop): Row[] {
     mine.forEach((m, i) => rows.push({ qty: m.of > 1 ? undefined : m.qty, text: m.of > 1 ? `   ${m.name}, ${m.qty}/${m.of}` : m.name, right: plain(gross[i]) }, ...m.picks.map((x) => ({ text: `   ${t(x)}` }))))
     rows.push({ rule: true })
     if (off || tax || p.tip) rows.push({ text: t('Subtotal'), right: plain(sum(gross)) })
-    if (off) rows.push({ text: t('Discount'), right: plain(-off) })
+    if (off) rows.push({ text: discountName(o.discount), right: plain(-off) })
     if (tax) rows.push({ text: t('Tax'), right: plain(tax) })
   } else rows.push(...itemRows(o.lines, b), { rule: true }, ...sumRows(o, b), { text: t('Bill'), right: plain(b.total) }, { rule: true }, { text: o.split?.mode === 'even' ? `${name} ${t('of {n}', { n: o.split.guests })}` : name, right: plain(base) })
   if (p.tip) rows.push({ text: t('Tip'), right: plain(p.tip) })
@@ -126,7 +126,6 @@ export type DayStats = {
   profit?: number; allCosted: boolean // on the items that have a cost; missing when none has
   top: [string, number][]
 }
-export const discounted = (o: Order) => o.bill!.lines.reduce((s, l) => s + l.gross - l.net, 0)
 
 // `taken` = the money that came in on these days, also from tables that have paid only a part
 export function dayStats(paid: Order[], refunds: Refund[] = [], taken = paid.flatMap((o) => o.payments ?? [])): DayStats {

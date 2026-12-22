@@ -1,24 +1,37 @@
 import { useState } from 'preact/hooks'
-import type { Discount } from './db'
+import { findCoupon, toValue } from './coupons'
+import { db, type Discount } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
 import { addCash, customLine, discountOf } from './orders'
 import { Field } from './setup'
-import { Sheet, useApp } from './ui'
+import { Sheet, useApp, useLive } from './ui'
 
 export function DiscountSheet() {
   const { draft, setDraft, setSheet, approve } = useApp()
   const [kind, setKind] = useState<Discount['kind']>(draft.discount?.kind ?? '%')
-  const [text, setText] = useState(!draft.discount ? '' : draft.discount.kind === '%' ? String(draft.discount.value) : (draft.discount.value / 100).toFixed(2))
+  const [text, setText] = useState(!draft.discount || draft.discount.coupon ? '' : draft.discount.kind === '%' ? String(draft.discount.value) : (draft.discount.value / 100).toFixed(2))
   const close = () => setSheet(undefined)
-  const value = kind === '$' ? toCents(text) : /^\d{1,3}$/.test(text) && Number(text) <= 100 ? Number(text) : null
+  const value = toValue(kind, text)
+  const [code, setCode] = useState(draft.discount?.code ?? '')
+  const [err, setErr] = useState('')
+  const coupons = useLive(() => db.coupons.filter((c) => !c.stopped).count())
+  // The owner allowed the coupon when they made it, so nobody is asked for a PIN
+  const redeem = async () => {
+    try { const discount = await findCoupon(code, draft); setDraft((d) => ({ ...d, discount })); close() } catch (e) { setErr(t((e as Error).message)) }
+  }
   const next = value ? { kind, value } : undefined
   const save = () => { if (next) { close(); approve(t('Owner PIN to take {n} off', { n: money(discountOf(draft.lines, next)) }), (ok) => setDraft((d) => ({ ...d, discount: { ...next, ok } }))) } }
   return (
     <Sheet onClose={close} label={t('Discount')}>
+      <h2 class="h">{t('Discount')}</h2>
+      {!!coupons && <form style="margin-top:16px" onSubmit={(e) => { e.preventDefault(); if (code.trim()) redeem() }}>
+        <div class="on-page duo-btn"><Field label={t('Coupon code')} value={code} onInput={(v) => { setCode(v); setErr('') }} autocapitalize="characters" /><button class="btn" disabled={!code.trim()}>{t('Use')}</button></div>
+        {err && <p class="err" role="alert">{err}</p>}
+        <p class="sec">{t('Or take off')}</p>
+      </form>}
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
-        <h2 class="h">{t('Discount')}</h2>
-        <div class="choose" style="margin:16px 0 10px">{(['%', '$'] as const).map((k) => <button type="button" aria-label={t(k === '%' ? 'Percent' : 'Dollars')} aria-pressed={kind === k} onClick={() => { setKind(k); setText('') }}>{k}</button>)}</div>
+        <div class="choose" style={`margin:${coupons ? 0 : 16}px 0 10px`}>{(['%', '$'] as const).map((k) => <button type="button" aria-label={t(k === '%' ? 'Percent' : 'Dollars')} aria-pressed={kind === k} onClick={() => { setKind(k); setText('') }}>{k}</button>)}</div>
         {kind === '%' && <div class="choose four">{[5, 10, 15, 20].map((n) => <button type="button" aria-pressed={text === String(n)} onClick={() => setText(String(n))}>{n}%</button>)}</div>}
         <div class="on-page" style="margin:10px 0 16px"><Field label={t(kind === '%' ? 'Percent off' : 'Amount off')} value={text} onInput={setText} inputMode="decimal" before={kind === '$' ? '$' : undefined} after={kind === '%' ? '%' : undefined} /></div>
         <button class="btn wide" disabled={!next}>{next ? t('Take {n} off', { n: money(discountOf(draft.lines, next)) }) : t('Take it off')}</button>

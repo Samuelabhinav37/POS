@@ -647,3 +647,5 @@ button.r:disabled{color:var(--quiet)}
 .locker i{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:var(--paper);display:grid;place-items:center}
 .closed{margin:auto;display:grid;gap:12px;width:min(360px,100%)}
 @media (max-width:759px) and (max-height:700px){.pin{gap:14px}.pin .pad button{height:50px}.dots i{height:56px}.lock{gap:16px}}
+.cc{font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere}
+.duo-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}

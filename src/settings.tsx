@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { lastBackup } from './backup'
 import { OpenBackup, saveBackup, saveSales, when } from './backup-view'
 import { fromTime, HOURS, toTime } from './bookings'
+import { CouponsPane } from './coupons-view'
 import { db, type Shop, type Staff } from './db'
 import { t } from './i18n'
 import { toRate, validQr } from './menu'
@@ -185,7 +186,7 @@ function LookPane() {
   return <Pick four label={t('Look')} list={modes} value={mode} onPick={(m) => { setMode(m); set(m) }} />
 }
 
-const panes: Record<Section, () => preact.JSX.Element> = { shop: ShopPane, pay: PayPane, print: PrintPane, devices: DevicesPane, tables: TablesPane, people: PeoplePane, backup: BackupPane, look: LookPane }
+const panes: Record<Section, () => preact.JSX.Element | null> = { shop: ShopPane, pay: PayPane, coupons: CouponsPane, print: PrintPane, devices: DevicesPane, tables: TablesPane, people: PeoplePane, backup: BackupPane, look: LookPane }
 
 // A list of sections and the one that is open; on a phone one after the other. There is no Save button.
 export function Settings() {
@@ -193,10 +194,12 @@ export function Settings() {
   const phone = usePhone()
   const last = useLive(async () => (await lastBackup()) ?? 0)
   const people = peopleOf(shop).map((p) => p.name).join(', ')
+  const coupons = useLive(() => db.coupons.filter((c) => !c.stopped).count())
   const screens = useLive(async () => screensOf(await db.link.get('me')).length)
   const groups: [Section, string, string, string][][] = [[
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
     ['pay', 'Payments', icons.cash, t('{n}% tax', { n: shop.taxRate })],
+    ['coupons', 'Coupons', icons.tag, String(coupons ?? '')],
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
     ...(shop.kitchen || screens ? [['devices', 'Devices', icons.dev, String((screens ?? 0) + 1)] as [Section, string, string, string]] : []),
     ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String(seats(floorsOf(shop)).length)] as [Section, string, string, string]] : []),
