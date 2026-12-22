@@ -58,7 +58,12 @@ export async function tap(page: Page, name: RegExp) {
 }
 export async function settings(page: Page) {
   if (!phone()) await b(page, /Corner Café$/).click()
-  await b(page, 'Settings').click()
+  else await b(page, 'Settings').click()
+}
+// Opens one part of Settings, from wherever Settings is
+export async function part(page: Page, name: string) {
+  if (phone() && await page.locator('.pane').count()) await b(page, 'Back').click()
+  await page.locator('.set-list').getByRole('button', { name, exact: true }).click()
 }
 export const phone = () => test.info().project.use.viewport!.width < 760
 export const pay = (page: Page, how: 'Cash' | 'QR') => page.locator(small() ? '.cartbar' : '.side-order').getByRole('button', { name: new RegExp(`^${how}`) })

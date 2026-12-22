@@ -20,18 +20,21 @@ export type Screen =
   | { name: 'item'; item?: Item; title?: string } // title = first guess at the name of a new item
   | { name: 'add' }
   | { name: 'scan'; code?: string }
-  | { name: 'shop'; at?: 'printer' }
-  | { name: 'backup' }
-export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu'
+export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu' | 'Settings'
+export type Section = 'shop' | 'pay' | 'print' | 'tables' | 'people' | 'backup' | 'look'
 export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order
 
 export type Ctx = {
   shop: Shop
-  setShop: (s: Shop) => Promise<void>
+  setShop: (p: Partial<Shop> | ((s: Shop) => Partial<Shop>)) => Promise<void> // only what changes
   draft: Draft
   setDraft: (d: Draft | ((d: Draft) => Draft)) => void
   tab: Tab
   setTab: (t: Tab) => void
+  section?: Section // the open part of Settings
+  setSection: (s?: Section) => void
+  layout: boolean // the tables are being moved around
+  setLayout: (on: boolean) => void
   group: string | null
   setGroup: (g: string | null) => void
   go: (s: Screen) => void
@@ -77,16 +80,18 @@ export function useKeys(onKey: (e: KeyboardEvent) => void) {
 }
 
 // Room for the order beside the items; matches the 1080px step in styles.css
-const wide = matchMedia('(min-width:1080px)')
-export function useWide() {
-  const [on, setOn] = useState(wide.matches)
+const wide = matchMedia('(min-width:1080px)'), phone = matchMedia('(max-width:759px)')
+function useMedia(m: MediaQueryList) {
+  const [on, setOn] = useState(m.matches)
   useEffect(() => {
-    const change = () => setOn(wide.matches)
-    wide.addEventListener('change', change)
-    return () => wide.removeEventListener('change', change)
+    const change = () => setOn(m.matches)
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
   }, [])
   return on
 }
+export const useWide = () => useMedia(wide)
+export const usePhone = () => useMedia(phone)
 
 // Number of the order on screen: its own once saved, otherwise the next one today
 export function useToken(draft: Draft) {
@@ -118,6 +123,7 @@ export const icons = {
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
   tables: 'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
+  look: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 4v16M12 8h6M12 12h8M12 16h6',
   scan: 'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',
   x: 'M6 6l12 12M18 6L6 18',
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',

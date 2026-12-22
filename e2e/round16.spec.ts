@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { b, check, pay, phone, setUp, settings, sheet, small } from './helpers'
+import { b, check, part, pay, phone, setUp, settings, sheet, small } from './helpers'
 
 const table = (page: Page, n: number) => page.locator('.tb').filter({ has: page.getByText(String(n), { exact: true }) })
 const order = async (page: Page) => { if (small() && await page.locator('.cartbar .view').isVisible()) await page.locator('.cartbar .view').click() }
@@ -12,13 +12,11 @@ test('backup: saved on closing the day, opened on a new device, a wrong file ref
   await b(page, /^Exact/).click()
   if (phone()) await b(page, 'Menu').click()
   await settings(page)
-  if (phone()) await b(page, 'Backup').click()
-  else { await b(page, 'Back').click(); await b(page, /Corner Café$/).click(); await b(page, 'Backup').click() }
-  await expect(page.locator('.over')).toContainText('Never')
+  await part(page, 'Backup')
+  await expect(page.locator('.pane')).toContainText('Never')
   await check(page, '60-backup')
   const [sales] = await Promise.all([page.waitForEvent('download'), b(page, 'All sales as a spreadsheet').click()])
   expect(sales.suggestedFilename()).toMatch(/^sales-to-.*\.csv$/)
-  await b(page, 'Back').click()
   await b(page, 'Today').click()
   await b(page, /Close day/).click()
   await b(page, '5').click()
@@ -162,7 +160,7 @@ test('calendar: people, book, clash, arrived, charge, walk-in', async ({ page })
   await page.getByLabel('Person 1').fill('Maya')
   await page.getByLabel('Person 2').fill('Leo')
   await check(page, '73-people')
-  await b(page, 'Save').click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Calendar' }).click()
   await b(page, 'Book Maya 12:30').click()
   await page.getByLabel('Name').fill('Dana')
   await check(page, '74-book')

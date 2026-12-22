@@ -11,10 +11,9 @@ import { Sheet, Top, useApp, useKeys, useLive, useWide } from './ui'
 const pct = (n: number, of: number) => `${(n / of) * 100}%`
 
 export function Tables() {
-  const { shop, setShop, setDraft, go, moving, setMoving, setSheet, toast } = useApp()
+  const { shop, setShop, setDraft, go, moving, setMoving, setSheet, toast, layout: edit, setLayout: setEdit } = useApp()
   const wide = useWide()
   const open = useLive(() => db.orders.where('status').equals('open').filter((o) => o.type === 'table').sortBy('createdAt')) ?? []
-  const [edit, setEdit] = useState(false)
   const [drag, setDrag] = useState<Table>()
   const from = useRef({ x: 0, y: 0, unit: 1, moved: false })
   const [now, setNow] = useState(Date.now)
@@ -23,7 +22,7 @@ export function Tables() {
   const tables = shop.tables ?? startTables
   const at = (name: string) => open.filter((o) => o.table === name)
   const stateOf = (list: Order[]) => (!list.length ? 'free' : list.every((o) => o.billAt) ? 'bill' : 'busy')
-  const save = (list: Table[]) => setShop({ ...shop, tables: list })
+  const save = (list: Table[]) => setShop({ tables: list })
   const others = (name: string) => tables.filter((x) => x.name !== name)
   const place = (tb: Table) => { if (fits(tb, others(tb.name))) save(tables.map((x) => (x.name === tb.name ? tb : x))) }
 
@@ -107,7 +106,7 @@ function TableSheet({ table, busy }: { table: Table; busy: boolean }) {
     if (!next.name) return setErr(t('Give it a name or number'))
     if (rest.some((x) => x.name === next.name)) return setErr(t('Another table has that name'))
     if (!fits(next, rest)) return setErr(t('No room for that here, move it first'))
-    await setShop({ ...shop, tables: all.map((x) => (x.name === table.name ? next : x)) })
+    await setShop({ tables: all.map((x) => (x.name === table.name ? next : x)) })
     close()
   }
   return (
@@ -118,7 +117,7 @@ function TableSheet({ table, busy }: { table: Table; busy: boolean }) {
         <div class="choose" style="margin-bottom:16px">{shapes.map(([s]) => <button type="button" aria-pressed={shape === s} onClick={() => setShape(s)}>{t(s)}</button>)}</div>
         {err && <p class="err" role="alert" style="margin:0 0 16px">{err}</p>}
         <button class="btn wide">{t('Save')}</button>
-        {!busy && <button type="button" class="textbtn danger" onClick={async () => { await setShop({ ...shop, tables: rest }); close() }}>{t('Remove table')}</button>}
+        {!busy && <button type="button" class="textbtn danger" onClick={async () => { await setShop({ tables: rest }); close() }}>{t('Remove table')}</button>}
       </form>
     </Sheet>
   )

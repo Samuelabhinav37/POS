@@ -1,30 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { clock, firstFree, fromTime, HOURS, minutesNow, saveBooking, staffOf, toTime } from './bookings'
-import { db, type Booking, type Item, type Staff } from './db'
+import { db, type Booking, type Item } from './db'
 import { t } from './i18n'
 import { money } from './menu'
 import { addLine, dayOf, draftOf, emptyDraft } from './orders'
 import { PaidBar } from './pay'
 import { Field } from './setup'
-import { Icon, icons, Sheet, Top, useApp, useLive, useWide } from './ui'
+import { Icon, icons, Sheet, Top, useApp, useLive, usePhone, useWide } from './ui'
 
 const HOUR = 88 // px
 const MINS = 30 // until the shop says how long a service takes
 const move = (day: string, by: number) => { const d = new Date(`${day}T12:00`); d.setDate(d.getDate() + by); return dayOf(d) }
 const nice = (day: string) => new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-const phone = matchMedia('(max-width:759px)')
 // Items with a time are the services; before any has one, everything can be booked
 const loadServices = async () => { const all = await db.items.orderBy('sort').filter((i) => !i.hidden && !i.of).toArray(); const timed = all.filter((i) => i.mins); return timed.length ? timed : all }
 
 export function Calendar() {
-  const { shop, setDraft, setSheet } = useApp()
+  const { shop, setDraft, setSheet, setTab, setSection } = useApp()
   const [day, setDay] = useState(() => dayOf())
-  const [narrow, setNarrow] = useState(phone.matches)
+  const narrow = usePhone()
   const [now, setNow] = useState(minutesNow)
   useEffect(() => {
-    const i = setInterval(() => setNow(minutesNow()), 30_000), change = () => setNarrow(phone.matches)
-    phone.addEventListener('change', change)
-    return () => { clearInterval(i); phone.removeEventListener('change', change) }
+    const i = setInterval(() => setNow(minutesNow()), 30_000)
+    return () => clearInterval(i)
   }, [])
   const list = useLive(async () => (await db.bookings.where('day').equals(day).toArray()).filter((b) => b.status !== 'noshow'), [day])
   const services = useLive(loadServices) ?? []
@@ -60,7 +58,7 @@ export function Calendar() {
         <button class="pill" aria-pressed={today} onClick={() => setDay(dayOf())}>{t('Today')}</button>
         <button class="iconbtn paper" aria-label={t('Day after')} onClick={() => setDay(move(day, 1))}><Icon d={icons.next} size={20} /></button>
         {narrow && people.length > 1 && people.map((p) => <button class="pill" aria-pressed={who === p} onClick={() => setOne(p.id)}>{p.name}</button>)}
-        <button class="pill" onClick={() => setSheet(<PeopleSheet />)}>{t('People')}</button>
+        <button class="pill" onClick={() => { setSection('people'); setTab('Settings') }}>{t('People')}</button>
       </div>
       <div class="cal" ref={box}>
         <div class="cal-in" style={{ gridTemplateColumns: `64px repeat(${shown.length},minmax(${narrow ? 0 : 140}px,1fr))` }}>
@@ -161,45 +159,6 @@ function BookingForm({ booking: b, services }: { booking: Partial<Booking> & Pic
         <div class="pills wrap" role="group" aria-label={t('Service')}>{services.map((s) => <button type="button" class="pill" aria-pressed={pick === s.id} onClick={() => setPick(s.id)}><span class="clip">{s.name}</span><small>{t('{n} min', { n: s.mins ?? MINS })}</small></button>)}</div>
         {err && <p class="err" role="alert">{err}</p>}
         <button class="btn wide" style="margin-top:16px">{t(b.id ? 'Save' : 'Book')}</button>
-      </form>
-    </Sheet>
-  )
-}
-
-function PeopleSheet() {
-  const { shop, setShop, setSheet } = useApp()
-  const [list, setList] = useState<Staff[]>(staffOf(shop))
-  const [hours, setHours] = useState((shop.hours ?? HOURS).map(toTime))
-  const [err, setErr] = useState('')
-  const busy = useLive(async () => new Set((await db.bookings.where('day').aboveOrEqual(dayOf()).toArray()).filter((b) => b.status === 'booked' || b.status === 'here').map((b) => b.staff))) ?? new Set()
-  const close = () => setSheet(undefined)
-  const here = list.filter((p) => !p.gone)
-  const save = async () => {
-    const [a, b] = hours.map(fromTime)
-    if (a === null || b === null || b - a < 60) return setErr(t('Closing time comes after opening time'))
-    const staff = list.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name)
-    if (!staff.some((p) => !p.gone)) return setErr(t('Add at least one person'))
-    await setShop({ ...shop, staff, hours: [a, b] })
-    close()
-  }
-  return (
-    <Sheet onClose={close} label={t('People')}>
-      <form onSubmit={(e) => { e.preventDefault(); save() }}>
-        <h2 class="h">{t('People')}</h2>
-        <div class="stack on-page" style="margin:16px 0">
-          {here.map((p, i) => (
-            <div class="person" key={p.id}>
-              <Field label={`${t('Person')} ${i + 1}`} placeholder={t('Name')} value={p.name} onInput={(name) => setList(list.map((x) => (x.id === p.id ? { ...x, name } : x)))} />
-              <button type="button" class="iconbtn quiet" aria-label={`${t('Remove')} ${p.name}`} disabled={busy.has(p.id)} onClick={() => setList(list.map((x) => (x.id === p.id ? { ...x, gone: true } : x)))}><Icon d={icons.x} size={18} /></button>
-            </div>
-          ))}
-          <button type="button" class="btn sm soft" onClick={() => setList([...list, { id: crypto.randomUUID(), name: '' }])}>{t('Add person')}</button>
-          <div class="duo">
-            {['Open from', 'Until'].map((l, i) => <label><span class="lab">{t(l)}</span><span class="field"><input type="time" step={1800} aria-label={t(l)} value={hours[i]} onInput={(e) => setHours(hours.map((h, j) => (j === i ? e.currentTarget.value : h)))} /></span></label>)}
-          </div>
-        </div>
-        {err && <p class="err" role="alert" style="margin:0 0 16px">{err}</p>}
-        <button class="btn wide">{t('Save')}</button>
       </form>
     </Sheet>
   )

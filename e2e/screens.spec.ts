@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { b, check, pay, phone, settings, setUp, sheet, small, sold, tap } from './helpers'
+import { b, check, part, pay, phone, settings, setUp, sheet, small, sold, tap } from './helpers'
 
 test('sell with options, pay by cash and QR', async ({ page }) => {
   const errors: string[] = []
@@ -94,8 +94,8 @@ test('menu, sold out, settings and looks', async ({ page }) => {
   await b(page, 'Save').click()
   await settings(page)
   await check(page, '21-settings')
+  await part(page, 'Look')
   await b(page, 'Dark').click()
-  await b(page, 'Save').click()
   await page.getByRole('navigation').getByRole('button', { name: /^Sell/ }).click()
   await expect(b(page, /^Cappuccino Sold out/)).toBeDisabled()
   await check(page, '22-dark')
@@ -395,7 +395,8 @@ test('account sits at the bottom left', async ({ page }) => {
   expect(box.y + box.height).toBeGreaterThan(page.viewportSize()!.height - 40)
   await b(page, /Corner Café$/).click()
   await check(page, '59-account')
-  await b(page, 'Dark look').click()
+  await part(page, 'Look')
+  await b(page, 'Dark').click()
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
 })
 

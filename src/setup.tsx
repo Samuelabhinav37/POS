@@ -9,7 +9,7 @@ import { saveItem } from './sizes'
 import { Icon, icons, Switch, Top } from './ui'
 
 const blank: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
-const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
+export const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
 
 export const Field = ({ label, value, onInput, placeholder = label, before, after, options, focus, ...rest }:
   { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; inputMode?: 'decimal' | 'numeric' | 'url'; autocapitalize?: 'off' }) => (
@@ -21,8 +21,8 @@ export const Field = ({ label, value, onInput, placeholder = label, before, afte
   </label>
 )
 
-// Name, tax, address and payment link: the same fields in setup and in Settings
-export function ShopFields({ shop, tax, set, setTax }: { shop: Shop; tax: string; set: (p: Partial<Shop>) => void; setTax: (v: string) => void }) {
+// Name, tax, address and payment link: asked once, in setup
+function ShopFields({ shop, tax, set, setTax }: { shop: Shop; tax: string; set: (p: Partial<Shop>) => void; setTax: (v: string) => void }) {
   return (
     <div class="stack">
       <Field label={t('Shop name')} value={shop.name} onInput={(name) => set({ name })} />
@@ -33,7 +33,7 @@ export function ShopFields({ shop, tax, set, setTax }: { shop: Shop; tax: string
   )
 }
 
-export function shopError(shop: Shop, tax: string) {
+function shopError(shop: Shop, tax: string) {
   if (!shop.name.trim()) return t('Enter a shop name')
   if (toRate(tax) === null) return t('Enter sales tax, 0 if none')
   if (shop.qr && !validQr(shop.qr)) return t('Payment link starts with https://')
@@ -118,7 +118,7 @@ export function Setup({ onDone }: { onDone: (s: Shop) => void }) {
 
 export const testPrint = (shop: Shop) => printRows([{ text: shop.name, center: true, bold: true, size: 2 }, { text: t('Test print'), center: true }], shop)
 
-export function PrinterRows({ shop, set, printer, connect }: { shop: Shop; set: (p: Partial<Shop>) => void; printer: string; connect: () => void }) {
+function PrinterRows({ shop, set, printer, connect }: { shop: Shop; set: (p: Partial<Shop>) => void; printer: string; connect: () => void }) {
   return (
     <div class="rows">
       <div class="r"><span class="with-icon"><Icon d={icons.bt} size={20} />{printer || t('Bluetooth printer')}</span>

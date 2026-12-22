@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { db, type Item, type Kind, type Option, type Shop } from './db'
+import { useState } from 'preact/hooks'
+import { db, type Item, type Kind, type Option } from './db'
 import { t } from './i18n'
 import { ALLERGENS, SETS } from './library'
-import { choicesText, parseChoices, toCents, toRate, toStock } from './menu'
-import { getMode, setMode, type Mode } from './mode'
-import { connectPrinter, printerName } from './print/run'
-import { Field, PrinterRows, ShopFields, shopError, testPrint } from './setup'
+import { choicesText, parseChoices, toCents, toStock } from './menu'
+import { Field } from './setup'
 import { countStock, isLow } from './orders'
 import { ScanButton } from './scan'
 import { StockCell, StockSheet } from './stock'
@@ -14,7 +12,7 @@ import { SizesSheet } from './sizes-view'
 import { EditCell, Icon, icons, Switch, Top, useApp, useLive } from './ui'
 
 export function MenuTab() {
-  const { shop, go, toast, setSheet } = useApp()
+  const { shop, go, toast, setSheet, setTab, setSection } = useApp()
   const items = useLive(() => db.items.orderBy('sort').toArray()) ?? []
   const [onlyLow, setOnlyLow] = useState(false)
   const low = items.filter((i) => !i.hidden && isLow(i))
@@ -28,7 +26,7 @@ export function MenuTab() {
   return (
     <main class="page">
       <Top title={t('Menu')} right={<>
-        <button class="iconbtn phone-only" aria-label={t('Settings')} onClick={() => go({ name: 'shop' })}><span class="av">{shop.name.trim()[0]}</span></button>
+        <button class="iconbtn phone-only" aria-label={t('Settings')} onClick={() => { setSection(undefined); setTab('Settings') }}><span class="av">{shop.name.trim()[0]}</span></button>
         <span class="phone-only"><ScanButton /></span>
         <span class="wide-only"><ScanButton label /></span>
         <button class="btn sm" onClick={() => go({ name: shop.kind === 'salon' ? 'item' : 'add' })}>{t(shop.kind === 'salon' ? 'Add item' : 'Add items')}</button>
@@ -182,50 +180,6 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
         </div>
       </main>
       <div class="foot"><button class="btn wide" disabled={!ready} onClick={save}>{t('Save')}</button></div>
-    </div>
-  )
-}
-
-const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['day', 'Daylight']]
-
-export function ShopEdit({ at }: { at?: 'printer' }) {
-  const { shop, setShop, go } = useApp()
-  const [s, setS] = useState<Shop>(shop)
-  const [tax, setTax] = useState(String(shop.taxRate))
-  const [mode, setModeState] = useState(getMode)
-  const [err, setErr] = useState('')
-  const [printer, setPrinter] = useState('')
-  const printing = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { printerName().then(setPrinter); if (at) printing.current?.scrollIntoView() }, [])
-  const set = (p: Partial<Shop>) => setS({ ...s, ...p })
-  const save = async () => {
-    const e = shopError(s, tax)
-    setErr(e)
-    if (e) return
-    await setShop({ ...s, taxRate: toRate(tax)! })
-    go({ name: 'tabs' })
-  }
-  const connect = async () => {
-    try { setPrinter(await connectPrinter()); set({ printer: 'bluetooth' }) } catch { setErr(t('Printer not found')) }
-  }
-  return (
-    <div class="screen">
-      <Top onBack={() => go({ name: 'tabs' })} title={t('Settings')} />
-      <main class="body">
-        <ShopFields shop={s} tax={tax} set={set} setTax={setTax} />
-        <div class="rows" style="margin-top:10px"><div class="r"><span>{t('Ask for a tip')}</span><Switch on={s.tips ?? s.kind !== 'shop'} label={t('Ask for a tip')} onChange={(tips) => set({ tips })} /></div></div>
-        <h2 class="sec">{t('Look on this device')}</h2>
-        <div class="pills wrap">{modes.map(([m, name]) => <button class="pill" aria-pressed={mode === m} onClick={() => { setMode(m); setModeState(m) }}>{t(name)}</button>)}</div>
-        <h2 class="sec" ref={printing}>{t('Print with')}</h2>
-        <div class="pills wrap" style="margin-bottom:12px">
-          {([['bluetooth', 'Bluetooth'], ['system', 'This device'], ['none', 'No printer']] as const).map(([p, name]) => <button class="pill" aria-pressed={s.printer === p} onClick={() => set({ printer: p })}>{t(name)}</button>)}
-        </div>
-        <PrinterRows shop={s} set={set} printer={printer} connect={connect} />
-        {s.printer !== 'none' && <button class="btn wide soft" style="margin-top:12px" onClick={() => testPrint(s).catch(() => setErr(t('Printer not found')))}><Icon d={icons.print} size={20} />{t('Test print')}</button>}
-        <div class="rows phone-only" style="margin-top:20px"><button class="r" onClick={() => go({ name: 'backup' })}><span>{t('Backup')}</span><Icon d={icons.next} size={18} /></button></div>
-        {err && <p class="err" role="alert">{err}</p>}
-      </main>
-      <div class="foot"><button class="btn wide" onClick={save}>{t('Save')}</button></div>
     </div>
   )
 }
