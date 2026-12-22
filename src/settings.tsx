@@ -20,9 +20,9 @@ const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 
 const nameOf = <K,>(list: readonly (readonly [K, string])[], key: K) => list.find(([k]) => k === key)![1]
 
 // A name with its value beside it. Saved on leaving the field, also when the whole section goes away; a value that cannot be right is not saved.
-function Line({ label, value, save, check, suffix, left, children, ...rest }: {
+export function Line({ label, value, save, check, suffix, left, children, ...rest }: {
   label: string; value: string; save: (v: string) => void; check?: (v: string) => string; suffix?: string; left?: boolean
-  children?: preact.ComponentChildren; placeholder?: string; inputMode?: 'decimal' | 'url'; autocapitalize?: 'off'
+  children?: preact.ComponentChildren; placeholder?: string; inputMode?: 'decimal' | 'numeric' | 'url' | 'tel' | 'email'; autocapitalize?: 'off'
 }) {
   const [text, setText] = useState<string>()
   const [err, setErr] = useState('')

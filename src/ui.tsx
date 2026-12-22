@@ -23,6 +23,7 @@ export type Screen =
   | { name: 'item'; item?: Item; title?: string } // title = first guess at the name of a new item
   | { name: 'add' }
   | { name: 'scan'; code?: string }
+  | { name: 'customer'; id: string }
 export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu' | 'Settings'
 export type Section = 'shop' | 'pay' | 'print' | 'devices' | 'tables' | 'people' | 'backup' | 'look'
 export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order

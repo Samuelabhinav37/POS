@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { Suggest } from './customers-view'
 import { LockBtn } from './people-view'
 import { clock, firstFree, fromTime, HOURS, minutesNow, saveBooking, staffOf, toTime } from './bookings'
 import { db, type Booking, type Item } from './db'
@@ -99,7 +100,7 @@ function BookingSheet({ id, services }: { id: string; services: Item[] }) {
     const open = await db.orders.where('status').equals('open').filter((o) => o.booking === b.id).first() // kept for later before
     const service = await db.items.get(b.itemId) // asked now: a quick tap comes before `item` has loaded
     if (!open && !service) return change() // the service is no longer on the menu
-    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, booking: b.id, till: true })
+    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, customer: b.customer, booking: b.id, till: true })
     close()
     if (!wide) go({ name: 'review' })
   }
@@ -130,6 +131,7 @@ function BookingForm({ booking: b, services }: { booking: Partial<Booking> & Pic
   const { shop, setSheet } = useApp()
   const people = staffOf(shop).filter((p) => !p.gone)
   const [name, setName] = useState(b.name ?? '')
+  const [customer, setCustomer] = useState(b.customer)
   const [staff, setStaff] = useState(b.staff ?? people[0]?.id)
   const [time, setTime] = useState(toTime(b.at))
   const [day, setDay] = useState(b.day)
@@ -140,7 +142,7 @@ function BookingForm({ booking: b, services }: { booking: Partial<Booking> & Pic
     const s = services.find((i) => i.id === pick), at = fromTime(time)
     if (!s || at === null || !/^\d{4}-\d\d-\d\d$/.test(day)) return setErr(t('Pick a service and a time'))
     try {
-      await saveBooking({ id: b.id ?? crypto.randomUUID(), day, at, mins: s.id === b.itemId ? b.mins! : s.mins ?? MINS, staff, itemId: s.id, service: s.name, name: name.trim() || t('Walk-in'), status: b.status })
+      await saveBooking({ id: b.id ?? crypto.randomUUID(), day, at, mins: s.id === b.itemId ? b.mins! : s.mins ?? MINS, staff, itemId: s.id, service: s.name, name: name.trim() || t('Walk-in'), customer, status: b.status })
       close()
     } catch (e) {
       const m = (e as Error).message
@@ -152,7 +154,8 @@ function BookingForm({ booking: b, services }: { booking: Partial<Booking> & Pic
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
         <h2 class="h">{t(b.id ? 'Change booking' : 'New booking')}</h2>
         <div class="stack on-page" style="margin:16px 0">
-          <Field focus label={t('Name')} value={name} onInput={setName} />
+          <Field focus label={t('Name')} value={name} onInput={(v) => { setName(v); setCustomer(undefined) }} />
+          {name !== b.name && <Suggest text={name} picked={customer} onPick={(c) => { setName(c.name); setCustomer(c.id) }} />}
           <div class="duo">
             <label class="field"><input type="date" aria-label={t('Day')} value={day} onInput={(e) => setDay(e.currentTarget.value)} /></label>
             <label class="field"><input type="time" step={900} aria-label={t('Time')} value={time} onInput={(e) => setTime(e.currentTarget.value)} /></label>

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useMemo, useRef, useState } from 'preact/hooks'
+import { CustomerList } from './customers-view'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
 import { readyOrders, RECENT } from './kitchen'
@@ -22,10 +23,11 @@ export function OrdersTab() {
   const open = useLive(() => db.orders.where('status').equals('open').sortBy('createdAt'))
   const paid = useLive(async () => (await db.orders.where('day').equals(dayOf()).filter((o) => o.status === 'paid').sortBy('paidAt')).reverse())
   const [query, setQuery] = useState('')
+  const [people, setPeople] = useState(false)
   const q = query.trim().toLowerCase()
   // Any paid order ever, by receipt number, item or note
   // shortcut: reads every order, fine to tens of thousands; index the words if a shop outgrows that
-  const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
+  const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q) || !!o.who?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
   const refunded = useLive(async () => (await db.refunds.toArray()).reduce((m, r) => m.set(r.orderId, (m.get(r.orderId) ?? 0) + r.amount), new Map<string, number>()))
   if (!open || !paid) return <main class="page" />
 
@@ -42,6 +44,7 @@ export function OrdersTab() {
     ...(q ? [new Date(o.paidAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] : []),
     [...new Set(o.payments!.map(paidHow))].join(' + '),
     ...(personName(shop, o.by) ? [personName(shop, o.by)!] : []),
+    ...(o.who ? [o.who] : []),
     ...(refunded?.has(o.id) ? [t('Refunded')] : []),
   ].join(', ')
   const row = (o: Order, note: ComponentChildren, total: number, onClick: () => void) => (
@@ -53,9 +56,10 @@ export function OrdersTab() {
   )
   return (
     <main class="page">
-      <Top title={t('Orders')} right={<><label class="search"><Icon d={icons.search} size={18} /><input type="search" aria-label={t('Find a past order')} placeholder={t('Past orders')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label>{shop.kitchen && <button class="btn sm soft" aria-label={t('Kitchen screen')} onClick={openKitchen}><Icon d={icons.chef} size={20} /><span class="wide-only">{t('Kitchen screen')}</span></button>}</>} />
+      <Top title={t('Orders')} right={<><label class="search"><Icon d={icons.search} size={18} /><input type="search" aria-label={t(people ? 'Find a customer' : 'Find a past order')} placeholder={t(people ? 'Name or phone' : 'Past orders')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label>{shop.kitchen && <button class="btn sm soft" aria-label={t('Kitchen screen')} onClick={openKitchen}><Icon d={icons.chef} size={20} /><span class="wide-only">{t('Kitchen screen')}</span></button>}</>} />
       {far.off && <div class="wait-line" role="status"><Icon d={icons.off} size={20} />{far.orders.size ? t(far.orders.size > 1 ? 'Kitchen screen offline, {n} orders waiting' : 'Kitchen screen offline, 1 order waiting', { n: far.orders.size }) : t('Kitchen screen offline')}</div>}
-      <div class="body halves">
+      <div class="pills groups">{([['Orders', false], ['Customers', true]] as const).map(([name, on]) => <button class="pill" aria-pressed={people === on} onClick={() => { setPeople(on); setQuery('') }}>{t(name)}</button>)}</div>
+      {people ? <CustomerList query={query} /> : <div class="body halves">
         <section>
           <h2 class="sec">{t('Not paid')}</h2>
           <div class="rows">
@@ -70,7 +74,7 @@ export function OrdersTab() {
             {!list.length && <p class="r quiet">{t(q ? 'Nothing found' : 'No sales yet')}</p>}
           </div>
         </section>
-      </div>
+      </div>}
     </main>
   )
 }

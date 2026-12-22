@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { CustomerRow } from './customers-view'
 import { choicesOf, chosenOf, isOn, onSide, openOptions, SIDES } from './choices'
 import { db, type Item, type Option } from './db'
 import { fitGrid } from './grid'
@@ -220,7 +221,7 @@ export function Sell() {
             <span class="view num" role="status">{paidLine(last).label} <b>{money(paidLine(last).amount)}</b></span>
             <button class="btn" onClick={() => go({ name: 'bill', order: last })}>{t('Receipt')}</button>
           </> : <>
-            <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} disabled={!count} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
+            <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} disabled={!count && !draft.who} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
             {part ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}</button> : <>
               {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr' })}>QR</button>}
               <button class="btn" disabled={!count} onClick={() => go({ name: 'cash' })}>{t('Cash')}</button></>}
@@ -269,7 +270,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
     <section class="order">
       <header class="top">
         {onBack && <BackBtn onClick={onBack} />}
-        <h2 class="h">{draft.who ?? (seated && draft.type !== 'here' ? where(draft) : t('Order'))}</h2>
+        <h2 class="h">{seated && draft.type !== 'here' ? where(draft) : t('Order')}</h2>
         {token && <span class="token num">#{token}</span>}
         <button class="iconbtn" aria-label={t('More')} aria-expanded={more} disabled={none && !draft.id} onClick={() => setMore(!more)}><Icon d={icons.more} size={24} /></button>
       </header>
@@ -280,6 +281,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           {!paid && <button class="danger" onClick={remove}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>}
         </div>
       </>}
+      <CustomerRow />
       {food && !seated && (
         <div class="pills types">
           {([['here', 'Here'], ['togo', 'To go'], ['table', 'Table']] as const).map(([k, name]) => (
@@ -299,7 +301,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
               {paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
                 const set = () => setDraft((d) => {
                   const lines = setQty(d.lines, l.key, n)
-                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, till: true, who: d.who, booking: d.booking } // a discount must not wait for the next customer
+                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, till: true, who: d.who, customer: d.customer, booking: d.booking } // a discount must not wait for the next customer
                 })
                 if (n < l.qty && n < (sent[l.key] ?? 0)) approve(t('Owner PIN to take off {name}', { name: l.name }), set); else set()
               }} />}

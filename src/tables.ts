@@ -73,7 +73,7 @@ export const joinOrders = (fromId: string, intoId: string) => db.transaction('rw
   }
   const note = [into.note, from.note].filter(Boolean).join(', ') || undefined
   const told = (o: Order) => (o.note ?? '') === (o.sentNote ?? '')
-  const next: Order = { ...into, lines, sent, note, sentNote: told(from) && told(into) ? note : into.sentNote, createdAt: Math.min(from.createdAt, into.createdAt), billAt: undefined }
+  const next: Order = { ...into, lines, sent, note, who: into.who ?? from.who, customer: into.customer ?? (into.who ? undefined : from.customer), sentNote: told(from) && told(into) ? note : into.sentNote, createdAt: Math.min(from.createdAt, into.createdAt), billAt: undefined }
   await db.orders.put(next)
   await db.orders.delete(from.id)
   // Its tickets go along, and come back with it

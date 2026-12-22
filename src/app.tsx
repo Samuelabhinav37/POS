@@ -5,6 +5,7 @@ import { Calendar } from './calendar'
 import { Split } from './split-view'
 import { Tables } from './tables-view'
 import { cleanCode } from './barcode'
+import { CustomerPage } from './customers-view'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { db, getShop, saveShop, type Order, type Shop } from './db'
 import { setMode } from './mode'
@@ -138,7 +139,7 @@ export function App() {
     return () => removeEventListener('popstate', back)
   }, [])
 
-  useEffect(() => { if (draft.lines.length) setLast(undefined) }, [draft.lines.length])
+  useEffect(() => { if (draft.lines.length || draft.who) setLast(undefined) }, [draft.lines.length, draft.who])
 
   useEffect(() => {
     if (!note) return
@@ -226,6 +227,7 @@ export function App() {
       case 'item': return <ItemEdit item={screen.item} title={screen.title} />
       case 'add': return <AddItems />
       case 'scan': return <Scan scan={screen} />
+      case 'customer': return <CustomerPage id={screen.id} />
     }
   })()
   const sheet = !!box || !!options

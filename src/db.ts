@@ -40,7 +40,8 @@ export type Order = {
   tip?: number
   sent: Record<string, number> // qty already on a kitchen ticket, by line key
   status: 'open' | 'paid'
-  who?: string // the customer, when the order comes from a booking
+  who?: string // the customer's name
+  customer?: string // when they are on the list of customers
   booking?: string
   billAt?: number // the table has its bill
   createdAt: number
@@ -63,7 +64,9 @@ export type Move = { id?: number; itemId: string; name: string; day: string; at:
 export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean; by?: string; ok?: string }
 export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number; by?: string }
 // at = minutes after midnight
-export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
+export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; customer?: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
+// okAt = when they said yes to messages from the shop; missing = never. seen = their last sale
+export type Customer = { id: string; name: string; phone?: string; email?: string; note?: string; okAt?: number; at: number; seen?: number }
 export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
@@ -103,6 +106,7 @@ export const db = new Dexie('pos') as Dexie & {
   cash: EntityTable<CashMove, 'id'>
   bookings: EntityTable<Booking, 'id'>
   tickets: EntityTable<Ticket, 'id'>
+  customers: EntityTable<Customer, 'id'>
   link: EntityTable<Link, 'id'>
   synced: EntityTable<Synced, 'id'>
 }
@@ -127,6 +131,7 @@ db.version(5).stores({ items: 'id, sort, code, of', bookings: 'id, day, staff' }
 db.version(6).stores({ tickets: 'id, orderId, at' })
 export const nameItems = (k: { items: Partial<TicketItem>[] }) => k.items.forEach((i) => { i.id ??= crypto.randomUUID() })
 db.version(7).stores({ link: 'id', synced: 'id' }).upgrade((tx) => tx.table('tickets').toCollection().modify(nameItems))
+db.version(8).stores({ customers: 'id', orders: 'id, day, status, billNo, customer' })
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 // A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.

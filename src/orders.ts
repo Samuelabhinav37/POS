@@ -4,7 +4,7 @@ import { tellKitchen } from './kitchen'
 import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
 
-export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; booking?: string
+export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
   payments?: Payment[]; split?: SplitBy
   till?: true // the items are open though nothing is on the order yet, where the first screen is the tables or the calendar
 }
@@ -120,7 +120,7 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
   if (d.id) {
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
-    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, booking: d.booking, split: d.split ?? o.split }
+    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split ?? o.split }
     if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) {
       if (o.payments?.length) throw new Error(LOCKED) // guests have paid for what was on it
       next.billAt = undefined // the bill on the table is out of date
@@ -132,7 +132,7 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
   }
   const day = dayOf(now)
   const tokens = (await db.orders.where('day').equals(day).toArray()).map((x) => x.token)
-  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
+  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
   await moveStock([], d.lines, now)
   return o
@@ -151,7 +151,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets], async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
@@ -171,6 +171,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
+    if (o.customer) await db.customers.update(o.customer, { seen: now.getTime() })
     if (o.booking) await db.bookings.update(o.booking, { status: 'paid', orderId: o.id })
     return { order: paid, delta, newNote: noteIsNew(o) }
   })
@@ -199,7 +200,7 @@ export const deleteOpen = (id: string, now = new Date()) =>
     await tellKitchen({ ...o, lines: [] }, now)
   })
 
-export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, booking: o.booking, payments: o.payments, split: o.split })
+export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, customer: o.customer, booking: o.booking, payments: o.payments, split: o.split })
 
 // Leaving an order for the tables or the calendar never loses it; one with nothing left on it is gone
 export const leaveOrder = async (d: Draft) => { if (d.lines.length) await holdOrder(d); else if (d.id) await deleteOpen(d.id) }
