@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 25 card payments</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 48px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.gallery p{text-align:center;margin-top:14px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 24px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.fr{position:relative;overflow:hidden;border-radius:16px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14);margin:0 auto}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+.demo{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-rows:112px;gap:12px}
+.sheet .field,.sheet .rows{background:var(--page)}
+.gap{margin-top:16px}
+.sheet .btn.wide{margin-top:16px}.sheet .btn.wide + .btn.wide{margin-top:8px}
+.over .screen{width:100%}
+.code-in{position:relative;margin-top:16px}
+.code-in input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:32px}
+.code-in .boxes{margin:0}
+.sheet .boxes i{background:var(--page);height:60px;line-height:60px;font-size:26px}
+.sheet p.center{text-align:center;margin-top:12px}
+.r > svg:first-child{flex:none}.r > b.num{min-width:38px}
+.r.dev small{color:var(--quiet)}
+.r .danger.small,.r small.danger{color:var(--danger)}
+.same{color:var(--quiet)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:24px 0 12px}.bar i{display:block;height:100%;background:var(--ink);transition:width .25s}
+.pane > .sec{margin:20px 0 8px}.pane > .sec + *{margin-top:0}
+.setup .choose-shop{margin-top:16px}
+.page .wait-line button{margin-left:auto;text-decoration:underline;min-height:44px;padding:0 4px}
+
+.stage{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap}.stage .fr{margin:0}
+.reader{width:216px;height:400px;border-radius:30px;background:#16181b;padding:12px;box-shadow:0 8px 32px rgba(0,0,0,.24);flex:none}
+.reader>div{height:100%;border-radius:20px;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:16px;gap:8px}
+.reader b{font:600 28px/1.1 var(--sans);font-variant-numeric:tabular-nums}.reader p{margin:0;font-size:15px}
+.reader button{min-height:44px;border-radius:12px;background:#f1f2f4;width:100%}.reader button.on{background:#111;color:#fff}
+.reader .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wait{text-align:center;padding:20px 0 8px}.wait .huge{margin-bottom:14px}.wait p{margin:0}.wait p + p{margin-top:6px}
+.dots{display:flex;gap:7px;justify-content:center;height:40px;align-items:center;margin-top:10px}.dots i{width:9px;height:9px;border-radius:99px;background:var(--ink);animation:d 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes d{0%,60%,100%{opacity:.2}30%{opacity:1}}@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+.payall{display:grid;gap:8px}.payall .btn{width:100%}.payall .ways .btn{padding:0 8px}
+.paid{display:flex;align-items:center;justify-content:space-between;gap:12px}.paid b{display:block;font-size:22px;margin:0;padding:0;text-align:left}.paid span{text-align:left}
+.sheet .choose button{background:var(--page)}.sheet .choose button[aria-pressed=true]{background:var(--ink)}
+.sheet .sec{margin:16px 0 8px}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),app=q.has('app')
+const P={sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',shop:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',cash:'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',print:'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',people:'M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM5 20a7 7 0 0 1 14 0',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',x:'M6 6l12 12M18 6L6 18',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',minus:'M5 12h14',tag:'M4 4h8l8 8-8 8-8-8zM8 8h.01',search:'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',undo:'M9 7L4 12l5 5M4 12h10a4.5 4.5 0 0 1 0 9h-2',send:'M4 20l1.3-4A8 8 0 1 1 8 18.7z',scan:'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',cloud:'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z',off:'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18zM4 4l16 16',dev:'M3 5h18v11H3zM9 20h6M12 16v4',chef:'M7 19h10M7 16v-4a4 4 0 1 1 2-7.5 4 4 0 0 1 6 0A4 4 0 1 1 17 12v4z',mail:'M3 6h18v12H3zM3 7l9 6 9-6',split:'M12 20v-7M12 13L6 7M12 13l6-6M6 11V7h4M18 11V7h-4',card:'M3 6h18v12H3zM3 10h18M7 14.5h3',wifi:'M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.4a3 3 0 0 1 4 0M12 19.5h.01',nowifi:'M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.4a3 3 0 0 1 4 0M12 19.5h.01M4 4l16 16',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2',reader:'M7 3h10v18H7zM10 6.5h4M10 17.5h4'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const VIEWS={
+  pay:['Pay by card',{}],
+  declined:['Declined',{step:'declined'}],
+  off:['Reader off',{step:'off'}],
+  down:['No internet',{step:'down',down:true}],
+  lost:['Result not known yet',{step:'lost',down:true}],
+  start:['Start taking cards',{tab:'settings',conn:0,readers:[]}],
+  readers:['Readers',{tab:'settings'}],
+  refund:['Refund to the card',{tab:'orders',sheet:'refund'}],
+  today:['Today',{tab:'today'}]}
+if(!app){
+  let phone=false,cur=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'pay',R={step:''}
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Card payments</h1><div class="ctl">${Object.entries(VIEWS).map(([k,[n]])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="stage"><div class="fr"><iframe title="Till"></iframe></div><div class="reader" aria-label="The customer's card reader"><div></div></div></div><p>Press Card on the till, then use the reader as the customer</p><div class="ctl"><button data-phone aria-pressed="false">On a phone</button></div>`
+  const f=document.querySelector('iframe'),fit=()=>{const w=phone?390:1180,h=phone?844:760,room=innerWidth>900?innerWidth-310:innerWidth-48,z=Math.min(1,Math.max(.4,(innerHeight-300)/h),room/w);f.parentElement.style.cssText=`width:${w*z}px;height:${h*z}px`;f.width=w;f.height=h;f.style.transform=`scale(${z})`}
+  const $=c=>`$${(c/100).toFixed(2)}`,b=(v,t,on)=>`<button data-r="${v}" ${on?'class="on"':''}>${t}</button>`
+  const face=()=>{const due=1394,t=R.tip||0;document.querySelector('.reader>div').innerHTML=({
+    tip:`<p>Add a tip</p><b>${$(due)}</b><div class="g">${[[15,192],[18,230],[20,256]].map(([p,n])=>b('tip:'+n,`${p}%<br><small>${$(n)}</small>`)).join('')}${b('tip:0','No tip')}</div>`,
+    card:`<b>${$(due+t)}</b><p>Tap, insert or swipe</p>${b('ok','Tap a good card',1)}${b('bad','Tap a declined card')}${b('cut','Tap, then lose internet')}`,
+    check:`<b>${$(due+t)}</b><p>Checking</p>`,declined:'<p>Card declined</p>',paid:'<b>Thank you</b>',off:'<p style="color:#888">Off</p>'})[R.step]||'<b style="font-size:20px">Corner Café</b>'}
+  onmessage=e=>{if(e.source===f.contentWindow){R=e.data;face()}}
+  const show=k=>{cur=k;R={step:''};face();f.src=`?app&s=${k}`;document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  document.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)f.contentWindow.postMessage(b.dataset.r,'*');else if(b.dataset.k)show(b.dataset.k);else{phone=!phone;b.setAttribute('aria-pressed',phone);fit()}}
+  onresize=fit;fit();show(cur)
+}else{
+const S={tab:'sell',step:'',tip:0,down:false,conn:2,sheet:'',note:'',paid:0,wait:false,cart:true,back:'card',err:'',name:'',readers:[{n:'Counter',till:'Till A',on:true},{n:'Window',till:'Till B',on:true}],...structuredClone(VIEWS[q.get('s')||'pay'][1])}
+const DUE=1394,$=c=>`$${(c/100).toLocaleString('en-US',{minimumFractionDigits:2})}`,ph=()=>innerWidth<760
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
+const row=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`
+const nav=()=>`<nav class="nav">${[['sell','Sell'],['orders','Orders'],['today','Today'],['menu','Menu']].map(([i,t])=>`<button class="tab" ${S.tab===i||(i==='menu'&&S.tab==='settings'&&ph())?'aria-current="page"':''} data-a="tab" data-v="${i==='menu'?'settings':i}">${ic(i,22)}<span>${t}</span></button>`).join('')}<div class="acct"><button class="me" ${S.tab==='settings'?'aria-current="page"':''} data-a="tab" data-v="settings"><span class="av" aria-hidden="true">C</span><span class="clip">Corner Café</span></button></div></nav>`
+const top=(t,r='')=>`<header class="top"><h1 class="h">${t}</h1>${r}</header>`
+const btn=(a,t,c='',i='',v='')=>`<button class="btn ${c}" data-a="${a}" data-v="${v}">${i?ic(i):''}${t}</button>`
+const line=()=>S.wait?`<div class="wait-line" role="status">${ic('nowifi')}<span>Order #37 is waiting for its card result</span></div>`:S.down?`<div class="wait-line" role="status">${ic('nowifi')}<span>No internet, cards do not work now</span></div>`:''
+// ---- sell
+const items=[['Flat white',450],['Cappuccino',420],['Iced latte',500],['Cold brew',480],['Green tea',300],['Croissant',380],['Muffin',375],['Bagel',350]]
+const done=()=>`<div class="paid"><span role="status">Paid by card<b class="num">${$(S.paid)}</b></span>${btn('say','Receipt','soft','','Receipt sent to the printer')}</div>`
+const order=()=>`<section class="order"><header class="top"><h2 class="h">Order</h2><span class="token num">#${S.cart?37:38}</span></header>${S.cart?`<div class="lines">${[['Flat white',2,900],['Croissant',1,380]].map(([n,c,p])=>`<div class="line"><span class="name">${n}</span><span class="num">${c}</span><span class="num">${$(p)}</span></div>`).join('')}</div><div class="totals num"><div class="between quiet"><span>Subtotal</span><span>$12.80</span></div><div class="between quiet"><span>Tax</span><span>$1.14</span></div><div class="between total"><span>Total</span><span>$13.94</span></div></div><div class="foot payall">${btn('card','Card','','card')}<div class="ways">${btn('say','Cash','soft','','Cash, same as today')}${btn('say','QR','soft','','QR, same as today')}${btn('say','Gift card','soft','','Gift card, same as today')}</div></div>`:`<div class="lines"></div><div class="foot">${S.paid?done():''}</div>`}</section>`
+const sell=()=>`<main class="mid">${top('<span class="shop-name" style="display:block">Corner Café</span>')}${line()}<div class="body"><div class="demo">${items.map(([n,p],i)=>`<button class="tile" data-tint="${i>>1}" data-a="again"><b>${n}</b><span>${$(p)}</span></button>`).join('')}</div></div>${ph()?(S.cart?`<div class="cartbar"><button class="view"><u class="num"><b>$13.94</b></u><span class="num">3 items</span></button>${btn('say','Cash','','','Cash, same as today')}${btn('card','Card')}</div>`:S.paid?`<div class="cartbar"><span class="view num">Paid by card <b>${$(S.paid)}</b></span>${btn('say','Receipt','','','Receipt sent to the printer')}</div>`:''):''}</main>${ph()?'':`<aside class="side-order">${order()}</aside>`}`
+// ---- orders, today, settings
+const orders=()=>`<main class="page">${top('Orders')}${line()}<div class="body halves"><section><h2 class="sec">Not paid</h2><div class="rows">${S.wait?`<button class="r" data-a="open" data-v="lostrow"><b class="num">#37</b><span class="grow">2 Flat white, Croissant<small><b class="danger">Checking the card</b>, Here</small></span><span class="num">$13.94</span></button>`:''}<div class="r"><b class="num">#34</b><span class="grow">Cold brew<small>To go</small></span><span class="num">$5.23</span></div></div></section><section><h2 class="sec">Paid today</h2><div class="rows">${[['36','2 Iced latte, Muffin','Card, Visa 4242','17.67'],['35','Cappuccino','Cash','4.57'],['33','Bagel, Green tea','Card, Mastercard 8210','7.08'],['32','Croissant','QR','4.14']].map(([n,w,p,c],i)=>`<button class="r" ${i?'':'data-a="open" data-v="refund"'}><b class="num">#${n}</b><span class="grow">${w}<small>${p}</small></span><span class="num">$${c}</span></button>`).join('')}</div></section></div></main>`
+const today=()=>`<main class="page">${top('Today',`<button class="btn sm">Close day</button>`)}<div class="body halves"><section><div class="card"><div class="kpis"><div><small>Sales</small><b class="num">$1,284.60</b></div><div><small>Orders</small><b class="num">97</b></div><div><small>Average order</small><b class="num">$13.24</b></div></div><div class="bars">${[8,22,64,100,71,42,58,80,46,30,24,18,10,4,3,3].map(v=>`<i data-peak="${v===100}" style="height:${v}%"></i>`).join('')}</div><div class="between quiet small"><span>7 am</span><span>10 pm</span></div></div></section><section><h2 class="sec first">Money</h2><div class="rows">${row('Card','$902.15','num')}${row('Cash','$286.20','num')}${row('QR','$96.25','num')}${row('Tips on cards','$118.40','num')}</div><h2 class="sec">Cash drawer</h2><div class="rows">${row('Started with','$100.00','num')}${row('Should be','$386.20','num')}</div></section></div></main>`
+const cards=()=>S.conn===0?btn('stripe','Take cards','wide','card'):S.conn===1?`<div class="rows"><div class="r"><span>Stripe</span><span class="danger">Needs more details</span></div></div>${btn('finish','Continue on Stripe','wide')}`:`<div class="rows"><button class="r" data-a="say" data-v="Opens Stripe"><span class="grow">Stripe</span><span class="tag">Connected</span>${ic('next',18)}</button>${S.readers.map((r,i)=>`<button class="r dev" data-a="open" data-v="reader${i}">${ic('reader')}<span class="grow">${esc(r.n)}<small>${r.till}</small></span><span class="tag">${r.on?'Ready':'Off'}</span>${ic('next',18)}</button>`).join('')}</div>${btn('open',S.readers.length?'Add a reader':'Add your reader',S.readers.length?'wide soft':'wide','plus','add')}`
+const settings=()=>{const list=[['shop','Your shop'],['cash','Payments'],['tag','Coupons'],['print','Printing'],['dev','Devices'],['people','People'],['box','Backup']];return `<main class="page">${top(ph()?'Payments':'Settings')}<div class="set">${ph()?'':`<div class="set-list"><div class="rows">${list.map(([i,n])=>`<button class="r" ${n==='Payments'?'aria-current="true"':''}>${ic(i)}<span class="n">${n}</span></button>`).join('')}</div></div>`}<section class="pane">${ph()?'':'<h2 class="h">Payments</h2>'}<h3 class="sec">Cards</h3>${cards()}<h3 class="sec">Every payment</h3><div class="rows">${row('Sales tax','8.875%','num')}<div class="r"><span>Ask for a tip</span><button class="sw on" role="switch" aria-checked="true" aria-label="Ask for a tip"></button></div>${row('QR payment link','venmo.com/cornercafe')}</div></section></div></main>`}
+// ---- windows
+const box=(l,b,x=true)=>`<div class="scrim" ${x?'data-a="shut"':''}></div><div class="sheet" role="dialog" aria-label="${l}">${x?`<button class="iconbtn x" data-a="shut" aria-label="Close">${ic('x',22)}</button>`:''}<h2 class="h">${l}</h2>${b}</div>`
+const dots='<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>'
+const wait=(big,p,more='')=>`<div class="wait" role="status">${big}<p>${p}</p>${more}</div>`,huge=()=>`<div class="huge">${$(DUE+S.tip)}</div>`
+const other=btn('shut','Pay another way','wide soft')
+const pay=()=>({
+  tip:()=>box('Card',wait(huge(),'Customer is choosing a tip',dots)+btn('shut','Cancel','wide soft'),false),
+  card:()=>box('Card',wait(huge(),'Tap, insert or swipe on Counter',dots)+btn('shut','Cancel','wide soft'),false),
+  check:()=>box('Card',wait(huge(),'Checking the card',dots)+'<button class="btn wide soft" disabled>Cancel</button>',false),
+  declined:()=>box('Card declined',wait(huge(),'Nothing was charged')+btn('retry','Try again','wide')+other),
+  off:()=>box('Reader is off',wait(ic('reader',44),'Turn on Counter and check its Wi-Fi')+btn('retry','Try again','wide')+other),
+  down:()=>box('No internet',wait(ic('nowifi',44),'Cards need internet')+btn('shut','Pay another way','wide')),
+  lost:()=>box('Did the card go through?',wait(huge(),'No answer yet',dots+'<p><b>Do not charge again</b></p>')+btn('next','Next customer','wide')+btn('found','Show the answer arriving','wide soft'),false)})[S.step]?.()||''
+const sh=()=>{if(S.step)return pay();const s=S.sheet;if(!s)return''
+  if(s==='add')return box('Add a reader',`<div class="gap">${`<label class="field"><input id="rc" placeholder="Code on the reader" aria-label="Code on the reader" autocapitalize="off" value="${esc(S.name)}"></label>`}</div>${S.err?`<p class="err" role="alert">${S.err}</p>`:''}<p class="quiet" style="margin-top:12px">On the reader open Settings, then Generate pairing code</p>${btn('added','Add','wide')}`)
+  if(s==='lostrow')return box('Order #37',`<div class="rows gap">${row('Card, Counter','$13.94','num')}${row('Result','Waiting for internet','danger')}</div>${btn('found','Show the answer arriving','wide soft')}`)
+  if(s==='refund')return box('Refund #36',`<div class="rows gap"><div class="r"><span class="grow">Iced latte<small>$5.00 each</small></span><span class="num">1 of 2</span></div><div class="r"><span class="grow">Muffin<small>$3.75</small></span><span class="num">0 of 1</span></div></div><h3 class="sec">Pay back by</h3><div class="choose">${[['card','Visa 4242'],['cash','Cash']].map(([k,t])=>`<button aria-pressed="${S.back===k}" data-a="back" data-v="${k}">${t}</button>`).join('')}</div>${btn('refunded','Refund $5.44','wide')}`)
+  const i=+s.slice(6),r=S.readers[i];return box(esc(r.n),`<div class="gap"><label class="field"><input id="rn" aria-label="Name" value="${esc(r.n)}"></label></div><h3 class="sec">Used by</h3><div class="choose">${['Till A','Till B'].map(t=>`<button aria-pressed="${r.till===t}" data-a="used" data-v="${i}:${t}">${t}</button>`).join('')}</div>${btn('named','Save','wide','',i)}<button class="textbtn danger" data-a="drop" data-v="${i}">Remove this reader</button>`)}
+const draw=()=>{document.body.innerHTML=`<div class="app">${nav()}${({sell,orders,today,settings})[S.tab]()}</div>${sh()}${S.note?`<div class="toast" role="status"><span class="clip">${S.note}</span></div>`:''}`;parent.postMessage({step:S.step==='lost'?'check':S.step==='down'?'':S.step||(S.thanks?'paid':''),tip:S.tip},'*')}
+let t;const later=f=>{clearTimeout(t);t=setTimeout(()=>{f();draw()},1300)}
+const paid=()=>{S.paid=DUE+S.tip;S.step='';S.cart=false;S.wait=false;S.down=false;S.sheet='';S.tab='sell';S.thanks=true;later(()=>{S.thanks=false})}
+const act={tab(v){S.tab=v;S.sheet=''},say(v){S.note=v},open(v){S.sheet=v;S.err='';S.name=''},shut(){S.step='';S.sheet='';S.tip=0},
+  card(){S.thanks=false;S.tip=0;S.step=S.down?'down':S.readers.length?'tip':'';if(!S.readers.length)S.note='Add a reader in Settings first'},retry(){S.step='card'},again(){if(!S.cart){S.cart=true;S.paid=0}},
+  next(){S.step='';S.cart=false;S.wait=true;S.paid=0},found(){paid();S.note='Order #37 went through'},
+  stripe(){S.conn=1;S.note='Opens Stripe for bank and business details'},finish(){S.conn=2;S.note='Stripe connected'},
+  added(){const v=document.getElementById('rc').value.trim();if(!v){S.err='Type the code from the reader';return}S.readers.push({n:`Reader ${S.readers.length+1}`,till:'Till A',on:true});S.sheet='';S.note='Reader added'},
+  used(v){const [i,x]=v.split(':');S.readers[i].till=x},named(i){S.readers[i].n=document.getElementById('rn').value.trim()||S.readers[i].n;S.sheet='';S.note='Saved'},drop(i){S.readers.splice(i,1);S.sheet='';S.note='Reader removed'},
+  back(v){S.back=v},refunded(){S.sheet='';S.note=S.back==='card'?'$5.44 goes back to Visa 4242':'Give back $5.44 in cash'}}
+onmessage=e=>{if(e.source!==parent)return;const [k,v]=String(e.data).split(':');S.note=''
+  if(k==='tip'){S.tip=+v;S.step='card'}
+  if(k==='ok'){S.step='check';later(paid)}
+  if(k==='bad'){S.step='check';later(()=>{S.step='declined'})}
+  if(k==='cut'){S.step='check';later(()=>{S.step='lost';S.down=true})}
+  draw()}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;S.note='';act[b.dataset.a](b.dataset.v);draw()}
+document.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')document.querySelector('.sheet .btn.wide')?.click()}
+let w=innerWidth;onresize=()=>{if(w!==innerWidth){w=innerWidth;draw()}};draw()}
+</script>
+</body>
+</html>
