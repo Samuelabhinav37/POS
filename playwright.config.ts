@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   workers: '40%',
-  webServer: { command: 'npm run build && npx wrangler dev --port 4199 --persist-to test-results/server --var NEW_SHOPS:100000 --show-interactive-dev-session=false', url: 'http://localhost:4199', reuseExistingServer: false },
+  webServer: { command: 'npm run build && npx wrangler dev --port 4199 --persist-to test-results/server --var NEW_SHOPS:100000 --var MAILS:100000 --var SHOW_CODES:1 --show-interactive-dev-session=false', url: 'http://localhost:4199', reuseExistingServer: false },
   expect: { timeout: 3000 },
   use: { baseURL: 'http://localhost:4199', channel: 'chrome', actionTimeout: 3000 },
   projects: [

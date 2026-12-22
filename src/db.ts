@@ -1,7 +1,8 @@
-import { Dexie, type EntityTable } from 'dexie'
+import { Dexie, type EntityTable, type Table as Rows } from 'dexie'
 import type { Priced } from '../shared/money/price'
 import type { Device, Mark, Patch } from '../shared/ticket'
 import { fromLibrary, LIBRARY, slug } from './library'
+import { outbox, type Out } from './outbox'
 
 export type Choice = { name: string; price: number } // price in cents, added to the item
 export type Option = { name: string; choices: Choice[]; multi?: boolean; usual?: string // usual = what you get without asking; not printed
@@ -61,7 +62,7 @@ export type Ticket = { id: string; orderId: string; token: number; type: OrderTy
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number; gift?: string } // gift = the card that was given back
 export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash' | 'gift'; card?: string; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string } // who did it, the owner who allowed it, and whose sale it was
 // Every change of a counted item: n is the change, stock what was left after it
-export type Move = { id?: number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
+export type Move = { id: string | number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
 // Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
 export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean; by?: string; ok?: string }
 export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number; by?: string }
@@ -74,7 +75,7 @@ export type Coupon = { id: string; code: string; kind: '%' | '$'; value: number;
 // The id is the code on the card. A balance is money the shop owes: a sale when it is spent, not when the card is sold.
 export type GiftCard = { id: string; amount: number; balance: number; at: number }
 // Every change of a balance: n is the change, left what was on it after. cash = paid out, void = the card itself was refunded
-export type CardMove = { id?: number; card: string; day: string; at: number; kind: 'sold' | 'used' | 'refund' | 'cash' | 'void'; n: number; left: number; orderId?: string; by?: string; ok?: string }
+export type CardMove = { id: string | number; card: string; day: string; at: number; kind: 'sold' | 'used' | 'refund' | 'cash' | 'void'; n: number; left: number; orderId?: string; by?: string; ok?: string }
 export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
@@ -100,6 +101,9 @@ export type Shop = {
 export type Link = { id: 'me'; role: Device['role']; shop: string; key: string; seq: number; devices: Device[]; on: boolean; offAt?: number // see link.ts
   until?: number // a code is waiting to be typed in
   removed?: boolean
+  email?: string // the owner is signed in: this till keeps the online copy
+  data?: number; sale?: number // how far it has the online copy; when the last sale in it was paid
+  filling?: number // a new device still fetching the shop, with this many orders
 }
 export type Synced = { id: string; body: string; mark: Mark; b: number; got: number; out: { n: number; patch: Patch }[] } // a ticket as the server has it; out = marks not confirmed yet
 type Kv = { key: string; value: unknown }
@@ -120,6 +124,7 @@ export const db = new Dexie('pos') as Dexie & {
   cardMoves: EntityTable<CardMove, 'id'>
   link: EntityTable<Link, 'id'>
   synced: EntityTable<Synced, 'id'>
+  outbox: Rows<Out, [string, string | number]>
 }
 
 db.version(1).stores({
@@ -145,6 +150,8 @@ db.version(7).stores({ link: 'id', synced: 'id' }).upgrade((tx) => tx.table('tic
 db.version(8).stores({ customers: 'id', orders: 'id, day, status, billNo, customer' })
 db.version(9).stores({ coupons: 'id, code', orders: 'id, day, status, billNo, customer, discount.coupon' })
 db.version(10).stores({ cards: 'id', cardMoves: '++id, card, day' })
+db.version(11).stores({ outbox: '[t+k], n' })
+db.use(outbox)
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 // A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.

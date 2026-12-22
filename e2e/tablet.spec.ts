@@ -43,7 +43,8 @@ test('tablet: type the code, orders come in, done goes back, removed', async ({ 
   const k = await tablet(browser, page)
   await k.goto('/')
   await check(k, 'a2-first')
-  await b(k, 'Kitchen screen').click()
+  await b(k, 'I already have a shop').click()
+  await b(k, 'This is a kitchen screen').click()
   await check(k, 'a3-type')
   const wrong = digits === '000000' ? '111111' : '000000'
   for (const n of wrong) await b(k, n).click()

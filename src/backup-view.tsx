@@ -22,7 +22,7 @@ export async function saveSales() {
 }
 
 // Picks a file, shows what is in it, and only then replaces what is here
-export function OpenBackup({ children, class: cls }: { children: string; class: string }) {
+export function OpenBackup({ children, class: cls, icon }: { children: string; class: string; icon?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [found, setFound] = useState<Backup>()
   const [err, setErr] = useState('')
@@ -38,7 +38,7 @@ export function OpenBackup({ children, class: cls }: { children: string; class: 
   }
   const a = found && about(found)
   return <>
-    <button class={cls} onClick={() => input.current!.click()}><span>{children}</span>{cls === 'r' && <Icon d={icons.next} size={18} />}</button>
+    <button class={cls} onClick={() => input.current!.click()}>{icon && <Icon d={icons.box} size={20} />}<span class={icon ? 'grow' : ''}>{children}</span>{cls === 'r' && <Icon d={icons.next} size={18} />}</button>
     <input ref={input} type="file" accept=".json,application/json" hidden aria-label={children} onChange={(e) => read(e.currentTarget.files?.[0])} />
     {err && <p class="err" role="alert">{err}</p>}
     {a && <Sheet onClose={() => setFound(undefined)} label={a.name}>

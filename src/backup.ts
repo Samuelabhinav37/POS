@@ -3,15 +3,16 @@ import { validQr } from './menu'
 
 type Tables = Record<string, Record<string, unknown>[]>
 export type Backup = { app: 'pos'; format: 1; version: number; at: number; tables: Tables }
-const saved = () => db.tables.filter((t) => !['link', 'synced'].includes(t.name)) // a device's key to the server stays on that device
-const SAVED = 'backup' // when this device last saved one; not part of the backup
+const saved = () => db.tables.filter((t) => !['link', 'synced', 'outbox'].includes(t.name)) // a device's key to the server stays on that device
+const SAVED = 'backup' // when this device last saved one
+const HERE = [SAVED, 'base'] // not part of the backup
 
 export const lastBackup = async () => (await db.kv.get(SAVED))?.value as number | undefined
 export const noteBackup = (at: number) => db.kv.put({ key: SAVED, value: at })
 
 export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction('r', saved(), async () => {
   const tables: Tables = {}
-  for (const t of saved()) tables[t.name] = (await t.toArray()).filter((r) => t.name !== 'kv' || r.key !== SAVED)
+  for (const t of saved()) tables[t.name] = (await t.toArray()).filter((r) => t.name !== 'kv' || !HERE.includes(r.key as string))
   return { app: 'pos', format: 1, version: db.verno, at: now, tables }
 })
 

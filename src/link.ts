@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { apply, diff, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Row, type ToRoom } from '../shared/ticket'
 import { db, type Link, type Synced, type Ticket } from './db'
 import { KEEP, RECENT } from './kitchen'
+import { nextBatch, took, takeRows, type Batch } from './rows'
 
 export const screensOf = (me?: Pick<Link, 'devices'> | null) => me?.devices.filter((d) => d.role === 'kitchen') ?? []
 
@@ -40,6 +41,7 @@ export const toSend = (flying: Map<string, string>) => db.transaction('rw', db.t
 export const receive = (r: Row, now = Date.now()) => db.transaction('rw', db.tickets, db.synced, db.link, async () => {
   const me = await db.link.get('me'), s = await db.synced.get(r.id), k = await db.tickets.get(r.id)
   if (!me || (me.role === 'till' && !screensOf(me).length)) return
+  if (me.role === 'till' && !k && !s) return // a device that is still fetching the shop; its tickets come with it
   const here = k && s && diff(k, theirs(s)) // changed here since, and not sent yet
   const out = s?.out.filter((o) => o.n !== r.n) ?? []
   const next: Synced = { id: r.id, body: r.body, mark: r.mark, b: r.b, got: s?.b === r.b ? s.got : now, out }
@@ -88,8 +90,8 @@ export function waiting(me: Link | undefined, tickets: Ticket[], synced: Synced[
 // ---- asking the server
 
 export class Refused extends Error { constructor(public status: number) { super(`refused ${status}`) } }
-async function ask<T>(path: string, key?: string): Promise<T> {
-  const r = await fetch(`/api/${path}`, { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(10_000) })
+export async function ask<T>(path: string, key?: string, body?: object): Promise<T> {
+  const r = await fetch(`/api/${path}`, { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(10_000) })
   if (!r.ok) throw new Refused(r.status)
   return r.json()
 }
@@ -108,6 +110,7 @@ export async function newCode(): Promise<{ code: string; ms: number }> {
     return r
   } catch (e) {
     if (!(e instanceof Refused) || e.status !== 401) throw e
+    if (me.email) { await db.link.update('me', { removed: true, key: '' }); throw e }
     await forget() // the server does not know this shop any more: begin again
     return newCode()
   }
@@ -124,33 +127,46 @@ export async function join(code: string) {
 
 // ---- staying connected
 
-const wanted = (me?: Link) => !!me && !me.removed && (me.role === 'kitchen' || screensOf(me).length > 0 || (me.until ?? 0) > Date.now())
+const wanted = (me?: Link) => !!me && !me.removed && (me.role === 'kitchen' || !!me.email || screensOf(me).length > 0 || (me.until ?? 0) > Date.now())
 
 // One connection, until it breaks. Tells whether it ever worked.
 function session(me: Link) {
   return new Promise<boolean>((over) => {
     const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/shop/${me.shop}/live?since=${me.seq}`, ['pos', me.key])
     const flying = new Map<string, string>()
+    let caught = false, sent: (Batch & { n: number }) | undefined // everything of the online copy is here; a batch on its way there
     let ready = false, last = Date.now(), line = Promise.resolve(), closed = false
     const send = (m: ToRoom) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)) }
     // One thing at a time, in the order it came
     const next = (f: () => Promise<unknown>) => { line = line.then(async () => { if (!closed) await f() }).catch((e) => { console.error(e); end() }) }
-    const push = async () => { if (ready) (await toSend(flying)).forEach(send) }
+    const push = async () => {
+      if (ready) (await toSend(flying)).forEach(send)
+      if (!caught || sent) return
+      const b = await nextBatch()
+      if (b) { sent = { ...b, n: ++n }; send({ t: 'rows', n, rows: b.rows }) }
+    }
+    const pull = async () => { const now = await db.link.get('me'); if (now?.email) send({ t: 'pull', since: now.data ?? 0 }) }
     const have = async () => { if (me.role === 'kitchen') send({ t: 'have', seq: (await db.link.get('me'))?.seq ?? 0 }) }
 
     const hear = async (m: FromRoom) => {
       if (m.t === 'row') { await receive(m); if (ready && m.b === m.seq) await have() }
       if (m.t === 'gone') { flying.delete(m.id); await gone(m.id, m.seq) }
       if (m.t === 'devices') { await heard(m.list); await note(true) }
+      if (m.t === 'rows' && (m.page || caught)) { // what comes in before that is on a page still to come
+        await takeRows(m.rows, m.seq, !!m.page && !m.more)
+        if (m.page) { caught = !m.more; if (m.more) await pull() }
+      }
+      if (m.t === 'took' && m.n === sent?.n) { const b = sent; await took(b, m.not, m.seq); sent = undefined }
       if (m.t === 'ready') {
         for (const s of await db.synced.toArray()) for (const o of s.out) send({ t: 'mark', id: s.id, ...o })
         ready = true
         await have()
+        await pull()
       }
       await push()
     }
     ws.onmessage = (e) => { last = Date.now(); if (e.data !== 'pong') next(() => hear(JSON.parse(e.data))) }
-    const changes = liveQuery(() => Promise.all([db.tickets.toArray(), db.synced.count(), db.link.get('me')])).subscribe({ next: () => next(push), error: console.error })
+    const changes = liveQuery(() => Promise.all([db.tickets.toArray(), db.synced.count(), db.link.get('me'), db.outbox.count()])).subscribe({ next: ([, , now]) => (now?.email === me.email ? next(push) : end()), error: console.error })
 
     let beats = 0
     const beat = setInterval(async () => {
@@ -167,7 +183,8 @@ function session(me: Link) {
       ws.close()
       line.then(async () => {
         if (code !== REMOVED) await note(false)
-        else if (me.role === 'till') await forget()
+        else if (me.role === 'till' && !(await db.link.get('me'))?.email) await forget()
+        else if (me.role === 'till') await db.link.update('me', { removed: true, key: '' })
         else await db.transaction('rw', db.tickets, db.synced, db.link, async () => { await db.tickets.clear(); await db.synced.clear(); await db.link.update('me', { removed: true, key: '' }) })
       }).finally(() => over(ready))
     }
@@ -182,7 +199,7 @@ export function startLink() {
   navigator.locks?.request('pos-link', async () => {
     let wake = () => {}, was = '', pause = 0
     addEventListener('online', () => wake())
-    liveQuery(() => db.link.get('me')).subscribe((me) => { const is = `${me?.shop} ${me?.role} ${wanted(me)}`; if (is !== was) { was = is; wake() } })
+    liveQuery(() => db.link.get('me')).subscribe((me) => { const is = `${me?.key} ${me?.email} ${me?.role} ${wanted(me)}`; if (is !== was) { was = is; wake() } })
     for (;;) {
       const me = await db.link.get('me')
       if (me && wanted(me)) {
@@ -192,7 +209,7 @@ export function startLink() {
         pause = await session(me) ? 1000 : Math.min(pause * 2 || 1000, 15_000)
       } else pause = 60_000
       const again = await db.link.get('me')
-      if (wanted(again) && again!.shop !== me?.shop) continue // paired while we were not looking
+      if (wanted(again) && (again!.shop !== me?.shop || again!.email !== me?.email)) continue // paired, or signed in or out, while we were not looking
       await new Promise<void>((go) => { wake = go; setTimeout(go, pause + Math.random() * 500) })
     }
   })

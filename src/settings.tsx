@@ -14,8 +14,10 @@ import { canDrop, isOwner, peopleOf, putPerson, usesPins } from './people'
 import { NewRecovery, PersonSheet, Roles } from './people-view'
 import { connectPrinter, hasBluetooth, printerName } from './print/run'
 import { kinds, testPrint } from './setup'
+import { signOut, whyNot, wipe } from './sign'
+import { SignIn } from './sign-view'
 import { floorsOf, seats } from './tables'
-import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, usePhone, type Section } from './ui'
+import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, useOnline, usePhone, type Section } from './ui'
 
 const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['day', 'Daylight']]
 const nameOf = <K,>(list: readonly (readonly [K, string])[], key: K) => list.find(([k]) => k === key)![1]
@@ -165,19 +167,61 @@ function PeoplePane() {
   </>
 }
 
+// The question before something that is hard to go back on
+function Sure({ title, rows, danger, run }: { title: string; rows: [string, string][]; danger?: boolean; run: () => Promise<unknown> }) {
+  const { setSheet } = useApp()
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <Sheet label={title} onClose={() => setSheet(undefined)}>
+    <h2 class="h">{title}</h2>
+    <div class="rows on-page" style="margin:16px 0">{rows.map(([a, b]) => <div class="r"><span>{a}</span><span>{b}</span></div>)}</div>
+    {err && <p class="err" role="alert" style="margin:0 0 16px">{err}</p>}
+    <button class={danger ? 'btn wide stop-btn' : 'btn wide'} disabled={busy} onClick={() => { setBusy(true); run().then(() => setSheet(undefined), (e) => { setBusy(false); setErr(t(whyNot(e))) }) }}>{title}</button>
+  </Sheet>
+}
+
+function OnlineCopy() {
+  const { setSheet, toast } = useApp()
+  const me = useLive(async () => (await db.link.get('me')) ?? null), left = useLive(() => db.outbox.count())
+  const online = useOnline()
+  if (me === undefined) return null
+  if (!me?.email) return <>
+    <button class="btn wide" disabled={!online} onClick={() => setSheet(<SignIn title={t('Online backup')} onClose={() => setSheet(undefined)} onUp={() => { setSheet(undefined); toast(t('Online backup is on')) }} />)}><Icon d={icons.cloud} size={20} />{t('Turn on online backup')}</button>
+    {!online && <p class="quiet center-text">{t('Needs internet')}</p>}
+  </>
+  return <div class="rows">
+    <div class="r"><span>{t('Online copy')}</span>{!me.on ? <span class="danger">{t('Waiting for internet')}</span> : <span>{t(left ? 'Saving' : 'Up to date')}</span>}</div>
+    {me.sale && <div class="r"><span>{t('Last sale saved')}</span><span>{when(me.sale)}</span></div>}
+    <div class="r signed"><span>{t('Signed in as')}</span><span class="clip">{me.email}</span></div>
+  </div>
+}
+function LeaveOnline() {
+  const { setSheet, toast } = useApp()
+  const signed = useLive(async () => !!(await db.link.get('me'))?.email)
+  if (!signed) return null
+  const stay: [string, string] = [t('Sales on this device'), t('Stay here')]
+  return <div class="rows">
+    <button class="r" onClick={() => setSheet(<Sure title={t('Sign out')} rows={[[t('Online copy'), t('Stops updating')], stay]} run={() => signOut().then(() => toast(t('Signed out')))} />)}><span>{t('Sign out')}</span><Icon d={icons.next} size={18} /></button>
+    <button class="r danger" onClick={() => setSheet(<Sure danger title={t('Delete the online copy')} rows={[[t('Online copy'), t('Deleted')], stay]} run={() => wipe().then(() => toast(t('Online copy deleted')))} />)}><span>{t('Delete the online copy')}</span></button>
+  </div>
+}
+
 function BackupPane() {
   const { shop, setShop, toast } = useApp()
   const last = useLive(async () => (await lastBackup()) ?? 0)
   return <>
+    <OnlineCopy />
+    <h3 class="sec">{t('On this device')}</h3>
     <div class="rows">
       <div class="r"><span>{t('Last backup')}</span><span class={last === 0 ? 'danger' : ''}>{last === undefined ? '' : last ? when(last) : t('Never')}</span></div>
       <Toggle label={t('Every time you close the day')} on={shop.autoBackup ?? true} onChange={(autoBackup) => setShop({ autoBackup })} />
     </div>
-    <button class="btn wide" onClick={() => saveBackup().then(() => toast(t('Backed up')), () => {})}>{t('Back up now')}</button>
+    <button class="btn wide soft" onClick={() => saveBackup().then(() => toast(t('Backed up')), () => {})}>{t('Back up now')}</button>
     <div class="rows">
       <OpenBackup class="r">{t('Open a backup')}</OpenBackup>
       <button class="r" onClick={saveSales}><span>{t('All sales as a spreadsheet')}</span><Icon d={icons.next} size={18} /></button>
     </div>
+    <LeaveOnline />
   </>
 }
 

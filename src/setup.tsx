@@ -5,13 +5,14 @@ import { t } from './i18n'
 import { starterMenu, toCents, toRate, validQr } from './menu'
 import { servesFood } from './orders'
 import { connectPrinter, hasBluetooth, printRows } from './print/run'
+import { Existing } from './sign-view'
 import { saveItem } from './sizes'
 import { Icon, icons, Switch, Top } from './ui'
 
 export const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
 
 export const Field = ({ label, value, onInput, placeholder = label, before, after, options, focus, code, ...rest }:
-  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; code?: boolean; inputMode?: 'decimal' | 'numeric' | 'url' | 'tel'; autocapitalize?: 'off' | 'characters' }) => (
+  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; code?: boolean; inputMode?: 'decimal' | 'numeric' | 'url' | 'tel' | 'email'; autocapitalize?: 'off' | 'characters' }) => (
   <label class="field">
     {before && <span class="quiet">{before}</span>}
     <input data-focus={focus || undefined} data-code={code || undefined} aria-label={label} placeholder={placeholder} value={value} onInput={(e) => onInput(e.currentTarget.value)} list={options && 'groups'} {...rest} />
@@ -46,6 +47,7 @@ export function Setup({ onDone, onKitchen }: { onDone: (s: Shop) => void; onKitc
   const [items, setItems] = useState<Item[]>(() => starterMenu(blank.kind))
   const [printer, setPrinter] = useState('')
   const [err, setErr] = useState('')
+  const [old, setOld] = useState(false)
   const set = (p: Partial<Shop>) => setShop({ ...shop, ...p })
   const patch = (i: number, p: Partial<Item>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
 
@@ -65,6 +67,7 @@ export function Setup({ onDone, onKitchen }: { onDone: (s: Shop) => void; onKitc
     </div>
   )
 
+  if (old) return <Existing onBack={() => setOld(false)} onKitchen={onKitchen}><OpenBackup class="r" icon>{t('Open a backup file')}</OpenBackup></Existing>
   if (step === 0) {
     const next = () => {
       const e = shopError(shop, tax)
@@ -81,7 +84,7 @@ export function Setup({ onDone, onKitchen }: { onDone: (s: Shop) => void; onKitc
       </div>
       <h2 class="h" style="margin:28px 0 12px">{t('Your shop')}</h2>
       <ShopFields shop={shop} tax={tax} set={set} setTax={setTax} />
-    </>, <><button class="btn wide" onClick={next}>{t('Continue')}</button><OpenBackup class="textbtn">{t('Open a backup')}</OpenBackup><button class="textbtn" onClick={onKitchen}><Icon d={icons.chef} size={20} />{t('Kitchen screen')}</button></>)
+    </>, <><button class="btn wide" onClick={next}>{t('Continue')}</button><button class="textbtn" onClick={() => setOld(true)}>{t('I already have a shop')}</button></>)
   }
 
   if (step === 1) return page(t('Your menu'), (

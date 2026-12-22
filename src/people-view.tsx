@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Shop, Staff } from './db'
+import { db, type Shop, type Staff } from './db'
 import { t } from './i18n'
 import { cleanRecovery, isOwner, matches, newRecovery, noteTry, peopleOf, putPerson, scramble, usesPins, waitLeft, withPin, type Person } from './people'
 import { Field } from './setup'
-import { Face, Icon, icons, Sheet, useApp, useKeys } from './ui'
+import { EmailCode } from './sign-view'
+import { Face, Icon, icons, Sheet, useApp, useKeys, useLive } from './ui'
 
 // Four digits, checked by themselves. `check` says what is wrong, or nothing. `tries` = whose wrong tries are counted.
 export function Pin({ title, check, tries }: { title: string; check: (pin: string) => Promise<string>; tries?: string }) {
@@ -90,7 +91,8 @@ const renew = async (setShop: SetShop) => {
 export function Lock({ shop, setShop, onIn }: { shop: Shop; setShop: SetShop; onIn: (id: string) => void }) {
   const people = peopleOf(shop).filter((p) => p.pin)
   const [who, setWho] = useState<Person>()
-  const [step, setStep] = useState<'pin' | 'code' | 'new' | 'show'>('pin')
+  const [step, setStep] = useState<'pin' | 'code' | 'mail' | 'new' | 'show'>('pin')
+  const link = useLive(async () => (await db.link.get('me')) ?? null)
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
   const [code, setCode] = useState('')
@@ -120,7 +122,9 @@ export function Lock({ shop, setShop, onIn }: { shop: Shop; setShop: SetShop; on
         <Field focus label={t('Recovery code')} placeholder="" value={text} onInput={(v) => { setText(v); setErr('') }} />
         {err && <p class="err" role="alert">{err}</p>}
         <button class="btn wide" disabled={cleanRecovery(text).length !== 8}>{t('Continue')}</button>
+        {link?.email && <button type="button" class="textbtn" onClick={() => { setErr(''); setStep('mail') }}>{t('Email me a code instead')}</button>}
       </form>}
+      {step === 'mail' && <div class="pin"><EmailCode email={link!.email!} onPass={async (p) => { if (p.shop !== link!.shop) throw new Error('another shop'); setStep('new') }} /></div>}
       {step === 'new' && <Pin title={t('New PIN for {name}', { name: who.name })} check={async (pin) => {
         const wrong = await taken(shop, who.id, pin)
         if (wrong) return wrong

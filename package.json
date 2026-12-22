@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "server": "wrangler dev --port 8787",
+    "server": "wrangler dev --port 8787 --var SHOW_CODES:1",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run src shared",

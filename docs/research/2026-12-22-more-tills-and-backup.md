@@ -60,3 +60,15 @@ Backup
 - Tills finding each other without internet (needs a box or an app in the shop)
 - More than one location
 - A separate website for the owner's reports; signing in on any device shows Today
+
+## Built so far
+
+Sign-in, online copy, restore (part 2 of the order above).
+
+- Every change of a record is noted in the `outbox` table in the same step as the record itself (`src/outbox.ts`), then sent and ticked off by `src/rows.ts`. The server keeps the newest version of each record (`worker/room.ts`, table `data`).
+- Settings travel one by one; printer and paper never leave the device.
+- Going online later: set `MAIL_FROM` to an address on a domain allowed to send with Cloudflare Email Service. `SHOW_CODES` must stay unset there: it puts the code in the answer, which is only right on our own computer.
+- The email itself is not stored on the server, only a scrambled form. It can still be guessed by someone who has the database and a list of emails.
+- Sales on a replaced till that were not sent yet stay on it. They go up when the owner signs in on it again; their receipt numbers can then exist twice.
+- Deleted online data can still be brought back by Cloudflare's own 30-day history until that runs out.
+- Anyone can make the server send up to five emails an hour to an address, which also blocks that owner's sign-in for the rest of the hour. Selling is not affected.

@@ -40,3 +40,52 @@ test('server: guessing codes stops after ten tries', async ({ request }) => {
   for (let i = 0; i < 11; i++) seen.push((await post(request, 'join?code=abc', undefined, ip)).status())
   expect(seen).toEqual([...Array(10).fill(404), 429])
 })
+
+test('server: the online copy is for signed-in tills only', async ({ request, page }) => {
+  const say = async (path: string, data: object, ip = '10.0.0.7') => request.post(`/api/${path}`, { headers: { 'cf-connecting-ip': ip }, data })
+  const email = `x-${crypto.randomUUID()}@example.com`
+  expect((await say('mail', { email: 'nonsense' })).status()).toBe(400)
+  expect((await say('enter', { pass: 'nonsense', start: true })).status()).toBe(401)
+  const { code } = await (await say('mail', { email })).json(), wrong = code === '000000' ? '111111' : '000000'
+  expect((await say('sign', { email: `other-${email}`, code })).status()).toBe(404) // somebody else's code
+  for (let i = 0; i < 4; i++) expect((await say('sign', { email, code: wrong })).status()).toBe(404)
+  expect((await say('sign', { email, code: wrong })).status()).toBe(429)
+  expect((await say('sign', { email, code })).status()).not.toBe(200) // five tries, also for the right one
+
+  const fresh = async () => (await (await say('sign', { email, code: (await (await say('mail', { email })).json()).code }, '10.0.0.8')).json())
+  const { pass, shop: none } = await fresh()
+  expect(none).toBeUndefined()
+  const till = await (await say('enter', { pass, start: true })).json()
+  expect((await say('enter', { pass, start: true })).status()).toBe(401) // a pass works once
+  const link = await (await post(request, `shop/${till.shop}/code`, till.key)).json()
+  const kitchen = await (await post(request, `join?code=${link.code}`)).json()
+
+  await page.goto('/')
+  const talk = (k: string, say: unknown[]) => page.evaluate(([shop, k, say]) => new Promise<{ t: string; rows?: string[][]; code?: number }[]>((done) => {
+    const ws = new WebSocket(`${location.origin.replace('http', 'ws')}/api/shop/${shop}/live?since=0`, ['pos', k as string]), heard: { t: string; code?: number }[] = []
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ready') { for (const s of say as unknown[]) ws.send(JSON.stringify(s)); setTimeout(() => { done(heard); ws.close() }, 400) } else if (m.t !== 'devices') heard.push(m) }
+    ws.onclose = (e) => done([...heard, { t: 'closed', code: e.code }])
+  }), [till.shop, k, say] as const)
+  const row = ['items', '"a"', '{"id":"a"}', 5]
+  expect((await talk(till.key, [{ t: 'rows', n: 1, rows: [row] }, { t: 'pull', since: 0 }])).map((m) => m.rows?.[0]?.[2] ?? m.t)).toEqual(['took', '{"id":"a"}'])
+  expect((await talk(till.key, [{ t: 'rows', n: 1, rows: [['passwords', '"a"', '{}', 5]] }]))[0]).toEqual({ t: 'closed', code: 1003 })
+  expect(await talk(kitchen.key, [{ t: 'pull', since: 0 }, { t: 'rows', n: 1, rows: [row] }])).toEqual([]) // a screen on the wall sees no sales
+  expect((await post(request, `shop/${till.shop}/wipe`, kitchen.key)).status()).toBe(401)
+  expect((await post(request, `shop/${till.shop}/signout`, till.key)).status()).toBe(200)
+  expect(await talk(till.key, [{ t: 'pull', since: 0 }])).toEqual([])
+
+  // A new device takes the old one's place, whose key is dead from then on
+  const back = await fresh()
+  expect(back.about).toMatchObject({ orders: 0, items: 1, tills: [] })
+  const second = await (await say('enter', { pass: back.pass })).json()
+  const again = await fresh()
+  const third = await (await say('enter', { pass: again.pass, as: again.about.tills[0].id })).json()
+  expect(third).toMatchObject({ shop: till.shop, name: 'A', fresh: false })
+  expect((await talk(second.key, []))[0]).toEqual({ t: 'closed', code: 4001 })
+})
+
+test('server: five emails an hour to one address, however many ask', async ({ request }) => {
+  const email = `y-${crypto.randomUUID()}@example.com`, seen: number[] = []
+  for (let i = 0; i < 6; i++) seen.push((await request.post('/api/mail', { headers: { 'cf-connecting-ip': `10.1.0.${i}` }, data: { email } })).status())
+  expect(seen).toEqual([200, 200, 200, 200, 200, 429])
+})

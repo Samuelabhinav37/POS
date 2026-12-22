@@ -1,3 +1,5 @@
+import type { FromRows, ToRows } from './rows'
+
 // What travels between the till and a kitchen screen, and how the two halves of a ticket fit together.
 // The till owns what is on it (Body), the kitchen what has been made (Mark): neither ever writes the other's half.
 export type BodyItem = { id: string; name: string; picks: string[]; qty: number; fresh?: boolean; gone?: boolean }
@@ -34,7 +36,7 @@ export function diff(k: Marked, m: Mark): Patch | undefined {
 
 export type Device = { id: string; role: 'till' | 'kitchen'; on: boolean; have: number } // have = the last change it has stored
 export type Row = { t: 'row'; id: string; seq: number; b: number; body: string; mark: Mark; n?: number } // b = seq of the last change to the body; n = answers this message of yours
-export type FromRoom = Row | { t: 'gone'; id: string; seq?: number } | { t: 'devices'; list: Device[] } | { t: 'ready' }
-export type ToRoom = { t: 'put'; id: string; body: string } | { t: 'drop'; id: string } | { t: 'mark'; id: string; n: number; patch: Patch } | { t: 'have'; seq: number } | { t: 'check' }
+export type FromRoom = Row | { t: 'gone'; id: string; seq?: number } | { t: 'devices'; list: Device[] } | { t: 'ready' } | FromRows
+export type ToRoom = { t: 'put'; id: string; body: string } | { t: 'drop'; id: string } | { t: 'mark'; id: string; n: number; patch: Patch } | { t: 'have'; seq: number } | { t: 'check' } | ToRows
 export const REMOVED = 4001 // the socket is closed with this when the device is not, or no longer, part of the shop
 export const PING = 20_000

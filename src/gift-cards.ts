@@ -1,5 +1,6 @@
 import { db, type CardMove, type OrderLine } from './db'
 import { addCash } from './orders'
+import { newId } from './outbox'
 import { LETTERS } from './people'
 
 export const LEAST = 500, MOST = 50_000 // what a card is sold for, in cents
@@ -13,7 +14,7 @@ export const newCard = () => [...crypto.getRandomValues(new Uint8Array(12))].map
 export const giftLine = (price: number, card?: string): OrderLine => ({ key: `gift:${crypto.randomUUID()}`, itemId: '', name: 'Gift card', price, qty: 1, picks: [], taxFree: true, gift: true, card })
 
 type More = Pick<CardMove, 'orderId' | 'by' | 'ok'>
-const write = (card: string, kind: CardMove['kind'], n: number, left: number, day: string, now: Date, more: More) => db.cardMoves.add({ ...more, card, kind, n, left, day, at: now.getTime() })
+const write = (card: string, kind: CardMove['kind'], n: number, left: number, day: string, now: Date, more: More) => db.cardMoves.add({ ...more, id: newId(), card, kind, n, left, day, at: now.getTime() })
 
 // The one place a balance changes, inside the caller's transaction. Returns what is left.
 export async function moveCard(card: string, kind: CardMove['kind'], n: number, day: string, now: Date, more: More = {}) {

@@ -25,6 +25,7 @@ import { printRows } from './print/run'
 import { Scan, useScanner } from './scan'
 import { Options, OrderPanel, Sell } from './sell'
 import { Setup } from './setup'
+import { Bringing, Moved, SignIn } from './sign-view'
 import { ShoppingList } from './stock'
 import { CloseDay, StaffToday, TodayTab } from './today'
 import { AppCtx, Face, Icon, icons, Over, useApp, useKeys, useLive, usePhone, type Ctx, type OptionsFor, type Section, type Screen, type Tab, pressBack, Safe } from './ui'
@@ -118,6 +119,9 @@ export function App() {
   const [kitchen, setKitchen] = useState(kitchenUrl)
   const [joining, setJoining] = useState(!!scannedCode)
   const link = useLive(async () => (await db.link.get('me')) ?? null)
+  const [signing, setSigning] = useState(false)
+  const filling = !!link?.filling, wasFilling = useRef(false)
+  useEffect(() => { if (wasFilling.current && link && !filling) location.reload(); wasFilling.current = filling }, [filling]) // the shop is here: start with it
   const [who, enter] = useState<string>()
   const [pass, setPass] = useState<Ctx['pass']>()
   const people = shop ? peopleOf(shop) : [], pins = usesPins(people)
@@ -127,7 +131,7 @@ export function App() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
-    getShop().then((s) => setShopState(s ?? null))
+    db.link.get('me').then((me) => (me?.filling ? undefined : getShop())).then((s) => setShopState(s ?? null))
     navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
   }, [])
 
@@ -179,6 +183,8 @@ export function App() {
   if (shop === undefined || link === undefined) return null
   if (link?.role === 'kitchen') return link.removed ? <Removed onAgain={() => setJoining(true)} />
     : <Safe onBack={() => location.reload()}><KitchenTablet update={needRefresh ? () => updateServiceWorker(true) : undefined} /></Safe>
+  if (link?.filling || wasFilling.current) return <Bringing of={(link?.filling ?? 1) - 1} />
+  if (link?.removed) return <><Moved onSign={() => setSigning(true)} />{signing && <SignIn title={t('Sign in')} onClose={() => setSigning(false)} onUp={() => setSigning(false)} />}</>
   if (joining) return <Join code={scannedCode} own={!!shop} onBack={() => setJoining(false)} />
   if (shop === null) return <Setup onDone={setShopState} onKitchen={() => setJoining(true)} />
   latest.current ??= shop

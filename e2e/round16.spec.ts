@@ -26,6 +26,7 @@ test('backup: saved on closing the day, opened on a new device, a wrong file ref
   const other = await browser.newContext({ viewport: page.viewportSize()! })
   const fresh = await other.newPage()
   await fresh.goto('http://localhost:4199/')
+  await b(fresh, 'I already have a shop').click()
   await fresh.locator('input[type=file]').setInputFiles('package.json')
   await expect(fresh.getByRole('alert')).toContainText('not a backup file')
   await fresh.locator('input[type=file]').setInputFiles(path)

@@ -5,6 +5,7 @@ import { issueCard, moveCard, newCard } from './gift-cards'
 import { tellKitchen } from './kitchen'
 import { t } from './i18n'
 import { money } from './menu'
+import { newId } from './outbox'
 import { US, priceCart, shareOut } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
@@ -95,7 +96,7 @@ async function changeStock(id: string, kind: Move['kind'], n: number, now: Date,
   if (i?.stock === undefined) return
   const stock = i.stock + n
   await db.items.update(id, { stock })
-  return db.moves.add({ itemId: id, name: i.name, day: dayOf(now), at: now.getTime(), kind, n, stock, why, cost: i.cost })
+  return db.moves.add({ id: newId(), itemId: id, name: i.name, day: dayOf(now), at: now.getTime(), kind, n, stock, why, cost: i.cost })
 }
 
 const stockTx = <T,>(run: () => Promise<T>) => db.transaction('rw', db.items, db.moves, run)
@@ -116,7 +117,7 @@ export const wasteStock = (id: string, n: number, why: string, now = new Date())
 // A delivery also remembers how many the shop usually buys. Returns the way back, for a tap by mistake.
 export async function receiveStock(list: { id: string; n: number }[], now = new Date()) {
   const moves = await stockTx(async () => {
-    const ids: number[] = []
+    const ids: (string | number)[] = []
     for (const { id, n } of list) {
       if (n <= 0) continue
       await db.items.where('id').equals(id).modify((i) => { i.stock ??= 0; i.reorder = n })
