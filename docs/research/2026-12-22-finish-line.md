@@ -77,4 +77,6 @@ Needed to go online: the Cloudflare account, an address for sign-in emails (`MAI
 
 ## Online
 
-2026-12-22: live at https://pos.samuelabhinav37.workers.dev (Cloudflare Worker `pos`; again with `npm run build && npx wrangler deploy`). Results and the comparison with Toast and Square: 2026-12-22-toast-square-comparison.md. Still missing there: `MAIL_FROM`, `STRIPE_KEY`.
+2026-12-22: live at https://pos.samuelabhinav37.workers.dev (Cloudflare Worker `pos`; again with `npm run build && npx wrangler deploy`). Results and the comparison with Toast and Square: 2026-12-22-toast-square-comparison.md. Still missing there: `STRIPE_KEY`.
+
+Sign-in emails: Cloudflare Email Sending is on for samuelabhinav.com, from pos@samuelabhinav.com (records only under cf-bounce; IONOS mail, Resend and DMARC untouched). The account is on the free Workers plan, which only emails addresses verified in the account (error 10208). For shop owners it needs Workers Paid, $5 a month with 3,000 emails, or another sender.
