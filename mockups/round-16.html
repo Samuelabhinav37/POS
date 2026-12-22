@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 16 tables, calendar, shop, pizza, backup</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px;flex-wrap:wrap}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+.links{display:flex;gap:4px 20px;flex-wrap:wrap;padding:4px 0 12px}
+.links button{height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line)}
+.pay2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{width:100%;height:56px;border:0;border-radius:16px;background:var(--page);padding:0 18px;font-size:18px}
+/* tables */
+.map{position:relative;flex:1;min-height:0;margin:0 var(--pad) var(--pad) 8px}
+.tb{position:absolute;background:var(--paper);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;box-shadow:inset 0 0 0 1px var(--line);touch-action:none}
+.tb.round{border-radius:50%;aspect-ratio:1;width:auto!important}
+.tb b{font:600 22px/1.2 var(--sans)}
+.tb small{font-size:15px;color:var(--quiet)}
+.tb[data-st=busy]{background:#dbe7fa;box-shadow:none}
+.tb[data-st=bill]{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.tb[data-st=bill] small{color:inherit}
+.tb.edit{box-shadow:inset 0 0 0 2px var(--ink);cursor:grab}
+.key{display:flex;gap:18px;padding:0 var(--pad) 16px 8px;flex:none}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:16px;height:16px;border-radius:5px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.key i.busy{background:#dbe7fa;box-shadow:none}.key i.bill{background:var(--ink)}
+@media (max-width:759px){.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:104px;gap:10px;overflow:auto;margin:0 16px 16px}.tb,.tb.round{position:static;border-radius:18px;aspect-ratio:auto}.key{padding-left:16px}}
+/* calendar */
+.cal{flex:1;min-height:0;overflow:auto;margin:0 var(--pad) var(--pad) 8px;background:var(--paper);border-radius:16px;display:grid;align-content:start}
+.cal .who{position:sticky;top:0;z-index:3;background:var(--paper);height:56px;display:grid;place-items:center;font-weight:600;border-bottom:1px solid var(--line)}
+.cal .hrs{position:relative}
+.cal .hrs span{position:absolute;right:12px;transform:translateY(-50%);font-size:14px;color:var(--quiet)}
+.cal .col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 87px,var(--line) 87px 88px)}
+.slot{position:absolute;left:0;right:0;height:44px}
+.slot:hover{background:var(--page)}
+.ap{position:absolute;left:4px;right:4px;z-index:1;border-radius:12px;background:#dbe7fa;padding:6px 12px;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3}
+.ap small{color:var(--quiet);font-size:14px}
+.ap[data-st=here]{background:var(--ink);color:var(--on-ink)}.ap[data-st=here] small{color:inherit}
+.ap[data-st=paid]{background:var(--fill)}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:2;pointer-events:none}
+@media (max-width:759px){.cal{margin:0 16px 16px}}
+/* sizes */
+.sz{display:grid;gap:8px;margin:16px 0}
+.sz .hd{text-align:center;color:var(--quiet)}
+.sz .c{align-self:center}
+.sz button{height:64px;border-radius:14px;background:var(--page);font-weight:600;font-size:18px}
+.sz button:disabled{color:var(--quiet);font-weight:400;opacity:.6}
+.sz button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+/* pizza */
+.pz{display:grid;gap:0 32px}
+@media (min-width:900px){.pz{grid-template-columns:300px minmax(0,1fr)}.pz .pie{position:sticky;top:0}}
+.pie{align-self:start;text-align:center}
+.pie svg{width:min(220px,48vw);height:auto;display:block;margin:0 auto 10px}
+.pie .two2{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}
+.tp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:68px}
+.tp + .tp{border-top:1px solid var(--line)}
+.tp small{display:block;color:var(--quiet)}
+.hv{display:flex;gap:6px}
+.hv button{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--page)}
+.hv button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+</style>
+</head>
+<body>
+<script>
+const P=new URLSearchParams(location.search)
+const scenes=[['tables','Restaurant'],['calendar','Salon'],['shop','Shop'],['pizza','Pizza'],['backup','Backup']]
+if(!P.has('s')){
+  document.body.className='gallery'
+  const now=location.hash.slice(1)||'tables'
+  document.body.innerHTML=`<h1>Round 16</h1><div class="ctl">${scenes.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div>
+  <div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const w=innerWidth-48,s=Math.min(.86,w>1000?(w-28)/(1440+390*.95):w/1440),p=Math.min(1,w>1000?s*1.08:w/390);for(const[id,x,y,z]of[['pc',1440,900,s],['ph',390,844,p]]){const e=document.getElementById(id);e.style.width=x*z+'px';e.style.height=y*z+'px';e.firstChild.style.transform=`scale(${z})`}}
+  document.querySelector('.ctl').onclick=e=>e.target.dataset.k&&show(e.target.dataset.k)
+  onresize=fit;fit();show(now)
+}else{
+const I={next:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',tables:'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',calendar:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',x:'M6 6l12 12M18 6L6 18',minus:'M5 12h14',plus:'M12 5v14M5 12h14',search:'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',scan:'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6'}
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`
+const half=k=>`<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="${k==='W'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6"/>${k==='W'?'':`<path d="M12 3a9 9 0 0 ${k==='L'?0:1} 0 18z" fill="currentColor"/>`}</svg>`
+const m=c=>'$'+(c/100).toFixed(2),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const scene=P.get('s'),phone=()=>innerWidth<760
+const first={tables:'Tables',calendar:'Calendar',pizza:'Sell',shop:'Sell',backup:'Sell'}[scene]
+const L=(name,price,qty=1,picks='')=>({name,price,qty,picks})
+const MENU={tables:[['Burger',1495],['Caesar salad',1095],['Steak frites',2895],['Salmon',2495],['Fries',595],['Soup',795],['House red',1100],['Draft beer',750],['Lemonade',390],['Cheesecake',850],['Espresso',325],['Sparkling water',450]],
+ pizza:[['Build a pizza',1400],['Margherita',1595],['Pepperoni',1695],['Cheese slice',375],['Garlic knots',595],['Caesar salad',1095],['Coca-Cola can',250],['Lemonade',390]],
+ shop:[['Crew T-shirt',2400],['Hoodie',5800],['Canvas tote',1800],['Beanie',2200],['Sneakers',8900],['Socks',900],['Notebook',1200],['Candle',2600]]}
+MENU.backup=MENU.tables;MENU.calendar=[['Shampoo',1800],['Hair oil',2400]]
+const SIZED={'Crew T-shirt':{rows:['Black','White','Navy'],cols:['S','M','L','XL'],n:[[3,8,5,2],[0,6,4,1],[4,0,7,3]]},Hoodie:{rows:['Grey','Black'],cols:['S','M','L','XL'],n:[[2,4,1,0],[3,5,2,1]]},Sneakers:{rows:['White'],cols:['8','9','10','11'],n:[[1,3,0,2]]}}
+let T=[[1,0,0,2,2,1],[2,3,0,2,2,1],[3,6,0,2,2,1],[4,9,0,3,2,0],[5,0,3,3,2,0],[6,4,3,3,2,0],[7,8,3,4,2,0],[8,0,6,2,2,1],[9,3,6,2,2,1],[10,6,6,2,2,1],[11,9,6,3,2,0]].map(([n,x,y,w,h,r])=>({n,x,y,w,h,r,st:'free',min:0,lines:[]}))
+const busy=(n,min,st,lines)=>Object.assign(T[n-1],{min,st,lines})
+busy(2,12,'busy',[L('Burger',1495,2),L('Draft beer',750,2)]);busy(4,48,'bill',[L('Steak frites',2895,2),L('House red',1100,3),L('Cheesecake',850)]);busy(6,25,'busy',[L('Salmon',2495),L('Soup',795),L('Lemonade',390,2)]);busy(9,4,'busy',[L('Sparkling water',450)])
+const STAFF=['Maya','Jordan','Priya'],SV=[['Haircut',45,5500],['Beard trim',30,2500],['Blow dry',45,4500],['Color',120,14500],['Nails',60,4800]]
+// start in minutes after 9:00
+let AP=[[0,30,0,'Dana Reed','paid'],[0,150,3,'Alex Kim','here'],[0,300,0,'Sam Ortiz',''],[1,60,1,'Leo Grant','paid'],[1,240,0,'Chris Bell',''],[1,360,1,'Walk-in',''],[2,0,4,'Nina Shah','paid'],[2,180,2,'Ruth Cole',''],[2,330,4,'Ivy Tran','']].map(([who,at,sv,name,st])=>({who,at,sv,name,st}))
+const TOP=['Pepperoni','Mushrooms','Onions','Peppers','Sausage','Olives','Extra cheese']
+const Z0=()=>({size:'Medium',crust:'Classic',fill:'Mozzarella',t:{Pepperoni:'L',Mushrooms:'R'}})
+const SIZE={Small:1100,Medium:1400,Large:1800}
+let S={tab:first,cart:scene==='shop'?[L('Canvas tote',1800)]:[],cur:null,edit:false,move:null,sheet:null,over:scene==='pizza'?'pizza':scene==='backup'?'backup':null,ap:null,nw:null,sv:0,who:0,item:null,pick:null,z:Z0(),toast:'',undo:null,file:false,auto:true}
+const lines=()=>S.cur?T[S.cur-1].lines:S.cart
+const sum=l=>l.reduce((a,x)=>a+x.price*x.qty,0),tax=s=>Math.round(s*.08875)
+const clock=a=>{const t=540+a,h=Math.floor(t/60);return `${(h+11)%12+1}:${String(t%60).padStart(2,'0')}`}
+const nav=()=>`<nav class="nav">${[[first,{Tables:'tables',Calendar:'calendar',Sell:'sell'}[first]],['Orders','orders'],['Today','today'],['Menu','menu']].map(([n,d])=>`<button class="tab" ${S.tab===n?'aria-current="page"':''} data-a="tab" data-v="${n}">${ic(d)}${n}</button>`).join('')}<div class="acct"><button class="me" data-a="over" data-v="backup"><span class="av">C</span><span class="clip">Account</span></button></div></nav>`
+function order(){const l=lines(),s=sum(l),all=s+tax(s);return `<section class="order"><header class="top">${S.cur&&phone()?`<button class="iconbtn back" data-a="map" aria-label="Back">${ic('back',24)}</button>`:''}<h2 class="h">${S.cur?`Table ${S.cur}`:'Order'}</h2></header>
+ <div class="lines">${l.map((x,k)=>`<div class="line"><span class="name">${esc(x.name)}${x.picks?`<small>${esc(x.picks)}</small>`:''}</span><span class="stepper"><button data-a="q" data-i="${k}" data-v="-1" aria-label="Less">${ic('minus',18)}</button><span class="num">${x.qty}</span><button data-a="q" data-i="${k}" data-v="1" aria-label="More">${ic('plus',18)}</button></span><span class="num">${m(x.price*x.qty)}</span></div>`).join('')||'<p class="empty">Tap an item to start</p>'}</div>
+ <div class="totals num"><div class="links">${S.cur?`<button data-a="movestart">Move table</button><button data-a="bill" ${l.length?'':'disabled'}>Print bill</button>`:''}<button>Discount</button></div><div class="between quiet"><span>Subtotal</span><span>${m(s)}</span></div><div class="between quiet"><span>Tax</span><span>${m(all-s)}</span></div><div class="between total"><span>Total</span><span>${m(all)}</span></div></div>
+ <div class="foot">${S.cur?`<button class="btn soft wide" data-a="send" ${l.length?'':'disabled'}>Send to kitchen</button>`:''}<div class="pay2"><button class="btn soft" data-a="paid" ${l.length?'':'disabled'}>QR</button><button class="btn" data-a="paid" ${l.length?'':'disabled'}>Cash</button></div></div></section>`}
+function sell(){const its=MENU[scene],cols=phone()?2:4
+ const grid=`<div class="gridbox"><div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-auto-rows:${phone()?104:132}px;gap:${phone()?10:16}px">${its.map(([n,p],k)=>`<button class="tile" data-tint="${k%4}" data-a="tap" data-i="${k}"><b>${n}</b><span class="num">${m(p)}</span></button>`).join('')}</div></div>`
+ const head=`<header class="top">${S.cur?`<button class="iconbtn back" data-a="map" aria-label="Back">${ic('back',24)}</button>`:''}<label class="search">${ic('search',18)}<input placeholder="Search or scan" aria-label="Search or scan"></label><button class="iconbtn paper" aria-label="Scan" data-a="scan">${ic('scan')}</button></header>`
+ if(phone())return `<main class="mid">${head}${grid}${lines().length||S.cur?`<div style="padding:0 16px 12px"><button class="btn wide" data-a="over" data-v="order">${S.cur?`Table ${S.cur}`:'Order'} ${m(sum(lines())+tax(sum(lines())))}</button></div>`:''}</main>`
+ return `<main class="mid">${head}${grid}</main><aside class="side-order">${order()}</aside>`}
+function tables(){const c=k=>T.filter(t=>t.st===k).length
+ return `<main class="page"><header class="top"><h1 class="h">${S.move?`Move table ${S.move} to`:S.edit?'Layout':'Tables'}</h1>${S.move?'<button class="btn sm soft" data-a="nomove">Cancel</button>':S.edit?'<button class="btn sm soft" data-a="addt">Add table</button><button class="btn sm" data-a="edit">Done</button>':`<span class="wide-only"><button class="btn sm soft" data-a="edit">Layout</button></span><button class="btn sm" data-a="togo">To go</button>`}</header>
+ ${S.edit?'':`<div class="key"><span><i></i>Free ${c('free')}</span><span><i class="busy"></i>Eating ${c('busy')}</span><span><i class="bill"></i>Bill ${c('bill')}</span></div>`}
+ <div class="map">${T.map(t=>`<button class="tb ${t.r?'round':''} ${S.edit?'edit':''}" data-st="${t.st}" ${S.move===t.n?'disabled':''} data-t="${t.n}" ${S.edit?'':`data-a="table" data-i="${t.n}"`} style="${phone()?'':`left:${t.x/12*100}%;top:${t.y/8.2*100}%;width:${t.w/12*100}%;height:${t.h/8.2*100}%`}"><b>${t.n}</b>${t.st==='free'?'':`<small class="num">${t.min} min</small><small class="num">${m(sum(t.lines))}</small>`}</button>`).join('')}</div></main>`}
+function calendar(){const show=phone()?[S.who]:[0,1,2],hh=88
+ return `<main class="page"><header class="top"><h1 class="h">Tuesday</h1><button class="btn sm soft" data-a="retail">Sell</button><button class="btn sm" data-a="walkin">Walk-in</button></header>
+ ${phone()?`<div class="pills groups">${STAFF.map((s,k)=>`<button class="pill" aria-pressed="${S.who===k}" data-a="who" data-i="${k}">${s}</button>`).join('')}</div>`:''}
+ <div class="cal" style="grid-template-columns:72px repeat(${show.length},minmax(0,1fr))">${phone()?'':`<div class="who"></div>${show.map(k=>`<div class="who">${STAFF[k]}</div>`).join('')}`}
+ <div class="hrs" style="height:${hh*9}px">${[...Array(8)].map((_,k)=>`<span style="top:${(k+1)*hh}px">${clock((k+1)*60)}</span>`).join('')}</div>
+ ${show.map(k=>`<div class="col" style="height:${hh*9}px">${[...Array(18)].map((_,j)=>`<button class="slot" style="top:${j*44}px" aria-label="Book ${STAFF[k]} at ${clock(j*30)}" data-a="slot" data-i="${k}" data-v="${j*30}"></button>`).join('')}${AP.map((a,j)=>a.who===k?`<button class="ap" data-st="${a.st}" data-a="ap" data-i="${j}" style="top:${a.at/60*hh+2}px;height:${SV[a.sv][1]/60*hh-4}px;${SV[a.sv][1]<45?'flex-direction:row;gap:8px':''}"><b>${esc(a.name)}</b><small>${SV[a.sv][0]}</small></button>`:'').join('')}<i class="now" style="top:${205/60*hh}px"></i></div>`).join('')}</div></main>`}
+function pzPrice(){const z=S.z;return SIZE[z.size]+(z.crust==='Stuffed'?300:0)+Object.values(z.t).reduce((a,k)=>a+(k==='W'?200:100),0)}
+function pizza(){const z=S.z,on=k=>TOP.filter(t=>z.t[t]===k||z.t[t]==='W'),pills=(n,o,key)=>`<h2 class="sec">${n}</h2><div class="pills wrap">${o.map(([v,p])=>`<button class="pill" aria-pressed="${z[key]===v}" data-a="z" data-k="${key}" data-v="${v}">${v}${p?' '+p:''}</button>`).join('')}</div>`
+ const spots=[[20,30],[48,62],[14,78],[60,28],[30,54],[62,48],[34,14]],dots=k=>{const l=on(k);return l.length?spots.map(([x,y],i)=>{const n=TOP.indexOf(l[i%l.length]);return `<circle cx="${k==='L'?100-x*.95-8:100+x*.95+8}" cy="${30+y*1.6}" r="9" fill="${['#c4302b','#b9a58a','#a06fa3','#4f8a4b','#8a4a2f','#333','#fff'][n]}"/>`}).join(''):''}
+ return `<div class="screen big"><header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h1 class="h">Build a pizza</h1></header><main class="body"><div class="pz"><div class="pie"><svg viewBox="0 0 200 200" role="img" aria-label="Pizza halves"><circle cx="100" cy="100" r="96" fill="#dfb06c"/><circle cx="100" cy="100" r="82" fill="#f6d98b"/>${dots('L')}${dots('R')}<path d="M100 4v192" stroke="#111" stroke-width="2"/></svg><div class="two2"><div><b>Left</b><br>${on('L').join('<br>')||'Plain'}</div><div><b>Right</b><br>${on('R').join('<br>')||'Plain'}</div></div></div>
+ <div>${pills('Size',[['Small'],['Medium'],['Large']],'size')}${pills('Crust',[['Classic'],['Thin'],['Stuffed','+3.00']],'crust')}${z.crust==='Stuffed'?pills('Filling',[['Mozzarella'],['Garlic butter'],['Jalapeño']],'fill'):''}
+ <h2 class="sec">Toppings</h2><div class="rows">${TOP.map(t=>`<div class="tp"><span>${t}<small class="num">${z.t[t]&&z.t[t]!=='W'?'+1.00':'+2.00'}</small></span><span class="hv">${[['L','Left'],['W','Whole'],['R','Right']].map(([k,n])=>`<button aria-label="${t}, ${n}" aria-pressed="${z.t[t]===k}" data-a="top" data-k="${t}" data-v="${k}">${half(k)}</button>`).join('')}</span></div>`).join('')}</div></div></div></main><div class="foot"><button class="btn wide" data-a="addz">Add ${m(pzPrice())}</button></div></div>`}
+const backup=()=>`<div class="screen"><header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h1 class="h">Backup</h1></header><main class="body"><div class="rows"><div class="r"><span>Last backup</span><span>Today, 9:02 PM</span></div><div class="r"><span>Every time you close the day</span><button class="${S.auto?'sw on':'sw'}" role="switch" aria-label="Every time you close the day" aria-checked="${S.auto}" data-a="auto"></button></div><div class="r"><span>Saved to</span><span>Documents</span></div></div><h2 class="sec">New device</h2><div class="rows"><button class="r" style="width:100%" data-a="sheet" data-v="open"><span>Open a backup</span>${ic('next',18)}</button><button class="r" style="width:100%" data-a="say" data-v="Spreadsheet saved"><span>Sales as a spreadsheet</span>${ic('next',18)}</button></div></main><div class="foot"><button class="btn wide" data-a="say" data-v="Backup saved">Back up now</button></div></div>`
+const SH={
+ ap:()=>{const a=AP[S.ap],s=SV[a.sv];return `<h2 class="h">${esc(a.name)}</h2><div class="rows" style="background:var(--page);margin:16px 0"><div class="r"><span>${s[0]}</span><span class="num">${m(s[2])}</span></div><div class="r"><span>${clock(a.at)} to ${clock(a.at+s[1])}</span><span>${STAFF[a.who]}</span></div></div>${a.st==='paid'?'<button class="btn wide" disabled>Paid</button>':`<button class="btn wide" data-a="charge">Charge ${m(s[2]+tax(s[2]))}</button>${a.st?'':'<div class="pay2" style="margin-top:10px"><button class="btn soft" data-a="here">Arrived</button><button class="btn soft" data-a="noshow">No show</button></div>'}`}`},
+ nw:()=>`<h2 class="h">${STAFF[S.nw.who]}, ${clock(S.nw.at)}</h2><input class="fld" id="nm" placeholder="Name or walk-in" aria-label="Name" style="margin:16px 0"><div class="pills wrap" style="margin-bottom:16px">${SV.map((s,k)=>`<button class="pill" aria-pressed="${S.sv===k}" data-a="sv" data-i="${k}">${s[0]} ${s[1]} min</button>`).join('')}</div><button class="btn wide" data-a="book">Book</button>`,
+ size:()=>{const i=SIZED[S.item],p=MENU.shop.find(x=>x[0]===S.item)[1];return `<h2 class="h">${S.item}</h2><p class="quiet num">${m(p)}</p><div class="sz" style="grid-template-columns:64px repeat(${i.cols.length},minmax(0,1fr))"><span></span>${i.cols.map(c=>`<span class="hd">${c}</span>`).join('')}${i.rows.map((r,a)=>`<span class="c">${r}</span>${i.cols.map((c,b)=>`<button aria-label="${r} ${c}, ${i.n[a][b]} left" ${i.n[a][b]?'':'disabled'} data-a="size" data-i="${a}" data-v="${b}">${i.n[a][b]}</button>`).join('')}`).join('')}</div>`},
+ open:()=>`<h2 class="h">Corner Café</h2><div class="rows" style="background:var(--page);margin:16px 0"><div class="r"><span>Saved</span><span>Today, 9:02 PM</span></div><div class="r"><span>Items</span><span class="num">84</span></div><div class="r"><span>Orders</span><span class="num">1,902</span></div></div><button class="btn wide" data-a="say" data-v="Everything is back">Use this backup</button><p class="quiet" style="text-align:center;padding-top:12px">Replaces what is on this device</p>`}
+function draw(){const sc=document.querySelector('.cal,.screen .body'),y=sc&&sc.scrollTop
+ const main=S.tab!==first?`<main class="page"><header class="top"><h1 class="h">${S.tab}</h1></header><div class="body"><p class="empty">Same as today</p></div></main>`:first==='Tables'&&!S.cur&&!S.tog?tables():first==='Calendar'&&!S.tog?calendar():sell()
+ document.body.innerHTML=`<div class="app">${nav()}${main}</div>${S.over?`<div class="over">${S.over==='order'?`<div style="flex:1;display:flex;background:var(--paper);min-width:0">${order().replace('<header class="top">',`<header class="top">${S.cur?'':`<button class="iconbtn back" data-a="close" aria-label="Back">${ic('back',24)}</button>`}`)}</div>`:{pizza,backup}[S.over]()}</div>`:''}${S.sheet?`<div class="scrim" data-a="shut"></div><div class="sheet" role="dialog"><button class="iconbtn x" aria-label="Close" data-a="shut">${ic('x')}</button>${SH[S.sheet]()}</div>`:''}${S.toast?`<div class="toast" role="status"><span class="clip">${esc(S.toast)}</span>${S.undo?'<button data-a="undo" style="text-decoration:underline;padding:0 8px;height:44px">Undo</button>':''}</div>`:''}`
+ const n=document.querySelector('.cal,.screen .body');if(n&&y)n.scrollTop=y
+ if(n&&!y&&n.matches('.cal')&&!S.seen){n.scrollTop=90;S.seen=1}}
+let tm;const say=(t,undo=null)=>{S.toast=t;S.undo=undo;clearTimeout(tm);tm=setTimeout(()=>{S.toast='';S.undo=null;draw()},undo?6000:2500)}
+const add=x=>{const l=lines(),o=l.find(y=>y.name===x.name&&y.picks===x.picks);o?o.qty++:l.push(x);if(S.cur){const t=T[S.cur-1];if(t.st==='free')t.st='busy'}}
+const done=()=>{if(S.cur)Object.assign(T[S.cur-1],{st:'free',min:0,lines:[]});if(S.ap!==null)AP[S.ap].st='paid';S.cart=[];S.cur=S.ap=null;S.tog=false;S.over=null}
+const A={tab:v=>{S.tab=v;S.cur=null;S.tog=false;S.over=S.sheet=null;S.edit=false},over:v=>S.over=v,close:()=>S.over=null,shut:()=>{S.sheet=null;if(!S.tog)S.ap=null},sheet:v=>S.sheet=v,say:v=>{S.sheet=null;say(v)},auto:()=>S.auto=!S.auto,
+ q:(v,i)=>{const l=lines();l[i].qty+=+v;if(l[i].qty<1)l.splice(i,1);if(S.cur&&!l.length)Object.assign(T[S.cur-1],{st:'free',min:0})},paid:()=>{done();say('Paid')},
+ map:()=>{if(phone()&&S.over)S.over=null;else S.cur=null},togo:()=>S.tog=true,retail:()=>S.tog=true,edit:()=>S.edit=!S.edit,addt:()=>T.push({n:T.length+1,x:5,y:4.5,w:2,h:2,r:0,st:'free',min:0,lines:[]}),
+ table:(v,i)=>{if(!S.move){S.cur=i;return}
+  const keep=JSON.stringify(T),a=T[S.move-1],b=T[i-1],join=b.lines.length;b.lines=[...b.lines,...a.lines];b.min=Math.max(a.min,b.min);b.st=a.st==='bill'&&!join?'bill':'busy';Object.assign(a,{st:'free',min:0,lines:[]});say(join?`Joined with table ${i}`:`Moved to table ${i}`,keep);S.move=null},
+ movestart:()=>{S.move=S.cur;S.cur=null;S.over=null},nomove:()=>S.move=null,undo:()=>{T=JSON.parse(S.undo);S.undo=null;S.toast=''},bill:()=>{T[S.cur-1].st='bill';S.cur=null;S.over=null;say('Bill printed')},send:()=>{S.cur=null;S.over=null;say('Sent to kitchen')},
+ tap:(v,i)=>{const [n,p]=MENU[scene][i];if(n==='Build a pizza'){S.z=Z0();S.z.t={};S.over='pizza'}else if(SIZED[n]&&scene==='shop'){S.item=n;S.sheet='size'}else add(L(n,p))},
+ size:(v,a)=>{const i=SIZED[S.item];i.n[a][v]--;add(L(S.item,MENU.shop.find(x=>x[0]===S.item)[1],1,`${i.rows[a]}, ${i.cols[v]}`));S.sheet=null},scan:()=>{if(scene==='shop')add(L('Crew T-shirt',2400,1,'Black, M'));else say('Camera opens')},
+ z:(v,i,k)=>S.z[k]=v,top:(v,i,k)=>{S.z.t[k]===v?delete S.z.t[k]:S.z.t[k]=v},addz:()=>{const z=S.z,g=k=>TOP.filter(t=>z.t[t]===k).join(', ');add(L(`${z.size} pizza`,pzPrice(),1,[z.crust+(z.crust==='Stuffed'?`, ${z.fill}`:''),g('W')&&`Whole: ${g('W')}`,g('L')&&`Left: ${g('L')}`,g('R')&&`Right: ${g('R')}`].filter(Boolean).join('\n')));S.over=null},
+ who:(v,i)=>S.who=i,ap:(v,i)=>{S.ap=i;S.sheet='ap'},here:()=>{AP[S.ap].st='here';S.ap=null;S.sheet=null},noshow:()=>{AP.splice(S.ap,1);S.ap=null;S.sheet=null;say('Marked as no show')},charge:()=>{const a=AP[S.ap],s=SV[a.sv];S.cart=[L(s[0],s[2],1,a.name)];S.sheet=null;S.tog=true;if(phone())S.over='order'},
+ walkin:()=>{const free=(w,at)=>!AP.some(a=>a.who===w&&at<a.at+SV[a.sv][1]&&at+30>a.at);for(let at=210;at<540;at+=30)for(const w of [0,1,2])if(free(w,at)){S.nw={who:w,at};S.sv=1;S.sheet='nw';return}},
+ slot:(v,i)=>{S.nw={who:i,at:+v};S.sv=0;S.sheet='nw'},sv:(v,i)=>S.sv=i,book:()=>{const {who,at}=S.nw,end=at+SV[S.sv][1];if(AP.some(a=>a.who===who&&at<a.at+SV[a.sv][1]&&end>a.at)){say(`${STAFF[who]} is busy then`);return}AP.push({who,at,sv:S.sv,name:nm.value.trim()||'Walk-in',st:''});S.sheet=null;say('Booked')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const typed=document.getElementById('nm')?.value;A[b.dataset.a]?.(b.dataset.v,+b.dataset.i,b.dataset.k);draw();if(typed&&document.getElementById('nm'))nm.value=typed})
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.tb.edit');if(!b||phone())return;const t=T[b.dataset.t-1],r=b.parentNode.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,ox=t.x,oy=t.y;b.setPointerCapture(e.pointerId)
+ b.onpointermove=v=>{t.x=Math.min(12-t.w,Math.max(0,Math.round((ox+(v.clientX-x0)/r.width*12)*2)/2));t.y=Math.min(8.2-t.h,Math.max(0,Math.round((oy+(v.clientY-y0)/r.height*8.2)*2)/2));b.style.left=t.x/12*100+'%';b.style.top=t.y/8.2*100+'%'};b.onpointerup=()=>b.onpointermove=null})
+addEventListener('resize',draw);draw()
+}
+</script>
+</body>
+</html>
