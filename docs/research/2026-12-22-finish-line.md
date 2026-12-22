@@ -45,6 +45,7 @@ Built 2026-12-22 (src/people.ts, src/people-view.tsx). Settled while building:
 
 Built 2026-12-22 (src/customers.ts, src/coupons.ts, src/gift-cards.ts and their views). Settled while building:
 
+- Plan for step 3: 2026-12-22-more-tills-and-backup.md
 - How often a coupon was used is counted from the orders, so a refund or an undone payment never leaves a wrong count.
 - A coupon is checked when typed and again at the first payment. A table that has started paying keeps its price.
 - Every change of a card balance goes through one function that also writes a history line; a test adds the lines up.
