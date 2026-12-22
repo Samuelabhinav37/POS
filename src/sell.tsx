@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { db, type Item } from './db'
+import { db, type Item, type Option } from './db'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, deleteOpen, emptyDraft, holdOrder, priceLines, sendToKitchen, servesFood, setQty } from './orders'
+import { addLine, countOf, deleteOpen, emptyDraft, holdOrder, isOut, priceLines, sendToKitchen, servesFood, setQty } from './orders'
 import { kitchenRows } from './print/receipts'
-import { Icon, icons, Kbd, Sheet, Stepper, useApp, useHold, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
+import { ScanButton } from './scan'
+import { dropMouseFocus, Icon, icons, Kbd, Sheet, Stepper, useApp, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
 
 const itemsLabel = (n: number) => (n === 1 ? t('1 item') : t('{n} items', { n }))
 
-function Tile({ item, qty, tint, onTap, onHold }: { item: Item; qty: number; tint: number; onTap: () => void; onHold: () => void }) {
-  const hold = useHold(onTap, onHold)
+function Tile({ item, qty, left, tint, onTap }: { item: Item; qty: number; left?: number; tint: number; onTap: () => void }) {
+  const out = item.soldOut || (left !== undefined && left <= 0)
   return (
-    <button class="tile" data-tint={tint} data-on={!!qty} disabled={item.soldOut} {...hold} aria-label={`${item.name} ${item.soldOut ? t('Sold out') : money(item.price)}${qty ? `, ${qty}` : ''}`}>
+    <button class="tile" data-tint={tint} data-on={!!qty} disabled={out} onClick={(e) => { dropMouseFocus(e); onTap() }}
+      aria-label={`${item.name} ${out ? t('Sold out') : money(item.price)}${qty ? `, ${qty}` : ''}${!out && left !== undefined && left < 5 ? `, ${t('{n} left', { n: left })}` : ''}`}>
+      {!item.soldOut && left !== undefined && left < 5 && (qty > 0 || left > 0) && <i class="left num">{t('{n} left', { n: Math.max(0, left) })}</i>}
       <b>{item.name}</b><span class="num">{money(item.price)}</span>
-      {item.soldOut ? <i class="out">{t('Sold out')}</i> : qty ? <i class="count num">{qty}</i> : null}
+      {qty ? <i class="count num">{qty}</i> : out ? <i class="out">{t('Sold out')}</i> : null}
     </button>
   )
 }
@@ -25,8 +28,12 @@ export function Options({ item, line }: OptionsFor) {
   const [picks, setPicks] = useState<string[]>(line?.picks ?? [])
   const [qty, setQ] = useState(line?.qty ?? 1)
   const close = () => setOptions(undefined)
-  const toggle = (multi: boolean | undefined, names: string[], name: string) =>
-    setPicks(picks.includes(name) ? picks.filter((p) => p !== name) : [...picks.filter((p) => multi || !names.includes(p)), name])
+  // The usual choice stands when nothing else is picked, and is never written on the order
+  const isOn = (o: Option, name: string) => picks.includes(name) || (o.usual === name && !o.choices.some((c) => picks.includes(c.name)))
+  const toggle = (o: Option, name: string) => {
+    const rest = picks.filter((p) => (o.multi ? p !== name : !o.choices.some((c) => c.name === p)))
+    setPicks(picks.includes(name) || name === o.usual ? rest : [...rest, name])
+  }
   const unit = item.price + opts.flatMap((o) => o.choices).filter((c) => picks.includes(c.name)).reduce((s, c) => s + c.price, 0)
   const save = () => {
     const rest = line ? draft.lines.filter((l) => l.key !== line.key) : draft.lines
@@ -41,7 +48,7 @@ export function Options({ item, line }: OptionsFor) {
           <div class="sec">{t(o.name)}</div>
           <div class="pills wrap">
             {o.choices.map((c) => (
-              <button class="pill" aria-pressed={picks.includes(c.name)} onClick={() => toggle(o.multi, o.choices.map((x) => x.name), c.name)}>
+              <button class="pill" aria-pressed={isOn(o, c.name)} onClick={() => toggle(o, c.name)}>
                 {t(c.name)}{c.price ? <small>+{money(c.price)}</small> : null}
               </button>
             ))}
@@ -50,7 +57,7 @@ export function Options({ item, line }: OptionsFor) {
       ))}
       <div class="between" style="margin-top:24px">
         <Stepper qty={qty} label={item.name} onChange={(n) => setQ(Math.max(1, n))} />
-        <button class="btn" onClick={save}>{t(line ? 'Save' : 'Add')} {money(unit * qty)}</button>
+        <button class="btn" data-focus onClick={save}>{t(line ? 'Save' : 'Add')} {money(unit * qty)}<Kbd>Enter</Kbd></button>
       </div>
     </Sheet>
   )
@@ -68,7 +75,7 @@ function useBox() {
 }
 
 export function Sell() {
-  const { shop, draft, setDraft, group, setGroup, go, setPaySheet, setOptions, covered } = useApp()
+  const { shop, draft, setDraft, group, setGroup, go, setPaySheet, setOptions, covered, scanned } = useApp()
   const online = useOnline()
   const token = useToken(draft)
   const wide = useWide()
@@ -89,7 +96,11 @@ export function Sell() {
 
   const count = countOf(draft.lines)
   const { total } = priceLines(draft.lines, shop)
-  const add = (i: Item) => setDraft({ ...draft, lines: addLine(draft.lines, i) })
+  // A saved order already took its stock
+  const saved = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.lines) || [], [draft.id]) ?? []
+  const qtyOf = (lines: typeof draft.lines, i: Item) => lines.reduce((s, l) => s + (l.itemId === i.id ? l.qty : 0), 0)
+  const taken = (i: Item) => qtyOf(draft.lines, i) - qtyOf(saved, i)
+  const add = (i: Item) => i.options?.length ? setOptions({ item: i }) : setDraft({ ...draft, lines: addLine(draft.lines, i) })
   const closeSearch = () => { setQuery(''); setSearching(false); search.current?.blur() }
 
   // On a computer: type to find, Enter adds the first match, Enter again charges
@@ -98,8 +109,10 @@ export function Sell() {
     if (covered || e.ctrlKey || e.metaKey || e.altKey || (!typing && e.target !== document.body)) return
     if (e.key === 'Escape') closeSearch()
     else if (e.key === 'Enter') {
-      const first = q && shown.find((i) => !i.soldOut)
-      if (first) { add(first); setQuery('') } else if (!q && count) { search.current?.blur(); setPaySheet(true) }
+      const first = q && shown.find((i) => !isOut(i, taken(i)))
+      if (/^\d{8,14}$/.test(q)) { scanned(q); closeSearch() }
+      // preventDefault, or the same Enter would press Add on the sheet that opens
+      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count) { search.current?.blur(); setPaySheet(true) }
     } else if (!typing && /^\S$/.test(e.key)) search.current?.focus()
   })
 
@@ -110,11 +123,12 @@ export function Sell() {
           <span class="shop-name">{shop.name}</span>
           <label class="search">
             <Icon d={icons.search} size={18} />
-            <input ref={search} type="search" aria-label={t('Search items')} placeholder={t('Search items')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+            <input ref={search} type="search" aria-label={t('Search items')} placeholder={t('Search or scan')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
             <Kbd>Type</Kbd>
           </label>
           <button class="iconbtn paper phone-only" aria-label={t(searching ? 'Close search' : 'Search items')}
             onClick={() => { if (searching) closeSearch(); else { setSearching(true); setTimeout(() => search.current?.focus()) } }}><Icon d={searching ? icons.x : icons.search} size={20} /></button>
+          <ScanButton />
           {token && <span class="token num phone-only">#{token}</span>}
         </header>
         {!online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
@@ -126,8 +140,8 @@ export function Sell() {
         <div class="gridbox" ref={ref}>
           {w > 0 && <div class="grid" style={{ gridTemplateColumns: `repeat(${fit.cols},minmax(0,1fr))`, gridAutoRows: `${fit.tile}px`, gap: `${gap}px` }}>
             {shown.slice(at * fit.per, (at + 1) * fit.per).map((i) => (
-              <Tile key={i.id} item={i} tint={groups.indexOf(i.group) % 4} qty={draft.lines.filter((l) => l.itemId === i.id).reduce((s, l) => s + l.qty, 0)}
-                onTap={() => add(i)} onHold={() => i.options?.length && setOptions({ item: i })} />
+              <Tile key={i.id} item={i} tint={groups.indexOf(i.group) % 4} qty={qtyOf(draft.lines, i)}
+                left={i.stock === undefined ? undefined : i.stock - taken(i)} onTap={() => add(i)} />
             ))}
           </div>}
           {q && !shown.length && <p class="empty">{t('Nothing found')}</p>}

@@ -1,44 +1,41 @@
-import type { Item, Kind, Option } from './db'
+import type { Choice, Item, Kind, Option } from './db'
+import { fromLibrary, LIBRARY, slug } from './library'
 
-const pick = (name: string, ...choices: [string, number?][]): Option => ({ name, choices: choices.map(([n, price = 0]) => ({ name: n, price })) })
-const size = pick('Size', ['Small'], ['Regular'], ['Large', 80])
-const milk = pick('Milk', ['Whole'], ['Oat'], ['Almond'], ['Soy'])
-const extras: Option = { ...pick('Extras', ['Extra shot', 80], ['Vanilla', 60]), multi: true }
-const coffee = [size, milk, extras] // the order a barista makes it
-const cooked = pick('Cooked', ['Rare'], ['Medium'], ['Well done'])
-const side = pick('Side', ['Fries'], ['Salad'], ['Sweet potato fries', 150])
-const clothes = pick('Size', ['S'], ['M'], ['L'], ['XL'])
-const hair = pick('Length', ['Short'], ['Medium', 1000], ['Long', 2000])
+const clothes: Option[] = [{ name: 'Size', choices: ['S', 'M', 'L', 'XL'].map((name) => ({ name, price: 0 })) }]
+const hair: Option[] = [{ name: 'Length', usual: 'Short', choices: [{ name: 'Short', price: 0 }, { name: 'Medium', price: 1000 }, { name: 'Long', price: 2000 }] }]
 
-// Sample items per kind of shop, to edit in setup. Prices in cents, before tax.
+// Sample items per kind of shop, to edit in setup. Food comes from the ready-made library; prices in cents, before tax.
 type Starter = [name: string, price: number, group: string, options?: Option[]]
-const starters: Record<Kind, Starter[]> = {
-  cafe: [
-    ['Flat white', 450, 'Coffee', coffee], ['Cappuccino', 420, 'Coffee', coffee], ['Iced latte', 500, 'Coffee', coffee], ['Cold brew', 480, 'Coffee', coffee],
-    ['Matcha latte', 520, 'Tea', [size, milk]], ['Lemonade', 390, 'Tea', [size]],
-    ['Croissant', 380, 'Bakery'], ['Banana bread', 400, 'Bakery'], ['Muffin', 320, 'Bakery'], ['Bagel', 350, 'Bakery'],
-    ['Avocado toast', 950, 'Food'], ['Club sandwich', 890, 'Food'],
-  ],
-  restaurant: [
-    ['Soup of the day', 650, 'Starters'], ['Garlic bread', 500, 'Starters'], ['Caesar salad', 900, 'Starters'],
-    ['Burger', 1450, 'Mains', [cooked, side]], ['Steak', 2600, 'Mains', [cooked, side]], ['Pasta', 1500, 'Mains'], ['Fish tacos', 1400, 'Mains'],
-    ['Cheesecake', 750, 'Desserts'], ['Ice cream', 500, 'Desserts'],
-    ['Soda', 300, 'Drinks'], ['Iced tea', 300, 'Drinks'], ['House wine', 900, 'Drinks'],
-  ],
+const food: Partial<Record<Kind, string[]>> = {
+  cafe: ['Flat white', 'Cappuccino', 'Iced latte', 'Cold brew', 'Matcha latte', 'Lemonade', 'Croissant', 'Banana bread', 'Blueberry muffin', 'Plain bagel', 'Avocado toast', 'Club sandwich'],
+  restaurant: ['Soup of the day', 'Garlic bread', 'Caesar salad', 'Burger', 'Steak', 'Pasta', 'Fish tacos', 'French fries', 'Cheesecake', 'Ice cream', 'Soda', 'Iced tea', 'House wine'],
+}
+const other: Partial<Record<Kind, Starter[]>> = {
   shop: [
-    ['T-shirt', 2400, 'Clothes', [clothes]], ['Hoodie', 5200, 'Clothes', [clothes]], ['Cap', 2000, 'Clothes'],
+    ['T-shirt', 2400, 'Clothes', clothes], ['Hoodie', 5200, 'Clothes', clothes], ['Cap', 2000, 'Clothes'],
     ['Tote bag', 1800, 'Gifts'], ['Mug', 1400, 'Gifts'], ['Candle', 2200, 'Gifts'],
     ['Greeting card', 500, 'Paper'], ['Notebook', 1200, 'Paper'],
   ],
   salon: [
-    ['Haircut', 4500, 'Hair', [hair]], ['Wash and blow dry', 3500, 'Hair', [hair]], ['Color', 9000, 'Hair', [hair]], ['Beard trim', 2000, 'Hair'],
+    ['Haircut', 4500, 'Hair', hair], ['Wash and blow dry', 3500, 'Hair', hair], ['Color', 9000, 'Hair', hair], ['Beard trim', 2000, 'Hair'],
     ['Manicure', 3000, 'Nails'], ['Pedicure', 4500, 'Nails'],
     ['Shampoo', 1800, 'Products'], ['Hair oil', 2400, 'Products'],
   ],
 }
 
 export const starterMenu = (kind: Kind): Item[] =>
-  starters[kind].map(([name, price, group, options], sort) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, price, group, sort, options }))
+  (food[kind]?.map((name) => fromLibrary(LIBRARY.find((r) => r.name === name)!)) ?? other[kind]!.map(([name, price, group, options]) => ({ name, price, group, options })))
+    .map((i, sort) => ({ ...i, id: slug(i.name), sort }))
+
+// Choices as one editable line: "Small, Regular, Large +0.80"
+export const choicesText = (o: Option) => o.choices.map((c) => c.name + (c.price ? ` +${(c.price / 100).toFixed(2)}` : '')).join(', ')
+export const parseChoices = (s: string): Choice[] =>
+  s.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+    const m = /^(.+?)\s*\+\s*\$?(\d{1,5}(?:\.\d{1,2})?)$/.exec(x)
+    return m ? { name: m[1], price: toCents(m[2])! } : { name: x, price: 0 }
+  })
+// Typed stock: whole number, empty = not counted; null for anything else
+export const toStock = (s: string) => (s.trim() === '' ? undefined : /^-?\d{1,6}$/.test(s.trim()) ? Number(s) : null)
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export const money = (cents: number) => usd.format(cents / 100)

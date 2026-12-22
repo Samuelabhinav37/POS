@@ -23,6 +23,9 @@ export function addLine(lines: OrderLine[], item: Item, picks: string[] = [], qt
 export const setQty = (lines: OrderLine[], key: string, qty: number) =>
   qty <= 0 ? lines.filter((l) => l.key !== key) : lines.map((l) => (l.key === key ? { ...l, qty } : l))
 
+// Marked sold out, or counted and none left once `taken` more are on the order
+export const isOut = (i: Item, taken = 0) => !!i.soldOut || (i.stock !== undefined && i.stock - taken <= 0)
+
 export const countOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + l.qty, 0)
 
 export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>) =>
@@ -34,6 +37,15 @@ export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>
 
 const sentAll = (lines: OrderLine[]) => Object.fromEntries(lines.map((l) => [l.key, l.qty]))
 
+// Stock leaves when an order is saved, comes back when it is changed or deleted, and may go below zero:
+// a miscounted shelf must never stop a sale. Runs inside the caller's transaction.
+async function moveStock(before: OrderLine[], after: OrderLine[]) {
+  const sold = new Map<string, number>()
+  for (const l of after) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) + l.qty)
+  for (const l of before) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) - l.qty)
+  for (const [id, n] of sold) if (n) await db.items.where('id').equals(id).modify((i) => { if (i.stock !== undefined) i.stock -= n })
+}
+
 async function upsertOpen(d: Draft, now: Date): Promise<Order> {
   if (!d.lines.length) throw new Error('empty order')
   if (d.id) {
@@ -41,18 +53,20 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
     if (!o || o.status !== 'open') throw new Error('order is not open')
     const next = { ...o, lines: d.lines, type: d.type, table: d.table }
     await db.orders.put(next)
+    await moveStock(o.lines, d.lines)
     return next
   }
   const day = dayOf(now)
   const tokens = (await db.orders.where('day').equals(day).toArray()).map((x) => x.token)
   const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
+  await moveStock([], d.lines)
   return o
 }
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
-  db.transaction('rw', db.orders, async () => {
+  db.transaction('rw', db.orders, db.items, async () => {
     const o = await upsertOpen(d, now)
     const delta = kitchenDelta(o)
     await db.orders.update(o.id, { sent: sentAll(o.lines) })
@@ -61,7 +75,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>, now = new Date()) =>
-  db.transaction('rw', db.orders, db.kv, async () => {
+  db.transaction('rw', db.orders, db.items, db.kv, async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop)
     if (payment.amount !== bill.total) throw new Error('payment does not match the bill')
@@ -75,12 +89,14 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
-export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, () => upsertOpen(d, now))
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, () => upsertOpen(d, now))
 
 export const deleteOpen = (id: string) =>
-  db.transaction('rw', db.orders, async () => {
+  db.transaction('rw', db.orders, db.items, async () => {
     const o = await db.orders.get(id)
-    if (o?.status === 'open') await db.orders.delete(id)
+    if (o?.status !== 'open') return
+    await db.orders.delete(id)
+    await moveStock(o.lines, [])
   })
 
 export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table })

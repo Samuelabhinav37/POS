@@ -83,6 +83,46 @@ describe('orders in the database', () => {
   })
 })
 
+describe('stock', () => {
+  const left = async () => (await db.items.get('muffin'))!.stock
+  const two = (): Draft => ({ lines: addLine(addLine([], muffin), muffin), type: 'here' })
+  beforeEach(() => db.items.bulkAdd([{ ...muffin, stock: 5 }, latte]))
+
+  test('a sale takes stock once, also when the kitchen came first', async () => {
+    const { order } = await sendToKitchen(two())
+    expect(await left()).toBe(3)
+    await payOrder({ id: order.id, lines: addLine(order.lines, muffin), type: 'here' }, { method: 'qr', amount: 1045 }, shop)
+    expect(await left()).toBe(2)
+  })
+  test('taking a line off or deleting an unpaid order puts it back', async () => {
+    const o = await holdOrder(two())
+    await holdOrder({ id: o.id, lines: setQty(o.lines, 'muffin', 1), type: 'here' })
+    expect(await left()).toBe(4)
+    await deleteOpen(o.id)
+    expect(await left()).toBe(5)
+  })
+  test('a failed payment takes nothing', async () => {
+    await expect(payOrder(two(), { method: 'qr', amount: 1 }, shop)).rejects.toThrow()
+    expect(await left()).toBe(5)
+  })
+  test('uncounted items stay uncounted, and a wrong count never stops a sale', async () => {
+    await holdOrder({ lines: addLine(addLine([], latte), muffin, [], 7), type: 'here' })
+    expect([(await db.items.get('latte'))!.stock, await left()]).toEqual([undefined, -2])
+  })
+})
+
+test('items from before the library keep name and price and gain facts and choices', async () => {
+  await db.delete()
+  const old = new Dexie('pos')
+  old.version(2).stores({ items: 'id, sort', orders: 'id, day, status, billNo', closes: 'day', kv: 'key' })
+  await old.table('items').bulkAdd([{ id: 'lemonade', name: 'House lemonade', price: 444, group: 'Tea', sort: 3, options: [], soldOut: true }, { id: 'mine', name: 'Mine', price: 100, group: 'Tea', sort: 4 }])
+  old.close()
+  await db.open()
+  const l = (await db.items.get('lemonade'))!
+  expect([l.name, l.price, l.group, l.sort, l.soldOut, l.cal, l.options!.map((o) => o.name)]).toEqual(['House lemonade', 444, 'Tea', 3, true, 171, ['Size', 'Ice', 'Sugar']])
+  expect(await db.items.get('mine')).toEqual({ id: 'mine', name: 'Mine', price: 100, group: 'Tea', sort: 4 })
+})
+
 test('rupee data from version 1 is cleared, not read as dollars', async () => {
   await db.delete()
   const old = new Dexie('pos')

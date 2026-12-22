@@ -16,8 +16,10 @@ export type Screen =
   | { name: 'printFail'; jobs: Row[][]; then: Screen; billNo?: string }
   | { name: 'bill'; order: Order }
   | { name: 'close' }
-  | { name: 'item'; item?: Item }
-  | { name: 'shop' }
+  | { name: 'item'; item?: Item; title?: string } // title = first guess at the name of a new item
+  | { name: 'add' }
+  | { name: 'scan'; code?: string }
+  | { name: 'shop'; at?: 'printer' }
 export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu'
 export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order
 
@@ -25,7 +27,7 @@ export type Ctx = {
   shop: Shop
   setShop: (s: Shop) => Promise<void>
   draft: Draft
-  setDraft: (d: Draft) => void
+  setDraft: (d: Draft | ((d: Draft) => Draft)) => void
   tab: Tab
   setTab: (t: Tab) => void
   group: string | null
@@ -35,6 +37,8 @@ export type Ctx = {
   covered: boolean // something is open over the tabs
   setPaySheet: (v: boolean) => void
   setOptions: (o: OptionsFor | undefined) => void
+  scanned: (raw: string) => void // a barcode from any scanner, the camera or typed in
+  toast: (text: string, undo?: () => void) => void
 }
 export const AppCtx = createContext<Ctx>(null!)
 export const useApp = () => useContext(AppCtx)
@@ -106,6 +110,7 @@ export const icons = {
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
   saved: 'M6 4h12v16l-6-4-6 4z',
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
+  scan: 'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',
   x: 'M6 6l12 12M18 6L6 18',
   minus: 'M5 12h14',
   plus: 'M12 5v14M5 12h14',
@@ -194,17 +199,25 @@ export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boo
 // After a mouse or finger tap the keyboard goes back to the till, so Enter charges instead of adding the item again
 export const dropMouseFocus = (e: MouseEvent) => { if (e.detail) (e.currentTarget as HTMLElement).blur() }
 
-// Tap = onTap, hold 450 ms = onHold (item options)
-export function useHold(onTap: () => void, onHold: () => void) {
-  const timer = useRef<number | undefined>(undefined)
-  const held = useRef(false)
-  const cancel = () => clearTimeout(timer.current)
-  return {
-    onPointerDown: () => { held.current = false; timer.current = window.setTimeout(() => { held.current = true; onHold() }, 450) },
-    onPointerUp: cancel, onPointerLeave: cancel, onPointerCancel: cancel,
-    onClick: (e: MouseEvent) => { dropMouseFocus(e); if (!held.current || !e.detail) onTap() },
-    onContextMenu: (e: Event) => e.preventDefault(),
+// A value edited where it stands: saves on Enter or on leaving the field, puts the old one back when it makes no sense
+export function EditCell({ value, label, save, before, placeholder, inputMode, autoFocus, onDone }: {
+  value: string; label: string; save: (v: string) => Promise<unknown> | false; before?: string; placeholder?: string; inputMode: 'decimal' | 'numeric'; autoFocus?: boolean; onDone?: () => void
+}) {
+  const [text, setText] = useState<string>()
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (autoFocus) ref.current?.focus() }, [])
+  const leave = async () => {
+    if (text !== undefined && text !== value) await save(text)
+    setText(undefined)
+    onDone?.()
   }
+  return (
+    <label class="cell">
+      {before}<input ref={ref} class="num" aria-label={label} placeholder={placeholder} inputMode={inputMode} value={text ?? value}
+        onFocus={(e) => e.currentTarget.select()} onInput={(e) => setText(e.currentTarget.value)} onBlur={leave}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = value; setText(undefined) } }} />
+    </label>
+  )
 }
 
 // The device's own share sheet (Messages, Mail, WhatsApp); email where the browser has none
