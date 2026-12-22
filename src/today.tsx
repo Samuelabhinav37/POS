@@ -4,7 +4,7 @@ import { db } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
 import { CashSheet } from './order-sheets'
-import { dayOf, drawer, lastDays, setStart } from './orders'
+import { dayOf, drawer, lastDays, salesOf, setStart } from './orders'
 import { personName, soldBy } from './people'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
 import { EditCell, Icon, icons, Kbd, Keypad, Top, saveFile, useApp, useLive } from './ui'
@@ -13,16 +13,18 @@ const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const load = async (days: string[]) => {
-  const [since, refunds, waste, open] = await Promise.all([
+  const [since, refunds, waste, open, out, cards] = await Promise.all([
     db.orders.where('day').aboveOrEqual(days[0]).filter((o) => o.status === 'paid').toArray(),
     db.refunds.where('day').anyOf(days).toArray(),
     db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
     db.orders.where('status').equals('open').toArray(),
+    db.cardMoves.where('day').anyOf(days).filter((m) => m.kind === 'cash').toArray(),
+    db.cards.toArray(),
   ])
   const paid = since.filter((o) => days.includes(o.day))
   // A part paid on one day counts there, also when the rest of the bill came in on another
   const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
-  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken) }
+  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken), cards: cards.length ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
 }
 
 // Staff can count the drawer; what was sold is for the owner
@@ -47,11 +49,11 @@ export function TodayTab() {
   const data = useLive(() => load(days), [span, days[span - 1]])
   const cash = useLive(() => drawer(dayOf()))
   const closed = useLive(() => db.closes.get(dayOf()))
-  const { paid, refunds, waste, taken, s } = data ?? { paid: [], refunds: [], waste: [], taken: [], s: dayStats([]) }
+  const { paid, refunds, waste, taken, s, cards } = data ?? { paid: [], refunds: [], waste: [], taken: [], s: dayStats([]), cards: undefined }
   // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
   const from = Math.min(7, ...sold), to = Math.max(22, ...sold)
-  const sum = (hit: (i: number) => boolean) => paid.reduce((x, o, i) => x + (hit(i) ? o.bill!.total : 0), 0)
+  const sum = (hit: (i: number) => boolean) => paid.reduce((x, o, i) => x + (hit(i) ? salesOf(o) : 0), 0)
   const bars = span === 1 ? Array.from({ length: to - from + 1 }, (_, h) => sum((i) => sold[i] === from + h)) : days.map((d) => sum((i) => paid[i].day === d))
   const ends = span === 1 ? [hourLabel(from), hourLabel(to)] : [dayLabel(days[0]), t('Today')]
   const peak = Math.max(1, ...bars)
@@ -74,7 +76,7 @@ export function TodayTab() {
             <div class="kpis">
               <div><small>{t('Sales')}</small><b class="num">{money(s.total)}</b></div>
               <div><small>{t('Orders')}</small><b class="num">{s.orders}</b></div>
-              <div><small>{t('Average order')}</small><b class="num">{money(s.orders ? Math.round(paid.reduce((x, o) => x + o.bill!.total, 0) / s.orders) : 0)}</b></div>
+              <div><small>{t('Average order')}</small><b class="num">{money(s.orders ? Math.round(paid.reduce((x, o) => x + salesOf(o), 0) / s.orders) : 0)}</b></div>
               {s.profit !== undefined && <div><small>{t(s.allCosted ? 'You keep' : 'You keep, items with a cost')}</small><b class="num">{money(s.profit)}</b></div>}
             </div>
             <div class="bars" role="img" aria-label={t(span === 1 ? 'Sales by hour' : 'Sales by day')}>{bars.map((v) => <i data-peak={v === peak} style={{ height: `${Math.max(3, (v / peak) * 100)}%` }} />)}</div>
@@ -92,9 +94,13 @@ export function TodayTab() {
           </>}
           <h2 class={sellers.some(([id]) => id) ? 'sec' : 'sec first'}>{t('Money')}</h2>
           <div class="rows">
-            {row('Cash', s.cash)}{row('QR', s.qr)}
+            {row('Cash', s.cash)}{row('QR', s.qr)}{s.gift !== 0 && row('Gift cards used', s.gift)}
             {s.tips > 0 && row('Tips', s.tips)}{s.discounts > 0 && row('Discounts', s.discounts)}{s.refunds > 0 && row('Refunds', s.refunds)}
           </div>
+          {cards && <>
+            <h2 class="sec">{t('Gift cards')}</h2>
+            <div class="rows">{row('Sold', s.giftSold)}{cards.out > 0 && row('Paid out in cash', cards.out)}{row('Still to be spent', cards.owed)}</div>
+          </>}
           {span === 1 && cash && <>
             <h2 class="sec">{t('Cash drawer')}</h2>
             <div class="rows on-page">

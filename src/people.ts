@@ -1,5 +1,6 @@
 import { staffOf } from './bookings'
 import type { Order, Refund, Shop, Staff } from './db'
+import { salesBack, salesOf } from './orders'
 
 // Who may use the till. A PIN keeps staff out of screens, not out of the browser's own tools.
 export type Person = Staff & { role: 'owner' | 'staff' }
@@ -44,7 +45,7 @@ export async function withPin<P extends Staff>(people: P[], pin: string) {
 }
 
 // No 0, 1, I or O, which are misread from paper
-const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+export const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 export const newRecovery = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => LETTERS[n % 32]).join('')
 export const cleanRecovery = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, '')
 
@@ -63,7 +64,7 @@ export function noteTry(key: string, ok: boolean, now = Date.now()) {
 export function soldBy(paid: Order[], refunds: Refund[]): [string, number][] {
   const sum = new Map<string, number>()
   const add = (id: string | undefined, n: number) => sum.set(id ?? '', (sum.get(id ?? '') ?? 0) + n)
-  paid.forEach((o) => add(o.by, o.bill!.total))
-  refunds.forEach((r) => add(r.soldBy, r.tip - r.amount))
+  paid.forEach((o) => add(o.by, salesOf(o)))
+  refunds.forEach((r) => add(r.soldBy, -salesBack(r)))
   return [...sum].sort((a, b) => b[1] - a[1])
 }

@@ -7,7 +7,7 @@ import type { Person } from './people'
 import type { Row } from './print/receipts'
 import { t } from './i18n'
 
-export type Part = { amount: number; guest?: number } // one payment of a split bill
+export type Part = { amount: number; guest?: number; rest?: true } // one payment of a split bill; rest = with a gift card, without splitting
 // Everything except 'tabs' opens over the tabs: the whole screen on a phone, a box on anything larger
 export type Screen =
   | { name: 'tabs' }
@@ -24,6 +24,7 @@ export type Screen =
   | { name: 'add' }
   | { name: 'scan'; code?: string }
   | { name: 'customer'; id: string }
+  | { name: 'gift'; order: Order; then: Screen }
 export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu' | 'Settings'
 export type Section = 'shop' | 'pay' | 'coupons' | 'print' | 'devices' | 'tables' | 'people' | 'backup' | 'look'
 export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order
@@ -142,6 +143,7 @@ export const icons = {
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
   saved: 'M6 4h12v16l-6-4-6 4z',
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
+  gift: 'M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9C9 9 7.5 7.8 7.5 6.3 7.5 5 9.6 4.3 10.7 5.6 11.4 6.4 12 9 12 9s.6-2.6 1.3-3.4C14.4 4.3 16.5 5 16.5 6.3 16.5 7.8 15 9 12 9',
   tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
   undo: 'M9 7L4 12l5 5M4 12h10a4.5 4.5 0 0 1 0 9h-2', redo: 'M15 7l5 5-5 5M20 12H10a4.5 4.5 0 0 0 0 9h2', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   tables: 'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',

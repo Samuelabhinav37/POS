@@ -1,5 +1,5 @@
 import { db, type Customer, type Item, type Order, type OrderLine } from './db'
-import { addLine, isOut } from './orders'
+import { addLine, isOut, salesBack, salesOf } from './orders'
 
 const digits = (s = '') => { const d = s.replace(/\D/g, ''); return d.length > 3 && d[0] === '1' ? d.slice(1) : d } // US area codes never start with 1
 export const nicePhone = (s: string) => { const d = digits(s); return d.length === 10 && !/^\+(?!1)/.test(s.trim()) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s.trim() }
@@ -34,7 +34,7 @@ export const addCustomer = (name: string, phone: string, now = Date.now()) => db
 export async function historyOf(id: string) {
   const orders = (await db.orders.where('customer').equals(id).filter((o) => o.status === 'paid').toArray()).sort((a, b) => b.paidAt! - a.paidAt!)
   const back = await db.refunds.where('orderId').anyOf(orders.map((o) => o.id)).toArray()
-  return { orders, visits: orders.length, last: orders[0]?.paidAt, spent: orders.reduce((s, o) => s + o.bill!.total, 0) - back.reduce((s, r) => s + r.amount - r.tip, 0) }
+  return { orders, visits: orders.length, last: orders[0]?.paidAt, spent: orders.reduce((s, o) => s + salesOf(o), 0) - back.reduce((s, r) => s + salesBack(r), 0) }
 }
 
 // Their last order at today's prices, without what is sold out or gone from the menu

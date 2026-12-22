@@ -3,36 +3,44 @@ import { renderSVG } from 'uqr'
 import type { Order, Payment } from './db'
 import { t } from './i18n'
 import { money, quickCash, toCents } from './menu'
-import { draftOf, emptyDraft, payOrder, priceLines, tipChoices } from './orders'
+import { draftOf, emptyDraft, giftOf, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
-import { billRows, kitchenRows, partRows, rowsToText, type Row } from './print/receipts'
+import { startSplit } from './split'
+import { billRows, cardRows, kitchenRows, partRows, rowsToText, type Row } from './print/receipts'
 import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Part, type Screen } from './ui'
 
-function usePay(part?: Part) {
+export function usePay(part?: Part) {
   const { shop, draft, setDraft, printJobs, go, setLast, me } = useApp()
   const bill = priceLines(draft.lines, shop, draft.discount)
   const due = part?.amount ?? bill.total, total = due + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const pay = async (p: Payment) => {
-    if (busy) return
+  const pay = async (p: Payment, as = part) => { // true once it is in
+    if (busy) return false
     setBusy(true)
     try {
-      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, part, me?.id)
+      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, as, me?.id)
       const done = order.status === 'paid'
-      setDraft(done ? emptyDraft() : draftOf(order))
+      setDraft(done ? emptyDraft() : { ...draftOf(order), split: order.split ?? (as?.rest && { ...startSplit, mode: 'amount' }) }) // by amount, a gift card's part can be undone
       if (done) setLast(order)
-      const jobs = [part ? partRows(order, order.payments!.length - 1, shop) : billRows(order, shop)]
+      if (!done && as?.rest) return true
+      const split = as && !as.rest, cards = done ? order.lines.filter((l) => l.card) : []
+      const jobs = [split ? partRows(order, order.payments!.length - 1, shop) : billRows(order, shop)]
       if (shop.kitchen && (delta.length || newNote)) jobs.push(kitchenRows(order, delta))
-      await printJobs(jobs, part ? { name: 'split', order: done ? order : undefined } : { name: 'tabs' }, order.billNo) // straight back to the items; the change shows there
+      jobs.push(...cards.map((l) => cardRows(l, shop)))
+      const then: Screen = split ? { name: 'split', order: done ? order : undefined } : { name: 'tabs' } // straight back to the items; the change shows there
+      await printJobs(jobs, cards.length ? { name: 'gift', order, then } : then, order.billNo)
+      return true
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e)) // the order stays as it was; nothing is half saved
+      return false
     } finally {
       setBusy(false)
     }
   }
-  const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: part ? 'split' : 'tabs' }) }
-  return { total, base: part ? Math.round((due * bill.taxable) / bill.total) : bill.taxable, pay, busy, err, back }
+  const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: part && !part.rest ? 'split' : 'tabs' }) }
+  const taxable = bill.taxable - giftOf(draft.lines) // no tip on a gift card
+  return { total, base: part ? Math.round((due * taxable) / (bill.total || 1)) : taxable, pay, busy, err, back }
 }
 
 function Tips({ base }: { base: number }) {
@@ -106,7 +114,7 @@ export function Cash({ part }: { part?: Part }) {
 // What the cashier needs right after a sale, beside the items until the next one is tapped
 export const paidLine = (o: Order) => {
   const p = o.payments!.at(-1)!
-  return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : { label: t('Paid by QR'), amount: p.amount }
+  return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : p.method === 'gift' ? { label: t('Left on the card'), amount: p.left ?? 0 } : { label: t('Paid by QR'), amount: p.amount }
 }
 
 // The same, on the tables and the calendar

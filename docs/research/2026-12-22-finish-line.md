@@ -40,3 +40,16 @@ Built 2026-12-22 (src/people.ts, src/people-view.tsx). Settled while building:
 - In a salon someone can be in the calendar without a PIN.
 - Closing the day still saves a backup file on the till, whoever closes it, and that file holds all sales.
 - Deleted orders leave no record of who deleted them.
+
+## Step 2: customers, coupons, gift cards
+
+Built 2026-12-22 (src/customers.ts, src/coupons.ts, src/gift-cards.ts and their views). Settled while building:
+
+- How often a coupon was used is counted from the orders, so a refund or an undone payment never leaves a wrong count.
+- A coupon is checked when typed and again at the first payment. A table that has started paying keeps its price.
+- Every change of a card balance goes through one function that also writes a history line; a test adds the lines up.
+- Selling a card is not a sale: sales + tips + cards sold = cash + QR + cards used. A test checks this after each case.
+- A sold card can be refunded only while nothing on it is spent.
+- Paid with two gift cards: a refund goes back on the first one.
+- A card works only on the till that sold it until step 3.
+- Before real use: an accountant should check the gift card and coupon tax rules.

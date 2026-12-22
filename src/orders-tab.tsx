@@ -88,11 +88,13 @@ export function BillView({ order }: { order: Order }) {
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
   const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && !(await db.closes.get(r.day)) ? r : undefined }, [refunds])
   const body = useRef<HTMLElement>(null)
+  const [err, setErr] = useState('')
   const img = useMemo(() => renderRows(rows, 384).toDataURL(), [rows])
   return (
     <div class="screen">
       <Top onBack={() => go({ name: 'tabs' })} title={`${t('Receipt')} ${order.billNo}`} />
       <main class="body center-text" ref={body}><img class="receipt" src={img} alt={rowsToText(rows)} onLoad={() => { if (refunds?.length) body.current!.scrollTop = body.current!.scrollHeight }} />
+        {err && <p class="err" role="alert">{err}</p>}
         {refunds?.map((r) => { const by = personName(shop, r.by), ok = personName(shop, r.ok); return by && <p class="quiet">{t(ok ? 'Refund by {by}, approved by {ok}' : 'Refund by {by}', { by, ok: ok ?? '' })}</p> })}
       </main>
       <div class="foot">
@@ -100,9 +102,10 @@ export function BillView({ order }: { order: Order }) {
           {shop.printer !== 'none' && <button class="btn soft" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print')}</button>}
           <button class="btn soft" onClick={() => share(rowsToText(rows))}><Icon d={icons.send} size={20} />{t('Send')}</button>
         </div>
-        {order.payments!.length > 1 && <button class="textbtn" onClick={() => go({ name: 'split', order })}>{t('Receipt for each guest')}</button>}
+        {order.payments!.filter((p) => p.method !== 'gift' || p.guest !== undefined).length > 1 && <button class="textbtn" onClick={() => go({ name: 'split', order })}>{t('Receipt for each guest')}</button>}
+        {order.lines.some((l) => l.card) && <button class="textbtn" onClick={() => approve(t('Owner PIN to show the gift card'), () => go({ name: 'gift', order, then: { name: 'bill', order } }))}>{t('Gift card')}</button>}
         {left && <button class="textbtn" onClick={() => go({ name: 'refund', order })}>{t('Refund')}</button>}
-        {recent && <button class="textbtn" onClick={() => approve(t('Owner PIN to undo the refund'), () => undoRefund(recent.id))}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
+        {recent && <button class="textbtn" onClick={() => approve(t('Owner PIN to undo the refund'), () => undoRefund(recent.id).catch((e) => setErr(t(e.message))))}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>
     </div>
   )
@@ -114,6 +117,7 @@ export function RefundView({ order }: { order: Order }) {
   const { go, me, approve } = useApp()
   const done = useRefunds(order)
   const counted = useLive(async () => (await db.items.bulkGet(order.lines.map((l) => l.itemId))).some((i) => i?.stock !== undefined), [order.id])
+  const cards = useLive(async () => (await db.cards.bulkGet(order.lines.flatMap((l) => l.card ?? []))).flatMap((c) => c ?? []), [order.id])
   const [pick, setPick] = useState<Record<string, number>>({})
   const [tip, setTip] = useState(false)
   const [reason, setReason] = useState('')
@@ -121,8 +125,12 @@ export function RefundView({ order }: { order: Order }) {
   const [restock, setRestock] = useState(false) // food that left the counter is not sold again
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  if (!done) return <div class="screen"><Top onBack={() => go({ name: 'bill', order })} title={t('Refund')} /></div>
-  const left = refundLeft(order, done), tips = tipLeft(order, done)
+  if (!done || !cards) return <div class="screen"><Top onBack={() => go({ name: 'bill', order })} title={t('Refund')} /></div>
+  // A gift card comes back only while nothing on it is spent
+  const spent = (l: Order['lines'][number]) => !!l.card && cards.find((c) => c.id === l.card)?.balance !== l.price
+  const open = refundLeft(order, done), tips = tipLeft(order, done)
+  const left = Object.fromEntries(order.lines.map((l) => [l.key, spent(l) ? 0 : open[l.key]]))
+  const ways = (['cash', 'qr', 'gift'] as const).filter((m) => m !== 'gift' || order.payments!.some((p) => p.method === 'gift'))
   const lines = refundLines(order, done, pick), total = refundSum(lines, tip ? tips : 0)
   const back = () => go({ name: 'bill', order })
   const save = async (ok?: string) => {
@@ -143,14 +151,14 @@ export function RefundView({ order }: { order: Order }) {
         <div class="rows">
           {order.lines.map((l, i) => (
             <div class="r" key={l.key}>
-              <span>{l.name}<small>{!left[l.key] ? t('Refunded') : l.qty > 1 ? t('{n} each', { n: money(Math.round(order.bill!.lines[i].net / l.qty)) }) : money(order.bill!.lines[i].net)}</small></span>
+              <span>{l.name}<small>{!open[l.key] ? t('Refunded') : !left[l.key] ? t('Spent already') : l.qty > 1 ? t('{n} each', { n: money(Math.round(order.bill!.lines[i].net / l.qty)) }) : money(order.bill!.lines[i].net)}</small></span>
               {left[l.key] > 0 && <Stepper qty={pick[l.key] ?? 0} of={left[l.key]} label={l.name} onChange={(n) => setPick({ ...pick, [l.key]: Math.max(0, Math.min(left[l.key], n)) })} />}
             </div>
           ))}
           {tips > 0 && <div class="r"><span>{t('Tip')}<small>{money(tips)}</small></span><Switch on={tip} label={t('Tip')} onChange={setTip} /></div>}
         </div>
         <h2 class="sec">{t('Pay back by')}</h2>
-        <div class="choose">{(['cash', 'qr'] as const).map((m) => <button aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'qr' ? 'QR' : t('Cash')}</button>)}</div>
+        <div class={ways.length > 2 ? 'choose three' : 'choose'}>{ways.map((m) => <button aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'qr' ? 'QR' : t(m === 'gift' ? 'Gift card' : 'Cash')}</button>)}</div>
         <h2 class="sec">{t('Why')}</h2>
         <div class="choose">{why.map((w) => <button aria-pressed={reason === w} onClick={() => setReason(reason === w ? '' : w)}>{t(w)}</button>)}</div>
         {counted && <div class="rows" style="margin-top:16px"><div class="r"><span>{t('Put back in stock')}</span><Switch on={restock} label={t('Put back in stock')} onChange={setRestock} /></div></div>}

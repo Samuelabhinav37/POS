@@ -2,8 +2,9 @@ import { useState } from 'preact/hooks'
 import type { Order, SplitBy } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
-import { paidOf, priceLines, undoPart } from './orders'
+import { giftOf, paidOf, priceLines, undoPart } from './orders'
 import { how, partRows, rowsToText } from './print/receipts'
+import { PayCard, useCards } from './gift-view'
 import { hasPaid, MAX, sharesOf, startSplit, unitsOf, whoOf } from './split'
 import { Icon, icons, Keypad, share, Stepper, Top, useApp } from './ui'
 
@@ -42,9 +43,11 @@ export function Split({ order }: { order?: Order }) {
 }
 
 function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
-  const { shop, draft, setDraft, go, approve } = useApp()
+  const { shop, draft, setDraft, go, approve, setSheet } = useApp()
+  const cards = useCards() && !giftOf(draft.lines)
   const last = draft.payments?.at(-1), change = last ? (last.given ?? last.amount) - last.amount : 0
   const s = draft.split ?? startSplit, payments = draft.payments ?? [], any = payments.length > 0
+  const fixed = payments.some((p) => p.guest !== undefined || p.method !== 'gift') // a gift card before the split does not decide how to split
   const { total } = priceLines(draft.lines, shop, draft.discount), left = total - paidOf(draft)
   const shares = sharesOf(draft, s, shop, left)
   const [tapped, setSel] = useState<number>()
@@ -79,9 +82,9 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
         <div class="left"><span>{t('Left to pay')}</span><b class="num">{money(left)}</b></div>
         <div class="prog"><i style={{ width: `${total ? (paidOf(draft) / total) * 100 : 0}%` }} /></div>
         {change > 0 && <div class="left" role="status"><span>{last!.guest === undefined ? t('Change') : t('Change for guest {n}', { n: last!.guest + 1 })}</span><b class="num">{money(change)}</b></div>}
-        <div class="choose three" style="margin-bottom:12px">{modes.map(([k, name]) => <button aria-pressed={s.mode === k} disabled={any && s.mode !== k} onClick={() => { set({ mode: k }); setSel(undefined) }}>{t(name)}</button>)}</div>
+        <div class="choose three" style="margin-bottom:12px">{modes.map(([k, name]) => <button aria-pressed={s.mode === k} disabled={fixed && s.mode !== k} onClick={() => { set({ mode: k }); setSel(undefined) }}>{t(name)}</button>)}</div>
         {s.mode === 'even' && <>
-          <div class="rows"><div class="r"><span>{t('Guests')}</span>{any ? <span class="num">{s.guests}</span> : <Stepper qty={s.guests} label={t('Guests')} onChange={(n) => { set({ guests: Math.min(MAX, Math.max(2, n)) }); setSel(undefined) }} />}</div></div>
+          <div class="rows"><div class="r"><span>{t('Guests')}</span>{fixed ? <span class="num">{s.guests}</span> : <Stepper qty={s.guests} label={t('Guests')} onChange={(n) => { set({ guests: Math.min(MAX, Math.max(2, n)) }); setSel(undefined) }} />}</div></div>
           {guests()}
         </>}
         {s.mode === 'item' && <>
@@ -114,6 +117,7 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
           <button class="btn soft" onClick={() => approve(t('Owner PIN to undo the payment'), undo)}>{t('Undo payment')}</button>
         </> : <>
           {shop.qr && <button class="btn soft" disabled={!due} onClick={() => pay('qr')}><Icon d={icons.qr} size={20} />QR</button>}
+          {cards && <button class="btn soft" disabled={!due} aria-label={t('Gift card')} onClick={() => setSheet(<PayCard part={{ amount: due, guest: byAmount ? undefined : sel }} />)}><Icon d={icons.gift} size={20} /><span class="wide-only">{t('Gift card')}</span></button>}
           <button class="btn" disabled={!due} onClick={() => pay('cash')}><Icon d={icons.cash} size={20} />{t('Cash')}{due > 0 && ` ${money(due)}`}</button>
         </>}
       </div></div>

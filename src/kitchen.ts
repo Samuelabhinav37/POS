@@ -33,7 +33,7 @@ export async function tellKitchen(o: Order, now: Date, send?: { newNote: boolean
     Object.assign(t, head)
   }
   if (send) {
-    const items = o.lines.flatMap((l): TicketItem[] => {
+    const items = o.lines.filter((l) => !l.gift).flatMap((l): TicketItem[] => {
       const had = all(l.key), qty = l.qty - (had.length ? count(had) : o.sent[l.key] ?? 0) // `sent` for what went out on paper before there were tickets
       return qty > 0 ? [{ id: crypto.randomUUID(), key: l.key, name: l.name, picks: l.picks, qty }] : []
     })

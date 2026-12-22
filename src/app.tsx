@@ -10,6 +10,7 @@ import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { db, getShop, saveShop, type Order, type Shop } from './db'
 import { setMode } from './mode'
 import { t } from './i18n'
+import { GiftSlip } from './gift-view'
 import { Kitchen } from './kitchen-view'
 import { Join, KitchenTablet, Removed } from './link-view'
 import { MenuTab, ItemEdit, StaffMenu } from './menu-tab'
@@ -227,6 +228,7 @@ export function App() {
       case 'item': return <ItemEdit item={screen.item} title={screen.title} />
       case 'add': return <AddItems />
       case 'scan': return <Scan scan={screen} />
+      case 'gift': return <GiftSlip order={screen.order} then={screen.then} />
       case 'customer': return <CustomerPage id={screen.id} />
     }
   })()

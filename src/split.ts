@@ -24,8 +24,9 @@ export function sharesOf(d: Pick<Draft, 'lines' | 'discount' | 'payments'>, s: S
       for (const g of who) owe[g] += Math.round(each / who.length)
     }
   }
-  const all = shareOut(left + paidOf(d), [...owe, nobody]).slice(0, s.guests)
-  if ((d.payments ?? []).every((p) => p.amount - (p.tip ?? 0) === all[p.guest!])) return all.map((n, g) => (open[g] ? n : 0))
+  const guests = (d.payments ?? []).filter((p) => p.guest !== undefined) // a gift card for the whole table only makes the bill smaller
+  const all = shareOut(left + paidOf({ payments: guests }), [...owe, nobody]).slice(0, s.guests)
+  if (guests.every((p) => p.amount - (p.tip ?? 0) === all[p.guest!])) return all.map((n, g) => (open[g] ? n : 0))
   return shareOut(left, [...owe.map((n, g) => (open[g] ? n : 0)), nobody]).slice(0, s.guests)
 }
 

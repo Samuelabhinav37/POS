@@ -4,7 +4,7 @@ import { addCustomer, again, find, forget, historyOf, nicePhone, problem, startO
 import { db, type Customer } from './db'
 import { t } from './i18n'
 import { money } from './menu'
-import { dayOf, emptyDraft, holdOrder } from './orders'
+import { dayOf, emptyDraft, holdOrder, LOCKED } from './orders'
 import { Line } from './settings'
 import { Field } from './setup'
 import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, useWide } from './ui'
@@ -21,10 +21,11 @@ function useOpen() {
 
 // Puts someone on the order. A coupon that was for somebody else, or needs a customer, goes with them
 function useCustomer() {
-  const { draft, setDraft, setSheet } = useApp()
+  const { draft, setDraft, setSheet, toast } = useApp()
   return async (c?: Customer) => {
     const id = draft.discount?.coupon
     const wrong = id && await couponProblem(await db.coupons.get(id), { id: draft.id, customer: c?.id })
+    if (wrong && draft.payments?.length) return toast(t(LOCKED)) // someone has already paid the lower price
     setDraft((d) => ({ ...d, customer: c?.id, who: c?.name, ...(wrong && { discount: undefined }) }))
     setSheet(undefined)
   }

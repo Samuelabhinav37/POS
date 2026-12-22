@@ -1,3 +1,4 @@
+import { encode } from 'uqr'
 import type { Row } from './receipts'
 
 // Draw rows as a black-on-white image, so any language prints on any ESC/POS printer without code pages.
@@ -13,6 +14,7 @@ export function renderRows(rows: Row[], width: number): HTMLCanvasElement {
   type Laid = { row: Row; lines: string[]; h: number; indent: number }
   const laid: Laid[] = rows.map((row) => {
     if ('rule' in row) return { row, lines: [], h: base, indent: 0 }
+    if ('qr' in row) return { row, lines: [], h: width * 0.5 + base, indent: 0 }
     g.font = font(row)
     // leading spaces = indent (add-ons under an item); a count stands in the same space, so names line up
     const indent = row.qty === undefined ? (row.text.length - row.text.trimStart().length) * base * 0.5 : Math.max(base * 1.5, g.measureText(`${row.qty} `).width)
@@ -38,6 +40,9 @@ export function renderRows(rows: Row[], width: number): HTMLCanvasElement {
   for (const { row, lines, h, indent } of laid) {
     if ('rule' in row) {
       g.fillRect(pad, y + h / 2, width - 2 * pad, 2)
+    } else if ('qr' in row) {
+      const { data, size } = encode(row.qr, { border: 0 }), dot = Math.floor((width * 0.5) / size), x = Math.round((width - dot * size) / 2) // whole dots, or the printer blurs it
+      data.forEach((line, r) => line.forEach((on, c) => { if (on) g.fillRect(x + c * dot, y + base / 2 + r * dot, dot, dot) }))
     } else {
       g.font = font(row)
       const lh = h / lines.length

@@ -18,7 +18,7 @@ export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction(
 const shopIn = (b: Backup) => b.tables.kv.find((r) => r.key === 'shop')?.value as Shop | undefined
 export const about = (b: Backup) => ({ name: shopIn(b)!.name, at: b.at, items: b.tables.items.filter((i) => !i.of).length, orders: b.tables.orders.length })
 
-const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'], tickets: ['token', 'at'], customers: ['at'], coupons: ['value', 'at'] }
+const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'], tickets: ['token', 'at'], customers: ['at'], coupons: ['value', 'at'], cards: ['amount', 'balance', 'at'], cardMoves: ['n', 'left', 'at'] }
 
 // Every row is checked before anything on this device is touched
 export function readBackup(text: string): Backup {
@@ -30,6 +30,7 @@ export function readBackup(text: string): Backup {
   if (b.version < 7) for (const k of b.tables.tickets ?? []) if (Array.isArray(k?.items)) nameItems(k as unknown as Ticket)
   if (b.version < 8) b.tables.customers ??= []
   if (b.version < 9) b.tables.coupons ??= []
+  if (b.version < 10) { b.tables.cards ??= []; b.tables.cardMoves ??= [] }
   const bad = () => { throw new Error('This backup is damaged') }
   for (const t of saved()) {
     const rows = b.tables[t.name], key = t.schema.primKey.keyPath as string

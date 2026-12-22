@@ -46,14 +46,14 @@ export function useScanner(onCode: (raw: string) => void) {
   }, [])
 }
 
-function Camera({ onCode }: { onCode: (raw: string) => void }) {
+export function Camera({ onCode, qr }: { onCode: (raw: string) => void; qr?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const latest = useRef(onCode)
   latest.current = onCode
   const [off, setOff] = useState(false)
   useEffect(() => {
     let gone = false, stop: (() => void) | undefined
-    import('./camera').then((c) => c.watch(video.current!, (raw) => latest.current(raw), () => gone))
+    import('./camera').then((c) => c.watch(video.current!, (raw) => latest.current(raw), () => gone, qr))
       .then((s) => { stop = s; if (gone) s() })
       .catch((e) => { console.warn('camera', e); if (!gone) setOff(true) })
     return () => { gone = true; stop?.() }

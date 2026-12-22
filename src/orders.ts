@@ -1,10 +1,11 @@
 import { chosenOf } from './choices'
 import { couponProblem } from './coupons'
 import { db, type CashMove, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
+import { issueCard, moveCard, newCard } from './gift-cards'
 import { tellKitchen } from './kitchen'
 import { t } from './i18n'
 import { money } from './menu'
-import { US, priceCart } from '../shared/money/price'
+import { US, priceCart, shareOut } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
   payments?: Payment[]; split?: SplitBy
@@ -46,28 +47,38 @@ export const isLow = (i: Item, taken = 0) => i.stock !== undefined && i.stock - 
 
 export const countOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + l.qty, 0)
 
+// Nothing comes off a gift card, and selling one is not a sale yet
+const goods = (l: OrderLine) => (l.gift ? 0 : l.price * l.qty)
+export const giftOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + (l.gift ? l.price * l.qty : 0), 0)
+export const salesOf = (o: Order) => o.bill!.total - giftOf(o.lines)
+export const salesBack = (r: Refund) => r.amount - r.tip - r.lines.reduce((s, l) => s + (l.gift ? l.net : 0), 0)
 export const discountName = (d?: Discount) => (d?.code ? `${t('Coupon')} ${d.code}` : t('Discount'))
 export const discounted = (o: Order) => o.bill!.lines.reduce((s, l) => s + l.gross - l.net, 0)
 export function discountOf(lines: OrderLine[], d?: Discount) {
-  const sum = lines.reduce((s, l) => s + l.price * l.qty, 0)
+  const sum = lines.reduce((s, l) => s + goods(l), 0)
   return !d ? 0 : Math.min(sum, d.kind === '%' ? Math.round((sum * d.value) / 100) : d.value)
 }
-export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>, discount?: Discount) =>
-  priceCart({ policy: US, billDiscount: discountOf(lines, discount), lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate })) })
+export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>, discount?: Discount) => {
+  const off = shareOut(discountOf(lines, discount), lines.map(goods))
+  return priceCart({ policy: US, lines: lines.map((l, i) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate, discount: off[i] })) })
+}
 
 // Paid so far on the bill itself, tips aside
 export const paidOf = (o: Pick<Order, 'payments'>) => (o.payments ?? []).reduce((s, p) => s + p.amount - (p.tip ?? 0), 0)
 export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) => priceLines(o.lines, shop, o.discount).total - paidOf(o)
+// After a gift card paid a part: what is left, for one more payment. Undefined when guests are splitting the bill
+export const restOf = (d: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) =>
+  d.payments?.length && d.payments.every((p) => p.method === 'gift' && p.guest === undefined) ? { amount: leftOf(d, shop), rest: true as const } : undefined
 export const LOCKED = 'Undo the payments first'
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
 export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>
-  o.lines.map((l) => ({ ...l, qty: l.qty - (o.sent[l.key] ?? 0) })).filter((l) => l.qty > 0)
+  o.lines.map((l) => ({ ...l, qty: l.qty - (o.sent[l.key] ?? 0) })).filter((l) => l.qty > 0 && !l.gift)
 
 // A note written after the first ticket still has to reach the kitchen
 const noteIsNew = (o: Order) => !!o.note && o.note !== o.sentNote
 
-const sentAll = (lines: OrderLine[]) => Object.fromEntries(lines.map((l) => [l.key, l.qty]))
+const sentAll = (lines: OrderLine[]) => Object.fromEntries(lines.filter((l) => !l.gift).map((l) => [l.key, l.qty]))
 
 // Stock leaves when an order is saved, comes back when it is changed or deleted, and may go below zero:
 // a miscounted shelf must never stop a sale. Runs inside the caller's transaction.
@@ -155,7 +166,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons], async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
@@ -165,6 +176,10 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     if (wrong) throw new Error(wrong)
     if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error('payment does not match the bill')
     if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
+    if (payment.method === 'gift') {
+      if (tip || giftOf(o.lines)) throw new Error('A gift card cannot pay for that')
+      payment = { ...payment, left: await moveCard(payment.card!, 'used', -base, dayOf(now), now, { orderId: o.id, by }) }
+    }
     const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [payment]
     if (part && before + base < bill.total) {
       const order: Order = { ...o, payments }
@@ -174,7 +189,9 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const seq = (((await db.kv.get('bill'))?.value as number) ?? 0) + 1
     await db.kv.put({ key: 'bill', value: seq })
     const delta = kitchenDelta(o)
-    const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
+    const lines = o.lines.map((l) => (l.gift ? { ...l, card: l.card ?? newCard() } : l))
+    for (const l of lines) if (l.gift) await issueCard(l.card!, l.price * l.qty, dayOf(now), now, { orderId: o.id, by })
+    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.customer) await db.customers.update(o.customer, { seen: now.getTime() })
@@ -184,10 +201,11 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
 
 // A guest who paid by mistake, or changed their mind, before the bill is closed
 export const undoPart = (id: string, index: number, now = new Date()) =>
-  db.transaction('rw', db.orders, db.closes, async () => {
+  db.transaction('rw', db.orders, db.closes, db.cards, db.cardMoves, async () => {
     const o = await db.orders.get(id), p = o?.payments?.[index]
     if (o?.status !== 'open' || !p) throw new Error('order is not open')
     if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(dayOf(now))) throw new Error('That day is closed')
+    if (p.method === 'gift') await moveCard(p.card!, 'used', p.amount, dayOf(now), now, { orderId: id })
     const order: Order = { ...o, payments: o.payments!.filter((_, i) => i !== index) }
     await db.orders.put(order)
     return order
@@ -226,19 +244,27 @@ export function refundLines(o: Order, done: Refund[], pick: Record<string, numbe
     if (!Number.isInteger(n) || n < 0 || n > left[l.key]) throw new Error('more than was sold')
     const was = l.qty - left[l.key], p = o.bill!.lines[i]
     const share = (v: number) => Math.round((v * (was + n)) / l.qty) - Math.round((v * was) / l.qty)
-    return [{ key: l.key, itemId: l.itemId, name: l.name, qty: n, net: share(p.net), tax: share(p.tax), cost: l.cost }]
+    return [{ key: l.key, itemId: l.itemId, name: l.name, qty: n, net: share(p.net), tax: share(p.tax), cost: l.cost, gift: l.card }]
   })
 }
 export const refundSum = (lines: RefundLine[], tip = 0) => lines.reduce((s, l) => s + l.net + l.tax, tip)
 
 export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; reason: string; restock: boolean; by?: string; ok?: string }, now = new Date()) =>
-  db.transaction('rw', db.orders, db.refunds, db.items, db.moves, async () => {
+  db.transaction('rw', [db.orders, db.refunds, db.items, db.moves, db.cards, db.cardMoves], async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'paid') throw new Error('order is not paid')
     const done = await db.refunds.where('orderId').equals(id).toArray()
     const lines = refundLines(o, done, r.pick), tip = r.tip ? tipLeft(o, done) : 0
     if (!lines.length && !tip) throw new Error('nothing to refund')
-    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount: refundSum(lines, tip), method: r.method, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by }
+    const amount = refundSum(lines, tip), who = { orderId: id, by: r.by, ok: r.ok }
+    for (const l of lines) if (l.gift) { // only as good as new: what was bought with it cannot come back this way
+      if ((await db.cards.get(l.gift))?.balance !== l.net) throw new Error('Some of that gift card is spent')
+      await moveCard(l.gift, 'void', -l.net, dayOf(now), now, who)
+    }
+    // shortcut: paid with two gift cards, it all goes back on the first; ask which one if shops need it
+    const card = r.method === 'gift' ? o.payments!.find((p) => p.method === 'gift')?.card : undefined
+    if (r.method === 'gift') await moveCard(card ?? '', 'refund', amount, dayOf(now), now, who)
+    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount, method: r.method, card, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by }
     await db.refunds.add(row)
     if (r.restock) for (const l of lines) await changeStock(l.itemId, 'refund', l.qty, now)
     return row
@@ -246,10 +272,12 @@ export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: 
 
 // A refund by mistake, until the day is closed. The drawer and the stock go back with it.
 export const undoRefund = (id: string, now = new Date()) =>
-  db.transaction('rw', db.refunds, db.closes, db.items, db.moves, async () => {
+  db.transaction('rw', [db.refunds, db.closes, db.items, db.moves, db.cards, db.cardMoves], async () => {
     const r = await db.refunds.get(id)
     if (!r) return
     if (r.day !== dayOf(now) || await db.closes.get(r.day)) throw new Error('that day is closed')
+    if (r.card) await moveCard(r.card, 'refund', -r.amount, dayOf(now), now, { orderId: r.orderId })
+    for (const l of r.lines) if (l.gift) await moveCard(l.gift, 'void', l.net, dayOf(now), now, { orderId: r.orderId })
     await db.refunds.delete(id)
     if (r.restocked) for (const l of r.lines) await changeStock(l.itemId, 'refund', -l.qty, now)
   })

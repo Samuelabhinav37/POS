@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { CustomerRow } from './customers-view'
 import { choicesOf, chosenOf, isOn, onSide, openOptions, SIDES } from './choices'
 import { db, type Item, type Option } from './db'
+import { PayCard, SellCard, useCards } from './gift-view'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, discountName, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, sendToKitchen, servesFood, setQty } from './orders'
+import { addLine, countOf, discountName, discountOf, deleteOpen, emptyDraft, giftOf, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, restOf, sendToKitchen, servesFood, setQty, undoPart } from './orders'
 import { paidLine } from './pay'
 import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
 import { LockBtn } from './people-view'
@@ -150,7 +151,7 @@ export function Sell() {
   useEffect(() => setPage(0), [q, group])
 
   const count = countOf(draft.lines)
-  const total = leftOf(draft, shop), part = !!draft.payments?.length
+  const total = leftOf(draft, shop), rest = restOf(draft, shop), part = !!draft.payments?.length && !rest
   // A saved order already took its stock
   const saved = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.lines) || [], [draft.id]) ?? []
   const qtyOf = (lines: typeof draft.lines, i: Item) => lines.reduce((s, l) => s + (l.itemId === i.id ? l.qty : 0), 0)
@@ -174,7 +175,7 @@ export function Sell() {
       const first = q && shown.find((i) => !isOut(i, taken(i)) && !((left(i) ?? 1) <= 0))
       if (/^\d{8,14}$/.test(q)) { scanned(q); closeSearch() }
       // preventDefault, or the same Enter would press Add on the sheet that opens
-      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ name: part ? 'split' : e.shiftKey && shop.qr ? 'qr' : 'cash' }) }
+      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ ...(part ? { name: 'split' } : { name: e.shiftKey && shop.qr ? 'qr' : 'cash', part: rest }) }) }
     } else if (!typing && /^\S$/.test(e.key)) search.current?.focus()
   })
 
@@ -218,13 +219,13 @@ export function Sell() {
         </div>
         <div class="cartbar">
           {!count && last ? <>
-            <span class="view num" role="status">{paidLine(last).label} <b>{money(paidLine(last).amount)}</b></span>
+            <button class="view num" onClick={() => go({ name: 'review' })}><span role="status">{paidLine(last).label} <b>{money(paidLine(last).amount)}</b></span></button>
             <button class="btn" onClick={() => go({ name: 'bill', order: last })}>{t('Receipt')}</button>
           </> : <>
-            <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} disabled={!count && !draft.who} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
+            <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
             {part ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}</button> : <>
-              {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr' })}>QR</button>}
-              <button class="btn" disabled={!count} onClick={() => go({ name: 'cash' })}>{t('Cash')}</button></>}
+              {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr', part: rest })}>QR</button>}
+              <button class="btn" disabled={!count} onClick={() => go({ name: 'cash', part: rest })}>{t('Cash')}</button></>}
           </>}
         </div>
       </main>
@@ -242,10 +243,12 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const [more, setMore] = useState(false)
   const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount)
   const off = discountOf(draft.lines, draft.discount)
-  const none = !draft.lines.length, paid = paidOf(draft)
+  const none = !draft.lines.length, paid = paidOf(draft), rest = restOf(draft, shop)
+  const gifts = giftOf(draft.lines), cards = useCards() && !gifts // a gift card never buys a gift card
   const food = servesFood(shop), seated = shop.kind === 'restaurant' // the tables screen already asked where
   useKeys((e) => { if (more && e.key === 'Escape') setMore(false) })
 
+  const undoCard = async () => { try { const { payments } = await undoPart(draft.id!, draft.payments!.length - 1); setDraft((d) => ({ ...d, payments, split: undefined })) } catch { go({ name: 'split' }) } } // Split says why it cannot
   const fresh = () => { setMore(false); setDraft(emptyDraft()); onBack?.() }
   const remove = async () => {
     const go = async () => { if (draft.id) await deleteOpen(draft.id); fresh() }
@@ -266,6 +269,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
     setDraft(emptyDraft())
     await printJobs(shop.kitchen && (delta.length || newNote) ? [kitchenRows(order, delta)] : [], { name: 'tabs' })
   }
+  const sellCard = !paid && <button onClick={() => setSheet(<SellCard />)}>{t('Sell gift card')}</button> // with the items on a phone, where a second row of links would push the buttons off
   return (
     <section class="order">
       <header class="top">
@@ -298,7 +302,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           return (
             <div class="line" key={l.key}>
               {item ? <button class="name" aria-label={`${t('Options for')} ${l.name}`} onClick={() => setOptions({ item, line: l })}>{name}</button> : <span class="name">{name}</span>}
-              {paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
+              {l.gift && !paid ? <button class="iconbtn quiet" aria-label={`${t('Remove')} ${l.name} ${money(l.price)}`} onClick={() => setDraft((d) => ({ ...d, lines: setQty(d.lines, l.key, 0) }))}><Icon d={icons.x} size={18} /></button> : paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
                 const set = () => setDraft((d) => {
                   const lines = setQty(d.lines, l.key, n)
                   return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, till: true, who: d.who, customer: d.customer, booking: d.booking } // a discount must not wait for the next customer
@@ -309,29 +313,34 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
             </div>
           )
         })}
+        {onBack && <div class="links">{sellCard}</div>}
       </div>
       {draft.note && !none && <button class="note" onClick={() => setSheet(<NoteSheet />)}>{draft.note}</button>}
       <div class="totals num">
         <div class="links">
-          <button disabled={none || paid > 0} onClick={() => setSheet(<DiscountSheet />)}>{t('Discount')}</button>
+          <button disabled={paid > 0 || draft.lines.every((l) => l.gift)} onClick={() => setSheet(<DiscountSheet />)}>{t('Discount')}</button>
           <button disabled={none} onClick={() => setSheet(<NoteSheet />)}>{t('Note')}</button>
-          <button disabled={paid > 0} onClick={() => setSheet(<AmountSheet />)}>{t('Custom amount')}</button>
+          {!rest && <button disabled={paid > 0} onClick={() => setSheet(<AmountSheet />)}>{t('Custom amount')}</button>}
           <button disabled={!total} onClick={() => go({ name: 'split' })}>{t('Split')}</button>
+          {!onBack && sellCard}
+          {rest && <button onClick={() => approve(t('Owner PIN to undo the payment'), undoCard)}>{t('Undo gift card')}</button>}
           {seated && <button disabled={none} onClick={pickTable}>{t(draft.type === 'table' ? 'Move table' : 'Pick a table')}</button>}
           {seated && draft.type === 'table' && <button disabled={none} onClick={bill}>{t(shop.printer === 'none' ? 'Bill given' : 'Print bill')}</button>}
         </div>
-        {(off > 0 || tax > 0) && <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(priced.reduce((s, l) => s + l.gross, 0))}</span></div>}
+        {(off > 0 || tax > 0 || (gifts > 0 && total > gifts)) && <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(priced.reduce((s, l) => s + l.gross, -gifts))}</span></div>}
         {off > 0 && <div class="between"><span>{discountName(draft.discount)}</span><span>{money(-off)}</span></div>}
         {tax > 0 && <div class="between quiet"><span>{t('Tax')}</span><span>{money(tax)}</span></div>}
-        {paid > 0 && <div class="between"><span>{t('Paid')}</span><span>{money(-paid)}</span></div>}
+        {gifts > 0 && total > gifts && <div class="between"><span>{t('Gift cards')}</span><span>{money(gifts)}</span></div>}
+        {paid > 0 && <div class="between"><span>{t(rest ? 'Paid by gift card' : 'Paid')}</span><span>{money(-paid)}</span></div>}
         <div class="between total"><span>{t(paid ? 'Left' : 'Total')}</span><span>{money(total - paid)}</span></div>
       </div>
       <div class="foot">
         {seated && shop.kitchen && <button class="btn wide soft" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Send to kitchen')}</button>}
         <div class="ways">
-          {paid ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}{!onBack && <Kbd>Enter</Kbd>}</button> : <>
-            {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr' })}><Icon d={icons.qr} size={20} />QR</button>}
-            <button class="btn" disabled={none} onClick={() => go({ name: 'cash' })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && <Kbd>Enter</Kbd>}</button></>}
+          {paid && !rest ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}{!onBack && <Kbd>Enter</Kbd>}</button> : <>
+            {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr', part: rest })}>{!cards && <Icon d={icons.qr} size={20} />}QR</button>}
+            {cards && <button class="btn soft" onClick={() => setSheet(<PayCard />)}>{t('Gift card')}</button>}
+            <button class="btn" disabled={none} onClick={() => go({ name: 'cash', part: rest })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && !cards && <Kbd>Enter</Kbd>}</button></>}
         </div>
         {seated && shop.kitchen ? null : shop.kitchen
           ? <button class="textbtn" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Kitchen first, pay later')}</button>

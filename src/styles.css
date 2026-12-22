@@ -649,3 +649,4 @@ button.r:disabled{color:var(--quiet)}
 @media (max-width:759px) and (max-height:700px){.pin{gap:14px}.pin .pad button{height:50px}.dots i{height:56px}.lock{gap:16px}}
 .cc{font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere}
 .duo-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+@media (max-width:759px) and (max-height:680px){.lines{min-height:44px}}
