@@ -11,7 +11,7 @@ import { AmountSheet, DiscountSheet, NoteSheet } from './order-sheets'
 import { ScanButton } from './scan'
 import { stockOf } from './sizes'
 import { SizePick } from './sizes-view'
-import { dropMouseFocus, Icon, icons, Kbd, share, Sheet, Stepper, useApp, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
+import { BackBtn, dropMouseFocus, Icon, icons, Kbd, share, Sheet, Stepper, useApp, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
 
 const itemsLabel = (n: number) => (n === 1 ? t('1 item') : t('{n} items', { n }))
 
@@ -258,7 +258,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   return (
     <section class="order">
       <header class="top">
-        {onBack && <button class="iconbtn back" aria-label={t('Back')} onClick={onBack}><Icon d={icons.back} size={24} /></button>}
+        {onBack && <BackBtn onClick={onBack} />}
         <h2 class="h">{draft.who ?? (seated && draft.type !== 'here' ? where(draft) : t('Order'))}</h2>
         {token && <span class="token num">#{token}</span>}
         <button class="iconbtn" aria-label={t('More')} aria-expanded={more} disabled={none && !draft.id} onClick={() => setMore(!more)}><Icon d={icons.more} size={24} /></button>

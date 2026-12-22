@@ -135,7 +135,7 @@ export function PrintFail({ jobs, then, billNo }: { jobs: Row[][]; then: Screen;
       <div class="foot">
         <button class="btn wide" data-focus onClick={retry}>{t('Try again')}</button>
         {billNo && <button class="btn wide soft" onClick={() => share(rowsToText(jobs[0]))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>}
-        <button class="textbtn" onClick={() => go(then)}>{t('Skip')}</button>
+        <button class="textbtn" data-back onClick={() => go(then)}>{t('Skip')}</button>
       </div>
     </div>
   )

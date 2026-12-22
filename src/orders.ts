@@ -203,6 +203,16 @@ export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: 
     return row
   })
 
+// A refund by mistake, until the day is closed. The drawer and the stock go back with it.
+export const undoRefund = (id: string, now = new Date()) =>
+  db.transaction('rw', db.refunds, db.closes, db.items, db.moves, async () => {
+    const r = await db.refunds.get(id)
+    if (!r) return
+    if (r.day !== dayOf(now) || await db.closes.get(r.day)) throw new Error('that day is closed')
+    await db.refunds.delete(id)
+    if (r.restocked) for (const l of r.lines) await changeStock(l.itemId, 'refund', -l.qty, now)
+  })
+
 // Days from `back` days ago to today, oldest first
 export const lastDays = (n: number, now = new Date()) => Array.from({ length: n }, (_, i) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i))))
 

@@ -20,7 +20,7 @@ import { Options, OrderPanel, Sell } from './sell'
 import { Setup } from './setup'
 import { ShoppingList } from './stock'
 import { CloseDay, TodayTab } from './today'
-import { AppCtx, Icon, icons, Over, useApp, useKeys, useLive, usePhone, type Ctx, type OptionsFor, type Section, type Screen, type Tab } from './ui'
+import { AppCtx, Icon, icons, Over, useApp, useKeys, useLive, usePhone, type Ctx, type OptionsFor, type Section, type Screen, type Tab, pressBack, Safe } from './ui'
 
 // The first tab is named after what it opens on
 const home: Partial<Record<Shop['kind'], [string, string]>> = { restaurant: ['Tables', icons.tables], salon: ['Calendar', icons.calendar] }
@@ -85,6 +85,14 @@ export function App() {
     navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
   }, [])
 
+  // The browser's or phone's own Back closes the window on top instead of leaving the shop
+  const covered = screen.name !== 'tabs' || !!box || !!options
+  useEffect(() => { if (covered && !history.state?.open) history.pushState({ open: true }, '') }, [screen, box, options])
+  useEffect(() => {
+    addEventListener('popstate', pressBack)
+    return () => removeEventListener('popstate', pressBack)
+  }, [])
+
   useEffect(() => { if (draft.lines.length) setLast(undefined) }, [draft.lines.length])
 
   useEffect(() => {
@@ -146,13 +154,15 @@ export function App() {
     <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, moving, setMoving, section, setSection, layout, setLayout, toast: (text, undo) => setNote({ text, undo }) }}>
       <div class="app" inert={!!page || sheet}>
         <Nav />
+        <Safe key={tab} onBack={() => setTab('Sell')}>
         {first ? (shop.kind === 'salon' ? <Calendar /> : <Tables />) : tab === 'Sell' && <Sell />}
         {tab === 'Orders' && <OrdersTab />}
         {tab === 'Today' && <TodayTab />}
         {tab === 'Menu' && <MenuTab />}
         {tab === 'Settings' && <Settings />}
+        </Safe>
       </div>
-      {page && <Over key={screen.name} inert={sheet}>{page}</Over>}
+      {page && <Over key={screen.name} inert={sheet} typed={['item', 'add', 'close'].includes(screen.name)}><Safe onBack={() => go({ name: 'tabs' })}>{page}</Safe></Over>}
       {options && <Options {...options} />}
       {box}
       {note?.text && !sheet && (screen.name === 'scan' || (!page && (tab === 'Menu' || tab === 'Settings' || first))) && ( // never over the Charge bar or a Save button

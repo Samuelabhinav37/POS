@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
 import { money } from './menu'
-import { dayOf, draftOf, holdOrder, priceLines, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft } from './orders'
+import { dayOf, draftOf, holdOrder, priceLines, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
 import { billRows, rowsToText, where } from './print/receipts'
 import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useWide } from './ui'
@@ -71,6 +71,7 @@ export function BillView({ order }: { order: Order }) {
   const refunds = useRefunds(order)
   const rows = useMemo(() => billRows(order, shop, refunds), [order, shop, refunds])
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
+  const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && !(await db.closes.get(r.day)) ? r : undefined }, [refunds])
   const img = useMemo(() => renderRows(rows, 384).toDataURL(), [rows])
   return (
     <div class="screen">
@@ -80,6 +81,7 @@ export function BillView({ order }: { order: Order }) {
         {shop.printer !== 'none' && <button class="btn wide" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print receipt')}</button>}
         <button class="btn wide soft" onClick={() => share(rowsToText(rows))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>
         <button class="textbtn" disabled={!left} onClick={() => go({ name: 'refund', order })}>{t(refunds && !left ? 'Refunded' : 'Refund')}</button>
+        {recent && <button class="textbtn" onClick={() => undoRefund(recent.id)}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>
     </div>
   )
@@ -94,11 +96,11 @@ export function RefundView({ order }: { order: Order }) {
   const [pick, setPick] = useState<Record<string, number>>({})
   const [tip, setTip] = useState(false)
   const [reason, setReason] = useState('')
-  const [method, setMethod] = useState<Refund['method']>(order.payments![0].method)
+  const [method, setMethod] = useState<Refund['method']>(order.payments?.[0]?.method ?? 'cash')
   const [restock, setRestock] = useState(false) // food that left the counter is not sold again
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  if (!done) return null
+  if (!done) return <div class="screen"><Top onBack={() => go({ name: 'bill', order })} title={t('Refund')} /></div>
   const left = refundLeft(order, done), tips = tipLeft(order, done)
   const total = refundSum(refundLines(order, done, pick), tip ? tips : 0)
   const back = () => go({ name: 'bill', order })

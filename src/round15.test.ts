@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import { Dexie } from 'dexie'
 import { db, type Item, type Shop } from './db'
-import { addCash, addLine, countStock, customLine, discountOf, drawer, history, isLow, lastDays, payOrder, priceLines, receiveStock, refundLines, refundOrder, sendToKitchen, setStart, tipChoices, wasteStock, type Draft } from './orders'
+import { addCash, addLine, countStock, customLine, discountOf, drawer, history, isLow, lastDays, payOrder, priceLines, receiveStock, refundLines, refundOrder, sendToKitchen, setStart, tipChoices, undoRefund, wasteStock, type Draft } from './orders'
 import { billRows, dayCsv, dayStats, kitchenRows, rowsToText } from './print/receipts'
 
 const muffin: Item = { id: 'muffin', name: 'Muffin', price: 333, group: 'Bakery', sort: 0, stock: 10, cost: 100 }
@@ -150,4 +150,19 @@ test('a shop already on the last version keeps everything', async () => {
   old.close()
   await db.open()
   expect([await db.items.count(), await db.orders.count(), await db.refunds.count(), await db.moves.count()]).toEqual([1, 1, 0, 0])
+})
+
+test('a refund by mistake is taken back, stock and drawer with it, until the day is closed', async () => {
+  const o = await pay(order())
+  const all = { pick: { [o.lines[0].key]: 3 }, tip: false, method: 'cash' as const, reason: '', restock: true }
+  const had = await stock()
+  const r = await refundOrder(o.id, all, now)
+  expect(await stock()).toBe(had! + 3)
+  await undoRefund(r.id, now)
+  await undoRefund(r.id, now) // a second tap does nothing
+  expect([await stock(), await db.refunds.count()]).toEqual([had, 0])
+  const again = await refundOrder(o.id, all, now)
+  await db.closes.put({ day: again.day, expected: 0, counted: 0, total: 0, orders: 1, closedAt: now.getTime() })
+  await expect(undoRefund(again.id, now)).rejects.toThrow('closed')
+  expect(await db.refunds.count()).toBe(1)
 })

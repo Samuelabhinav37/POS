@@ -1,5 +1,5 @@
 import { createContext, type ComponentChildren } from 'preact'
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useContext, useEffect, useLayoutEffect, useErrorBoundary, useRef, useState } from 'preact/hooks'
 import { liveQuery } from 'dexie'
 import { db, type Item, type Order, type OrderLine, type Shop } from './db'
 import { dayOf, type Draft } from './orders'
@@ -139,11 +139,29 @@ export const icons = {
 
 export const Kbd = ({ children }: { children: string }) => <span class="kbd" aria-hidden="true">{children}</span>
 
+// One step back. In a box on a bigger screen it is an X in the corner. Clicks outside and the browser's Back press it too.
+export const BackBtn = ({ onClick }: { onClick: () => void }) => (
+  <button class="iconbtn back" data-back aria-label={t('Back')} onClick={onClick}><Icon d={icons.back} size={24} /><Icon d={icons.x} size={24} /></button>
+)
+export const pressBack = () => [...document.querySelectorAll<HTMLElement>('[data-back]')].filter((b) => b.closest('.over, .sheet')).pop()?.click()
+
+// A window that breaks still has a way out
+export function Safe({ children, onBack }: { children: ComponentChildren; onBack: () => void }) {
+  const [err] = useErrorBoundary((e) => console.error(e))
+  if (!err) return <>{children}</>
+  return (
+    <div class="screen">
+      <main class="body middle center-text"><h1 class="h">{t('This did not open')}</h1></main>
+      <div class="foot"><button class="btn wide" data-back data-focus onClick={onBack}>{t('Go back')}</button></div>
+    </div>
+  )
+}
+
 export function Top({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ComponentChildren }) {
   useKeys((e) => { if (e.key === 'Escape' && onBack && !document.querySelector('.sheet')) onBack() })
   return (
     <header class="top">
-      {onBack && <button class="iconbtn back" aria-label={t('Back')} onClick={onBack}><Icon d={icons.back} size={24} /></button>}
+      {onBack && <BackBtn onClick={onBack} />}
       <h1 class="h">{title}</h1>
       {right}
     </header>
@@ -189,9 +207,15 @@ function useFocusIn() {
   return ref
 }
 
-export const Over = ({ children, inert }: { children: ComponentChildren; inert: boolean }) => (
-  <div class="over" ref={useFocusIn()} tabIndex={-1} role="dialog" aria-modal="true" inert={inert}>{children}</div>
-)
+// `typed`: a click beside the box would lose what was typed, so there only the X closes it
+export function Over({ children, inert, typed }: { children: ComponentChildren; inert: boolean; typed: boolean }) {
+  const down = useRef<EventTarget | null>(null) // selecting text and letting go outside is not a click outside
+  return (
+    <div class="over" ref={useFocusIn()} tabIndex={-1} role="dialog" aria-modal="true" inert={inert}
+      onPointerDown={(e) => { down.current = e.target }}
+      onClick={(e) => { if (!typed && e.target === e.currentTarget && down.current === e.currentTarget) pressBack() }}>{children}</div>
+  )
+}
 
 export function Sheet({ onClose, children, label, big }: { onClose: () => void; children: ComponentChildren; label: string; big?: boolean }) {
   useKeys((e) => { if (e.key === 'Escape') onClose() })
@@ -199,7 +223,7 @@ export function Sheet({ onClose, children, label, big }: { onClose: () => void; 
     <>
       <div class="scrim" onClick={onClose} />
       <div class={big ? 'sheet big' : 'sheet'} role="dialog" aria-modal="true" aria-label={label} ref={useFocusIn()} tabIndex={-1}>
-        <button class="iconbtn x" aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
+        <button class="iconbtn x" data-back aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
         {children}
       </div>
     </>
