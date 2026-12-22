@@ -2,47 +2,86 @@ import { useState } from 'preact/hooks'
 import { db } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
-import { dayOf } from './orders'
+import { CashSheet } from './order-sheets'
+import { dayOf, drawer, lastDays, setStart } from './orders'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
-import { Kbd, Keypad, Top, download, useApp, useLive } from './ui'
+import { EditCell, Kbd, Keypad, Top, download, useApp, useLive } from './ui'
 
-const usePaidToday = () => useLive(() => db.orders.where('day').equals(dayOf()).filter((o) => o.status === 'paid').toArray())
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+const load = async (days: string[]) => {
+  const [paid, refunds, waste] = await Promise.all([
+    db.orders.where('day').anyOf(days).filter((o) => o.status === 'paid').toArray(),
+    db.refunds.where('day').anyOf(days).toArray(),
+    db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
+  ])
+  return { paid, refunds, waste, s: dayStats(paid, refunds) }
+}
 
 export function TodayTab() {
-  const { go } = useApp()
-  const paid = usePaidToday() ?? []
+  const { go, setSheet } = useApp()
+  const [span, setSpan] = useState(1)
+  const days = lastDays(span)
+  const data = useLive(() => load(days), [span, days[span - 1]])
+  const cash = useLive(() => drawer(dayOf()))
   const closed = useLive(() => db.closes.get(dayOf()))
-  const s = dayStats(paid)
-  // 7 am to 10 pm, stretched when a sale falls outside it
+  const { paid, refunds, waste, s } = data ?? { paid: [], refunds: [], waste: [], s: dayStats([]) }
+  // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
   const from = Math.min(7, ...sold), to = Math.max(22, ...sold)
-  const byHour = Array.from({ length: to - from + 1 }, (_, i) => paid.filter((_, j) => sold[j] === from + i).reduce((x, o) => x + o.bill!.total, 0))
-  const peak = Math.max(1, ...byHour)
+  const sum = (hit: (i: number) => boolean) => paid.reduce((x, o, i) => x + (hit(i) ? o.bill!.total : 0), 0)
+  const bars = span === 1 ? Array.from({ length: to - from + 1 }, (_, h) => sum((i) => sold[i] === from + h)) : days.map((d) => sum((i) => paid[i].day === d))
+  const ends = span === 1 ? [hourLabel(from), hourLabel(to)] : [dayLabel(days[0]), t('Today')]
+  const peak = Math.max(1, ...bars)
+  const thrown = new Map<string, number>()
+  waste.forEach((m) => thrown.set(m.name, (thrown.get(m.name) ?? 0) - m.n))
+  const lost = waste.reduce((x, m) => x - m.n * (m.cost ?? 0), 0)
+  const row = (label: string, n: number) => <div class="r"><span>{t(label)}</span><span class="num">{money(n)}</span></div>
+  const any = paid.length > 0 || refunds.length > 0
   return (
     <main class="page">
       <Top title={t('Today')} right={<>
-        {paid.length > 0 && <button class="btn sm soft" onClick={() => download(`receipts-${dayOf()}.csv`, dayCsv(paid))}>{t('Download CSV')}</button>}
-        {!closed && <button class="btn sm" disabled={!paid.length} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
+        {any && <button class="btn sm soft" onClick={() => download(`receipts-${span > 1 ? `${days[0]}-to-` : ''}${dayOf()}.csv`, dayCsv(paid, refunds))}>{t('Download CSV')}</button>}
+        {!closed && span === 1 && <button class="btn sm" disabled={!any} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
       </>} />
+      <div class="pills groups">{[1, 7, 30].map((n) => <button class="pill" aria-pressed={span === n} onClick={() => setSpan(n)}>{n === 1 ? t('Today') : t('{n} days', { n })}</button>)}</div>
       <div class="body halves">
         <section>
           <div class="card">
-            <div class="huge">{money(s.total)}</div>
-            <p class="quiet">{t(s.orders === 1 ? '1 order' : '{n} orders', { n: s.orders })}</p>
-            <div class="bars" role="img" aria-label={t('Sales by hour')}>{byHour.map((v) => <i data-peak={v === peak} style={{ height: `${Math.max(3, (v / peak) * 100)}%` }} />)}</div>
-            <div class="between quiet small" aria-hidden="true"><span>{hourLabel(from)}</span><span>{hourLabel(to)}</span></div>
-          </div>
-        </section>
-        <section>
-          <div class="rows">
-            <div class="r"><span>{t('Cash')}</span><span class="num">{money(s.cash)}</span></div>
-            <div class="r"><span>QR</span><span class="num">{money(s.qr)}</span></div>
-            {closed && <div class="r"><span>{t('Counted at close')}</span><span class="num">{money(closed.counted)}</span></div>}
+            <div class="kpis">
+              <div><small>{t('Sales')}</small><b class="num">{money(s.total)}</b></div>
+              <div><small>{t('Orders')}</small><b class="num">{s.orders}</b></div>
+              <div><small>{t('Average order')}</small><b class="num">{money(s.orders ? Math.round(paid.reduce((x, o) => x + o.bill!.total, 0) / s.orders) : 0)}</b></div>
+              {s.profit !== undefined && <div><small>{t(s.allCosted ? 'You keep' : 'You keep, items with a cost')}</small><b class="num">{money(s.profit)}</b></div>}
+            </div>
+            <div class="bars" role="img" aria-label={t(span === 1 ? 'Sales by hour' : 'Sales by day')}>{bars.map((v) => <i data-peak={v === peak} style={{ height: `${Math.max(3, (v / peak) * 100)}%` }} />)}</div>
+            <div class="between quiet small" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></div>
           </div>
           {s.top.length > 0 && <>
-            <h2 class="sec">{t('Top items')}</h2>
+            <h2 class="sec">{t('Best sellers')}</h2>
             <div class="rows">{s.top.map(([name, n]) => <div class="r"><span>{name}</span><span class="num">{n}</span></div>)}</div>
+          </>}
+        </section>
+        <section>
+          <h2 class="sec first">{t('Money')}</h2>
+          <div class="rows">
+            {row('Cash', s.cash)}{row('QR', s.qr)}
+            {s.tips > 0 && row('Tips', s.tips)}{s.discounts > 0 && row('Discounts', s.discounts)}{s.refunds > 0 && row('Refunds', s.refunds)}
+          </div>
+          {span === 1 && cash && <>
+            <h2 class="sec">{t('Cash drawer')}</h2>
+            <div class="rows on-page">
+              <div class="r"><span>{t('Started with')}</span><EditCell label={t('Started with')} before="$" inputMode="decimal" value={(cash.start / 100).toFixed(2)} save={(v) => { const c = toCents(v || '0'); return c !== null && setStart(c) }} /></div>
+              {cash.moves.map((m) => row(m.what || (m.amount < 0 ? 'Cash out' : 'Cash in'), m.amount))}
+              {row('Should be', cash.sum + s.cash)}
+              {closed && row('Counted at close', closed.counted)}
+            </div>
+            <button class="btn wide soft" style="margin-top:10px" onClick={() => setSheet(<CashSheet />)}>{t('Cash in or out')}</button>
+          </>}
+          {thrown.size > 0 && <>
+            <h2 class="sec">{t('Thrown away')}</h2>
+            <div class="rows">{[...thrown].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => <div class="r"><span>{name}</span><span class="num">{n}</span></div>)}{lost > 0 && row('Cost', lost)}</div>
           </>}
         </section>
       </div>
@@ -52,17 +91,20 @@ export function TodayTab() {
 
 export function CloseDay() {
   const { shop, go, printJobs } = useApp()
-  const paid = usePaidToday() ?? []
+  const data = useLive(() => load([dayOf()]))
+  const cash = useLive(() => drawer(dayOf()))
   const openCount = useLive(() => db.orders.where('status').equals('open').count()) ?? 0
   const [counted, setCounted] = useState('')
-  const s = dayStats(paid)
+  if (!data || !cash) return null
+  const { s } = data
+  const expected = cash.sum + s.cash
   const inDrawer = toCents(counted) ?? 0
-  const diff = inDrawer - s.cash
+  const diff = inDrawer - expected
   const close = async () => {
     if (!counted) return
-    const c = { day: dayOf(), expected: s.cash, counted: inDrawer, total: s.total, orders: s.orders, closedAt: Date.now() }
+    const c = { day: dayOf(), expected, counted: inDrawer, total: s.total, orders: s.orders, closedAt: Date.now() }
     await db.closes.put(c)
-    await printJobs(shop.printer === 'none' ? [] : [dayRows(shop, c, s)], { name: 'tabs' })
+    await printJobs(shop.printer === 'none' ? [] : [dayRows(shop, c, s, cash)], { name: 'tabs' })
   }
   return (
     <div class="screen two">
@@ -70,7 +112,7 @@ export function CloseDay() {
       <main class="body">
         <div>
           <div class="rows">
-            <div class="r"><span class="quiet">{t('Should be')}</span><span class="num">{money(s.cash)}</span></div>
+            <div class="r"><span class="quiet">{t('Should be')}</span><span class="num">{money(expected)}</span></div>
             <div class="r"><span class="quiet">{t('In drawer')}</span><span class="num">{counted ? money(inDrawer) : '—'}</span></div>
           </div>
           <div class="amount" aria-live="polite">

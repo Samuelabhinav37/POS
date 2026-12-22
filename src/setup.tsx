@@ -9,11 +9,11 @@ import { Icon, icons, Switch, Top } from './ui'
 const blank: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
 
-export const Field = ({ label, value, onInput, placeholder = label, before, after, options, ...rest }:
-  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; inputMode?: 'decimal' | 'numeric' | 'url'; autocapitalize?: 'off' }) => (
+export const Field = ({ label, value, onInput, placeholder = label, before, after, options, focus, ...rest }:
+  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; inputMode?: 'decimal' | 'numeric' | 'url'; autocapitalize?: 'off' }) => (
   <label class="field">
     {before && <span class="quiet">{before}</span>}
-    <input aria-label={label} placeholder={placeholder} value={value} onInput={(e) => onInput(e.currentTarget.value)} list={options && 'groups'} {...rest} />
+    <input data-focus={focus} aria-label={label} placeholder={placeholder} value={value} onInput={(e) => onInput(e.currentTarget.value)} list={options && 'groups'} {...rest} />
     {options && <datalist id="groups">{options.map((o) => <option value={o} />)}</datalist>}
     {after && <span class="quiet">{after}</span>}
   </label>

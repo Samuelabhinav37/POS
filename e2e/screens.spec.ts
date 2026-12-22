@@ -61,7 +61,9 @@ async function settings(page: Page) {
   await b(page, 'Settings').click()
 }
 const phone = () => test.info().project.use.viewport!.width < 760
-const charge = (page: Page) => page.locator(small() ? '.cartbar' : '.side-order').getByRole('button', { name: /^Charge/ })
+const pay = (page: Page, how: 'Cash' | 'QR') => page.locator(small() ? '.cartbar' : '.side-order').getByRole('button', { name: new RegExp(`^${how}`) })
+const sold = (page: Page) => page.locator(small() ? '.cartbar' : '.paid')
+const sheet = (page: Page) => page.locator('.sheet')
 
 test('sell with options, pay by cash and QR', async ({ page }) => {
   const errors: string[] = []
@@ -87,37 +89,33 @@ test('sell with options, pay by cash and QR', async ({ page }) => {
   await page.keyboard.press('Escape')
   if (small()) await b(page, 'Back').click()
 
-  await charge(page).click()
-  await check(page, '09-pay')
-  await b(page, /^Cash/).click()
+  await pay(page, 'Cash').click()
+  await check(page, '09-cash')
   await b(page, '2').click(); await b(page, '0').click()
   await expect(page.locator('.over')).toContainText('Still to pay')
   await expect(b(page, /^Done/)).toBeDisabled()
   await check(page, '10-cash-short')
-  await b(page, '$25').click()
-  await expect(page.locator('.over')).toContainText('$4.31')
-  await check(page, '11-cash')
-  await b(page, /^Done/).click()
-  await check(page, '12-done')
-  await b(page, /^New order/).click()
+  await b(page, '$25').click() // two taps from order to paid
+  await expect(page.locator('.over')).toHaveCount(0)
+  await expect(sold(page)).toContainText('$4.31')
+  await check(page, '12-paid')
 
   await tap(page, /^Flat white/)
-  await charge(page).click()
-  await b(page, /^QR/).click()
+  await expect(page.getByText('$4.31')).toHaveCount(0)
+  await pay(page, 'QR').click()
+  await b(page, 'Tip $2').click()
+  await expect(page.locator('.huge')).toHaveText('$6.90')
   await check(page, '13-qr')
   await b(page, /^Got it/).click()
-  await b(page, /^New order/).click()
+  await expect(sold(page)).toContainText('$6.90')
   expect(errors).toEqual([])
 })
 
 test('kitchen first, orders, receipt, today and close day', async ({ page }) => {
   await setUp(page)
   await tap(page, /^Flat white/)
-  await charge(page).click()
-  await b(page, /^Cash/).click()
-  await b(page, 'Exact').click()
-  await b(page, /^Done/).click()
-  await b(page, /^New order/).click()
+  await pay(page, 'Cash').click()
+  await b(page, /^Exact/).click()
 
   // to the kitchen first, then start another order and come back: neither is lost
   await tap(page, /^Flat white/)
@@ -217,11 +215,9 @@ test('computer keyboard: type, Enter, Enter, pay, Enter', async ({ page }) => {
   await page.keyboard.press('Enter')
   await page.keyboard.press('2')
   await expect(page.locator('.over')).toContainText('Still to pay')
-  await page.keyboard.type('20.5')
+  await page.keyboard.type('0.5')
   await page.keyboard.press('Enter')
-  await expect(page.locator('.over')).toContainText('New order')
-  await expect(page.locator('.over .huge')).toHaveText('$12.61') // 7.25 + 0.64 tax = 7.89
-  await page.keyboard.press('Enter')
+  await expect(page.locator('.paid .huge')).toHaveText('$12.61') // 7.25 + 0.64 tax = 7.89
   await expect(page.locator('.over')).toHaveCount(0)
   await expect(page.locator('.line')).toHaveCount(0)
 })
@@ -269,7 +265,16 @@ async function productList(page: Page) {
     ? r.fulfill({ json: { product: { brands: 'Doritos', product_name: 'Nacho Cheese', quantity: '9.25 oz', nutriments: { 'energy-kcal_serving': 150 }, ingredients_text: 'Corn, vegetable oil, cheddar cheese, salt, whey, monosodium glutamate, buttermilk, romano cheese', allergens_tags: ['en:milk', 'en:soybeans'] } } })
     : r.fulfill({ status: 404, json: { status: 0 } }))
 }
-const scanner = async (page: Page, code: string) => { await page.keyboard.type(code); await page.keyboard.press('Enter') }
+// Sent from inside the page, a few ms apart as a real scanner does, with what the browser would do for each key
+const scanner = (page: Page, code: string) => page.evaluate(async (keys) => {
+  for (const key of keys) {
+    const el = document.activeElement as HTMLElement
+    const go = el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    if (go && key === 'Enter') el.closest('button')?.click()
+    else if (go && el instanceof HTMLInputElement) { el.value += key; el.dispatchEvent(new InputEvent('input', { bubbles: true })) }
+    await new Promise((r) => setTimeout(r, 3))
+  }
+}, [...code, 'Enter'])
 
 test('lemonade opens its choices on one tap, and only the unusual ones are written down', async ({ page }) => {
   await setUp(page)
@@ -307,10 +312,8 @@ test('menu list: price, stock, remove and undo', async ({ page }) => {
   await page.locator('.sheet').getByRole('button', { name: /^Add/ }).click()
   await expect(b(page, /^Croissant Sold out/)).toBeDisabled()
   await check(page, '52-stock')
-  await charge(page).click()
-  await b(page, /^QR/).click()
+  await pay(page, 'QR').click()
   await b(page, /^Got it/).click()
-  await b(page, /^New order/).click()
   await b(page, /^Menu/).click()
   await expect(page.getByLabel('Croissant In stock')).toHaveValue('0')
 })
@@ -359,8 +362,8 @@ test('edit an item: facts, allergens, choices', async ({ page }) => {
   await b(page, 'Checked').click()
   await b(page, 'Add Spread').click()
   await b(page, 'Save').click()
-  await expect(b(page, 'Edit Blueberry muffin')).toContainText('410')
   await b(page, 'Edit Blueberry muffin').click()
+  await expect(over(page, 'Calories')).toHaveValue('410')
   await expect(b(page, 'Soy')).toHaveAttribute('aria-pressed', 'true')
   await expect(b(page, 'Checked')).toHaveCount(0)
   await expect(page.getByLabel('Spread options')).toHaveValue('No spread, Butter +0.50, Cream cheese +1.50')
@@ -400,16 +403,36 @@ test('scan a packaged product into the menu, then sell it by scanning', async ({
   if (small()) await page.locator('.cartbar .view').click()
   await expect(page.locator('.order:visible .line')).toHaveCount(1)
   await expect(page.locator('.order:visible')).toContainText('$11.98')
+  await scanner(page, DORITOS) // also with the order open on a phone
+  await expect(page.locator('.order:visible')).toContainText('$17.97')
+  if (small()) await b(page, 'Back').click()
+  await b(page, 'Orders').click()
+  await scanner(page, DORITOS) // and from another tab
+  await expect(pay(page, 'Cash')).toBeVisible()
+  await expect(page.locator(small() ? '.cartbar' : '.side-order')).toContainText('$26.09')
 })
 
 test('a scan on the cash screen never takes the payment', async ({ page }) => {
   await setUp(page)
   await tap(page, /^Flat white/)
-  await charge(page).click()
-  await b(page, /^Cash/).click()
+  await pay(page, 'Cash').click()
   await scanner(page, DORITOS)
-  await expect(b(page, /^Done/)).toBeVisible()
-  await expect(page.locator('.over')).not.toContainText('New order')
+  await expect(b(page, /^Exact/)).toBeVisible()
+})
+
+test('a slow scanner never takes the payment either', async ({ page }) => {
+  await setUp(page)
+  await tap(page, /^Flat white/)
+  await pay(page, 'Cash').click()
+  for (const code of [DORITOS, '01234565']) { // 12 and 8 digits, slower than the scanner check allows
+    await page.keyboard.type(code, { delay: 120 })
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Enter')
+    await expect(b(page, /^Exact/)).toBeVisible()
+    await page.waitForTimeout(600)
+  }
+  await page.keyboard.type('20') // and typing works again
+  await expect(b(page, /^Done/)).toBeEnabled()
 })
 
 test('no camera and no internet still lets you name a product', async ({ page }) => {
@@ -437,4 +460,97 @@ test('account sits at the bottom left', async ({ page }) => {
   await check(page, '59-account')
   await b(page, 'Dark look').click()
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+})
+
+test('discount, note, custom amount, then a refund', async ({ page }) => {
+  await setUp(page)
+  await tap(page, /^Flat white/)
+  await tap(page, /^Flat white/)
+  if (small()) await page.locator('.cartbar .view').click()
+  const order = page.locator('.order:visible')
+  await b(page, 'Custom amount').click()
+  await sheet(page).getByLabel('Price').fill('11')
+  await sheet(page).getByLabel('What is it').fill('Birthday cake')
+  await check(page, '60-custom')
+  await sheet(page).getByRole('button', { name: /^Add/ }).click()
+  await b(page, 'Note').click()
+  await page.keyboard.type('No nuts') // the field is ready to type in
+  await page.keyboard.press('Enter')
+  await b(page, 'Discount').click()
+  await b(page, '10%').click()
+  await check(page, '61-discount')
+  await b(page, 'Take $2.00 off').click()
+  await check(page, '62-order-extras')
+  await expect(order).toContainText('No nuts')
+  await expect(order.locator('.total')).toContainText('$19.60') // 20.00 - 2.00 + 1.60 tax
+  await order.getByRole('button', { name: /^Cash/ }).click()
+  await b(page, 'Tip 15%').click()
+  await expect(page.locator('.over h1')).toContainText('$22.30')
+  await b(page, 'Other tip').click()
+  await page.keyboard.type('5')
+  await expect(page.locator('.over h1')).toContainText('$24.60')
+  await check(page, '63-tip')
+  await b(page, /^Exact/).click()
+
+  await b(page, 'Orders').click()
+  await page.getByLabel('Find a past order').fill('birthday')
+  await b(page, /^#1 /).click()
+  await b(page, 'Refund').click()
+  await b(page, 'More Flat white').click()
+  await b(page, 'Not happy').click()
+  await expect(b(page, 'Refund $4.41')).toBeVisible() // 4.50 - 10% + tax
+  await check(page, '64-refund')
+  const sizes = await page.locator('.choose').first().locator('button').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)))
+  expect(new Set(sizes).size).toBe(1)
+  await b(page, 'Refund $4.41').click()
+  await expect(page.getByRole('img', { name: /Refund.*-4\.41/ })).toBeVisible()
+  await b(page, 'Refund').click()
+  await b(page, 'All').click()
+  await b(page, 'Refund $20.19').click()
+  await expect(b(page, 'Refunded')).toBeDisabled()
+  await b(page, 'Back').click()
+
+  await b(page, 'Today').click()
+  await page.getByLabel('Started with').fill('100')
+  await b(page, 'Cash in or out').click()
+  await page.keyboard.type('15')
+  await sheet(page).getByLabel('What for').fill('Milk')
+  await check(page, '65-cash-out')
+  await b(page, 'Save').click()
+  await expect(page.locator('.r', { hasText: 'Should be' })).toContainText('$85.00')
+  await check(page, '66-today')
+  await b(page, '7 days').click()
+  await check(page, '67-week')
+})
+
+test('stock: delivery, waste, running low, shopping list', async ({ page }) => {
+  await setUp(page)
+  await b(page, 'Menu').click()
+  await b(page, 'Count Croissant').click()
+  await page.getByLabel('Croissant In stock').fill('6')
+  await page.keyboard.press('Enter')
+  await b(page, 'Delivery or waste Croissant').click()
+  await sheet(page).getByLabel('Supplier').fill('City Bakery')
+  await sheet(page).getByLabel('Costs you').fill('1.20')
+  await page.keyboard.press('Enter')
+  await check(page, '70-delivery')
+  await b(page, 'Waste').click()
+  await page.getByLabel('How many').fill('3')
+  await check(page, '71-waste')
+  await b(page, 'Save, 3 left').click()
+  await b(page, /^Running low/).click()
+  await expect(page.locator('.it:not(.hd)')).toHaveCount(1)
+  await check(page, '72-low')
+  await b(page, 'Shopping list').click()
+  await b(page, 'More Croissant').click()
+  await expect(page.locator('.over')).toContainText('City Bakery')
+  await expect(page.locator('.over')).toContainText('$13.20')
+  await check(page, '73-list')
+  await b(page, 'It all arrived').click()
+  await expect(page.getByLabel('Croissant In stock')).toHaveValue('14')
+  await b(page, 'Undo').click()
+  await expect(page.getByLabel('Croissant In stock')).toHaveValue('3')
+  await b(page, 'Delivery or waste Croissant').click()
+  await expect(sheet(page)).toContainText('Thrown away, spoiled')
+  await expect(sheet(page)).toContainText('$2.60') // 3.80 - 1.20
 })

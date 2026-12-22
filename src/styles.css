@@ -84,7 +84,7 @@ small{display:block;font-size:14px;color:var(--quiet)}
 .search input::-webkit-search-cancel-button{display:none}
 .search input::placeholder,.field input::placeholder,.table-no::placeholder{color:var(--quiet);opacity:1}
 .search:focus-within{box-shadow:inset 0 0 0 var(--edge-on) var(--ink)}
-@media (max-width:759px){.cartbar .view{padding:0 0 0 12px;column-gap:10px}.cartbar .btn{padding:0 18px}.groups .pill{padding:0 14px;font-size:15px}.top[data-searching=false] .search,.top[data-searching=true] .shop-name{display:none}}
+@media (max-width:759px){.cartbar{gap:8px}.cartbar .view{padding:0 0 0 12px;column-gap:10px}.groups .pill{padding:0 14px;font-size:15px}.top[data-searching=false] .search,.top[data-searching=true] .shop-name{display:none}}
 @media (min-width:760px){.mid .top .shop-name{display:none}}
 .kbd{display:none;height:24px;padding:0 7px;align-items:center;border-radius:6px;border:1px solid;font-size:12px;opacity:.65}
 @media (min-width:1080px) and (hover:hover) and (pointer:fine){.kbd{display:inline-flex}}
@@ -118,7 +118,9 @@ small{display:block;font-size:14px;color:var(--quiet)}
 .pager .iconbtn{color:var(--ink)}
 .cartbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 var(--pad) 16px;padding:8px;border-radius:99px;background:var(--ink);color:var(--on-ink)}
 .cartbar .view{flex:1;min-width:0;height:48px;line-height:48px;padding:0 16px;display:flex;flex-wrap:wrap;column-gap:12px;overflow:hidden;white-space:nowrap} /* View order drops out when there is no room */
+.cartbar b{font-weight:600}
 .cartbar u{text-underline-offset:4px}
+.cartbar .btn{height:48px;padding:0 20px}
 .cartbar .btn{background:var(--paper);color:var(--ink)}
 .cartbar :disabled{opacity:.55}
 @media (min-width:1080px){.cartbar{display:none}}
@@ -319,3 +321,47 @@ textarea:focus{box-shadow:inset 0 0 0 var(--edge-on) var(--ink)}
 @media print{body>*:not(.print-only){display:none!important}.print-only{display:block!important}@page{margin:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .over .stepper button,.over .table-no{background:var(--paper)}
+
+/* even, equal buttons for picking one of a few */
+.choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choose.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choose.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choose button{min-height:52px;padding:4px 8px;border-radius:14px;background:var(--paper);line-height:1.25;box-shadow:inset 0 0 0 var(--edge) var(--line)}
+.choose button[aria-pressed=true]{background:var(--ink);color:var(--on-ink);box-shadow:none;font-weight:500}
+/* fields inside a white sheet need the grey behind them */
+.on-page .field,.sheet .rows.on-page{background:var(--page)}
+.sheet .on-page .cell{background:var(--paper)}
+.r .cell{flex:0 1 132px}
+.ways{display:flex;gap:8px}
+.ways .btn{flex:1;padding:0 12px}
+.links{display:flex;gap:20px}
+.links button{min-height:44px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px;color:var(--quiet)}
+.note{flex:none;margin:0 24px 8px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--page);text-align:left;overflow-wrap:anywhere}
+.paid{padding:32px 0;text-align:center;display:grid;gap:4px;justify-items:center}
+.paid .btn{margin-top:20px}
+.tips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tips button,.tips .cell{height:52px;border-radius:14px;background:var(--paper);line-height:1.2;box-shadow:inset 0 0 0 var(--edge) var(--line)}
+.tips button[aria-pressed=true]{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.tips small{font-size:13px;color:inherit;opacity:.75}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.notes .btn{padding:0 8px}
+.big-n{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;margin:20px 0}
+.big-n button{height:56px;border-radius:50%;background:var(--page);display:grid;place-items:center}
+.big-n button:disabled{opacity:.35}
+.big-n input{width:100%;min-width:0;height:64px;border:0;background:none;text-align:center;outline-offset:-2px;border-radius:12px}
+.low-n{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--danger);color:var(--paper);font-size:13px;font-weight:600;display:grid;place-items:center}
+.ol{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:12px;align-items:center;min-height:68px}
+.ol + .ol{border-top:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}
+.kpis b{display:block;font:600 26px/1.25 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
+.kpis div:first-child b{font-size:34px;line-height:1.1}
+.kpis div{display:flex;flex-direction:column;justify-content:flex-end}
+.it .stock{display:flex;align-items:center;gap:4px}
+.it .stock > :first-child{flex:1;min-width:0}
+@media (min-width:760px){.it{grid-template-columns:minmax(0,1fr) 204px 104px 48px}}
+@media (min-width:1080px){.sec.first{margin-top:0}}
+.top > .search{max-width:360px;margin-left:auto}
+.mid .top > .search,.big .top > .search{max-width:none}
+.over .note{background:var(--paper)}
+.kpis div:first-child:nth-last-child(odd){grid-column:1/-1}
+@media (max-width:759px){.page .top .btn.sm{padding:0 14px}}

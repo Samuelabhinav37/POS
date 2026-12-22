@@ -2,6 +2,7 @@
 Usage: python -I tools/library.py FoodData_Central_survey_food_json_2024-10-31.zip   (fdc.nal.usda.gov, Download Data, FNDDS)
 Line: name | price in cents | USDA food | USDA portion | choices | allergens | ingredients
 Portion "12x1 fl oz" multiplies. "-" as the USDA food means no honest match, so no calories.
+Brand-name packs carry a name and price only: ingredients are read from the pack by scanning it.
 Prices, ingredients and allergens are typical starting points written here; the shop checks them."""
 import json, pathlib, sys, zipfile
 
@@ -149,6 +150,230 @@ Tiramisu | 850 | Tiramisu | 1 piece | | Milk, Eggs, Wheat | Mascarpone, ladyfing
 # Beer and wine > Drinks
 Beer | 700 | Beer | 1 can | | Wheat | Water, barley, hops, yeast
 House wine | 900 | Wine, red | 5x1 fl oz | | | Grapes, sulfites
+# Pizza > Pizza
+Margherita pizza | 1600 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, basil, olive oil, yeast, salt
+Sausage pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pork sausage, yeast, salt
+Supreme pizza | 1950 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, peppers, onions, yeast, salt
+Veggie pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, peppers, onions, mushrooms, olives, yeast, salt
+Hawaiian pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, ham, pineapple, yeast, salt
+Meat lovers pizza | 1995 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, ham, bacon, yeast, salt
+Barbecue chicken pizza | 1895 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, chicken, barbecue sauce, mozzarella, red onions, yeast, salt
+Buffalo chicken pizza | 1895 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, chicken, buffalo sauce, mozzarella, yeast, salt
+White pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, ricotta, mozzarella, garlic, olive oil, yeast, salt
+Mushroom pizza | 1700 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, mushrooms, yeast, salt
+Slice of cheese pizza | 375 | - | | Warmed | Milk, Wheat | Wheat flour, tomatoes, mozzarella, yeast, salt
+Slice of pepperoni pizza | 450 | - | | Warmed | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, yeast, salt
+Calzone | 1295 | - | |  | Milk, Wheat | Wheat flour, ricotta, mozzarella, ham, tomatoes, yeast, salt
+Garlic knots | 650 | - | |  | Milk, Wheat | Wheat flour, butter, garlic, parmesan, yeast, salt
+# Tacos and Mexican > Mexican
+Chicken taco | 425 | - | | Heat |  | Corn tortilla, chicken, onions, cilantro, salsa
+Beef taco | 425 | - | | Heat |  | Corn tortilla, beef, onions, cilantro, salsa
+Carnitas taco | 450 | - | | Heat |  | Corn tortilla, pork, onions, cilantro, salsa
+Al pastor taco | 450 | - | | Heat |  | Corn tortilla, pork, pineapple, onions, cilantro
+Shrimp taco | 525 | - | | Heat | Shellfish | Corn tortilla, shrimp, cabbage, lime, salsa
+Bean taco | 395 | - | | Heat |  | Corn tortilla, black beans, onions, cilantro, salsa
+Chicken burrito | 1295 | - | | Heat | Milk, Wheat | Wheat tortilla, chicken, rice, beans, cheese, salsa
+Bean and cheese burrito | 1050 | - | | Heat | Milk, Wheat | Wheat tortilla, beans, rice, cheese, salsa
+Quesadilla | 1095 | - | | Filling | Milk, Wheat | Wheat tortilla, cheese, onions, peppers
+Enchiladas | 1450 | - | | Filling, Heat | Milk | Corn tortillas, cheese, enchilada sauce, onions
+Fajitas | 1795 | - | | Filling | Wheat | Peppers, onions, wheat tortillas, spices
+Taco salad | 1295 | - | | Filling | Milk, Wheat | Lettuce, wheat tortilla, beans, cheese, tomatoes, salsa
+Chips and salsa | 550 | - | |  |  | Corn tortilla chips, tomatoes, onions, chili, cilantro
+Guacamole and chips | 895 | - | |  |  | Avocado, corn tortilla chips, onions, lime, cilantro
+Queso and chips | 795 | - | |  | Milk | Corn tortilla chips, cheese, milk, chili
+Elote | 550 | - | | Heat | Milk, Eggs | Corn, mayonnaise, cheese, chili, lime
+Mexican rice | 395 | - | |  |  | Rice, tomatoes, onions, garlic
+Refried beans | 395 | - | |  |  | Pinto beans, vegetable oil, onions
+Churros | 695 | - | |  | Milk, Eggs, Wheat | Wheat flour, sugar, eggs, milk, cinnamon, vegetable oil
+# Bowls and salads > Bowls and salads
+Burrito bowl | 1295 | - | | Filling, Heat | Milk | Rice, black beans, corn, cheese, salsa, lettuce
+Poke bowl | 1695 | - | | Heat | Fish, Soy, Sesame | Rice, raw tuna, soy sauce, cucumber, avocado, sesame seeds
+Teriyaki bowl | 1395 | - | | Filling | Soy, Wheat, Sesame | Rice, teriyaki sauce, broccoli, carrots, sesame seeds
+Grain bowl | 1395 | - | |  |  | Quinoa, chickpeas, sweet potato, kale, olive oil, lemon
+Mediterranean bowl | 1395 | - | | Filling | Milk, Sesame | Rice, hummus, cucumber, tomatoes, feta, olives
+Acai bowl | 1195 | - | |  | Tree nuts | Acai, banana, berries, coconut, almond granola
+Yogurt parfait | 750 | - | |  | Milk, Tree nuts | Yogurt, berries, almond granola, honey
+Oatmeal bowl | 695 | - | |  | Milk | Oats, milk, banana, brown sugar
+Cobb salad | 1495 | - | |  | Milk, Eggs | Lettuce, chicken, bacon, egg, avocado, blue cheese, tomatoes
+Greek salad | 1195 | - | |  | Milk | Cucumber, tomatoes, feta, olives, red onions, olive oil
+Garden salad | 895 | - | |  |  | Lettuce, tomatoes, cucumber, carrots, dressing
+Chicken caesar salad | 1395 | - | |  | Milk, Eggs, Fish, Wheat | Lettuce, chicken, parmesan, croutons, caesar dressing
+Kale salad | 1195 | - | |  | Milk, Tree nuts | Kale, parmesan, almonds, lemon, olive oil
+Caprese salad | 1195 | - | |  | Milk | Tomatoes, mozzarella, basil, olive oil
+Asian chicken salad | 1395 | - | |  | Soy, Wheat, Sesame, Peanuts | Cabbage, chicken, carrots, peanuts, sesame seeds, soy dressing
+# Asian > Asian
+Fried rice | 1195 | - | | Filling | Eggs, Soy, Wheat | Rice, eggs, peas, carrots, soy sauce
+Lo mein | 1295 | - | | Filling | Eggs, Soy, Wheat | Wheat noodles, cabbage, carrots, soy sauce
+Pad thai | 1450 | - | | Filling, Heat | Eggs, Fish, Soy, Peanuts | Rice noodles, eggs, bean sprouts, peanuts, fish sauce
+Ramen | 1495 | - | | Heat | Eggs, Soy, Wheat | Wheat noodles, pork broth, pork, egg, soy sauce, scallions
+Pho | 1495 | - | |  | Fish | Rice noodles, beef broth, beef, herbs, bean sprouts, fish sauce
+Orange chicken | 1395 | - | |  | Eggs, Soy, Wheat | Chicken, wheat flour, eggs, orange sauce, soy sauce
+General Tso's chicken | 1395 | - | | Heat | Eggs, Soy, Wheat | Chicken, wheat flour, eggs, soy sauce, chili
+Beef and broccoli | 1495 | - | |  | Soy, Wheat | Beef, broccoli, soy sauce, garlic
+Kung pao chicken | 1395 | - | | Heat | Soy, Wheat, Peanuts | Chicken, peanuts, peppers, soy sauce, chili
+Spring rolls | 695 | - | |  | Wheat, Soy | Wheat wrappers, cabbage, carrots, vegetable oil
+Dumplings | 895 | - | |  | Wheat, Soy | Wheat wrappers, pork, cabbage, ginger, soy sauce
+Edamame | 595 | - | |  | Soy | Soybeans, salt
+Miso soup | 450 | - | |  | Soy, Fish | Soybean paste, tofu, seaweed, fish stock
+California roll | 995 | - | |  | Shellfish, Fish, Eggs, Wheat, Soy, Sesame | Rice, imitation crab, avocado, cucumber, seaweed, mayonnaise
+Spicy tuna roll | 1095 | - | |  | Fish, Eggs, Soy, Sesame | Rice, raw tuna, chili mayonnaise, cucumber, seaweed
+Salmon roll | 1095 | - | |  | Fish | Rice, raw salmon, seaweed
+White rice | 300 | - | |  |  | Rice, water
+Tikka masala with rice | 1550 | - | | Filling, Heat | Milk | Rice, tomatoes, cream, onions, spices
+Samosa | 595 | - | |  | Wheat | Wheat flour, potatoes, peas, spices, vegetable oil
+Naan | 395 | - | |  | Milk, Wheat | Wheat flour, yogurt, butter, yeast
+# Kids > Kids
+Kids burger | 795 | - | | Side | Wheat, Milk, Eggs | Beef, wheat bun
+Kids cheeseburger | 850 | - | | Side | Wheat, Milk, Eggs | Beef, cheese, wheat bun
+Chicken nuggets | 795 | - | | Side | Wheat | Chicken, wheat flour, vegetable oil
+Chicken tenders | 895 | - | | Side | Wheat, Eggs, Milk | Chicken, wheat flour, eggs, milk, vegetable oil
+Kids mac and cheese | 695 | - | |  | Milk, Wheat | Wheat pasta, cheese, milk, butter
+Kids grilled cheese | 650 | - | | Side | Milk, Wheat | Wheat bread, cheese, butter
+Kids pasta | 695 | - | |  | Milk, Wheat | Wheat pasta, tomatoes, parmesan
+Kids pizza | 795 | - | |  | Milk, Wheat | Wheat flour, tomatoes, mozzarella
+Corn dog | 595 | - | | Side | Wheat, Eggs, Milk | Beef hot dog, corn meal, wheat flour, eggs, milk
+Hot dog | 595 | - | | Side | Wheat | Beef hot dog, wheat bun
+Kids quesadilla | 695 | - | |  | Milk, Wheat | Wheat tortilla, cheese
+Apple slices | 295 | - | |  |  | Apples
+# Mains > Mains
+Bacon cheeseburger | 1650 | - | | Cooked, Side | Milk, Eggs, Wheat | Beef, bacon, cheese, wheat bun, lettuce, tomatoes
+Mushroom Swiss burger | 1595 | - | | Cooked, Side | Milk, Eggs, Wheat | Beef, mushrooms, Swiss cheese, wheat bun
+Turkey burger | 1450 | - | | Side | Eggs, Wheat, Milk | Turkey, wheat bun, lettuce, tomatoes
+Grilled chicken sandwich | 1395 | - | | Side | Eggs, Wheat, Milk | Chicken, wheat bun, lettuce, tomatoes, mayonnaise
+Philly cheesesteak | 1495 | - | | Side | Milk, Wheat | Beef, cheese, onions, wheat roll
+Meatball sub | 1395 | - | | Side | Milk, Eggs, Wheat | Beef, tomatoes, mozzarella, breadcrumbs, wheat roll
+Italian sub | 1350 | - | | Side | Milk, Wheat | Ham, salami, provolone, lettuce, wheat roll
+Pulled pork sandwich | 1395 | - | | Side | Wheat | Pork, barbecue sauce, wheat bun
+Lobster roll | 2695 | - | | Side | Shellfish, Eggs, Wheat, Milk | Lobster, mayonnaise, butter, wheat roll
+Mac and cheese | 1295 | - | |  | Milk, Wheat | Wheat pasta, cheese, milk, butter
+Spaghetti and meatballs | 1650 | - | |  | Milk, Eggs, Wheat | Wheat pasta, beef, tomatoes, breadcrumbs, eggs, parmesan
+Fettuccine Alfredo | 1595 | - | |  | Milk, Eggs, Wheat | Wheat pasta, cream, butter, parmesan
+Chicken parmesan | 1795 | - | |  | Milk, Eggs, Wheat | Chicken, breadcrumbs, eggs, tomatoes, mozzarella
+Roast chicken | 1895 | - | | Side |  | Chicken, herbs, garlic, salt
+Barbecue ribs | 2295 | - | | Side |  | Pork ribs, barbecue sauce
+Pork chop | 1995 | - | | Side |  | Pork, herbs, salt
+Shrimp and grits | 1995 | - | |  | Shellfish, Milk | Shrimp, corn grits, cheese, butter
+Meatloaf | 1695 | - | |  | Eggs, Wheat | Beef, breadcrumbs, eggs, onions, tomatoes
+Chili | 995 | - | | Heat |  | Beef, beans, tomatoes, onions, chili
+# Sides > Sides
+Steamed broccoli | 495 | - | |  |  | Broccoli, salt
+Green beans | 495 | - | |  |  | Green beans, olive oil, garlic
+Corn on the cob | 450 | - | |  | Milk | Corn, butter
+Baked potato | 495 | - | |  | Milk | Potato, butter, sour cream
+Tater tots | 550 | - | |  |  | Potatoes, vegetable oil, salt
+Baked beans | 450 | - | |  |  | Navy beans, molasses, tomatoes
+Cornbread | 395 | - | | Warmed | Milk, Eggs, Wheat | Corn meal, wheat flour, eggs, milk, butter
+Dinner roll | 195 | - | | Warmed | Milk, Wheat | Wheat flour, butter, milk, yeast
+Potato salad | 495 | - | |  | Eggs | Potatoes, mayonnaise, celery, onions
+Hash browns | 395 | - | |  |  | Potatoes, vegetable oil, salt
+Bacon strips | 450 | - | |  |  | Pork bacon
+Sausage links | 450 | - | |  |  | Pork sausage
+# Starters > Starters
+Loaded fries | 995 | - | |  | Milk | Potatoes, cheese, bacon, sour cream, vegetable oil
+Fried pickles | 795 | - | |  | Wheat, Eggs, Milk | Pickles, wheat flour, eggs, vegetable oil
+Calamari | 1295 | - | |  | Shellfish, Wheat | Squid, wheat flour, vegetable oil, lemon
+Spinach artichoke dip | 1095 | - | |  | Milk, Wheat | Spinach, artichokes, cream cheese, wheat bread
+Bruschetta | 895 | - | |  | Wheat | Wheat bread, tomatoes, basil, garlic, olive oil
+Clam chowder | 895 | - | |  | Shellfish, Milk, Wheat | Clams, potatoes, cream, wheat flour, onions
+# Desserts > Desserts
+Chocolate cake | 795 | - | |  | Milk, Eggs, Wheat, Soy | Wheat flour, sugar, cocoa, eggs, butter, milk
+Carrot cake | 795 | - | |  | Milk, Eggs, Wheat, Tree nuts | Wheat flour, carrots, sugar, eggs, walnuts, cream cheese
+Red velvet cake | 795 | - | |  | Milk, Eggs, Wheat | Wheat flour, sugar, cocoa, eggs, cream cheese
+Cupcake | 425 | - | |  | Milk, Eggs, Wheat | Wheat flour, sugar, butter, eggs, milk
+Cannoli | 595 | - | |  | Milk, Eggs, Wheat | Wheat flour, ricotta, sugar, eggs
+Creme brulee | 850 | - | |  | Milk, Eggs | Cream, egg yolks, sugar, vanilla
+Bread pudding | 795 | - | | Warmed | Milk, Eggs, Wheat | Wheat bread, milk, eggs, sugar, raisins
+Sundae | 795 | - | |  | Milk, Tree nuts | Ice cream, chocolate syrup, whipped cream, walnuts
+Sorbet | 550 | - | |  |  | Fruit, sugar, water
+Macaron | 325 | - | |  | Milk, Eggs, Tree nuts | Almond flour, egg whites, sugar, butter
+# Cold drinks > Cold drinks
+Bottled water | 250 | - | |  |  | Water
+Lemon-lime soda | 300 | - | | Ice |  | Carbonated water, sugar, flavoring
+Orange soda | 300 | - | | Ice |  | Carbonated water, sugar, flavoring
+Root beer | 300 | - | | Ice |  | Carbonated water, sugar, flavoring
+Cream soda | 300 | - | | Ice |  | Carbonated water, sugar, vanilla flavoring
+Apple juice | 350 | - | | Ice |  | Apple juice
+Cranberry juice | 350 | - | | Ice |  | Cranberries, water, sugar
+Pineapple juice | 350 | - | | Ice |  | Pineapple juice
+Strawberry lemonade | 450 | - | | Size, Ice, Sugar |  | Water, lemon juice, strawberries, sugar
+Peach iced tea | 395 | - | | Size, Ice, Sugar |  | Black tea, water, peach syrup, ice
+Horchata | 450 | - | | Size, Ice |  | Rice, water, sugar, cinnamon
+Agua fresca | 450 | - | | Size, Ice, Sugar |  | Fruit, water, sugar, lime
+Mango lassi | 550 | - | | Ice | Milk | Yogurt, mango, sugar
+Glass of milk | 300 | - | |  | Milk | Milk
+Kombucha | 595 | - | |  |  | Tea, sugar, live cultures
+# Coffee > Coffee
+Double espresso | 375 | - | | Extras |  | Espresso
+Cortado | 425 | - | | Milk, Extras | Milk | Espresso, whole milk
+Mocha | 525 | - | | Size, Milk, Extras | Milk | Espresso, whole milk, chocolate syrup
+Caramel latte | 525 | - | | Size, Milk, Extras | Milk | Espresso, whole milk, caramel syrup
+Pumpkin spice latte | 575 | - | | Size, Milk, Extras | Milk | Espresso, whole milk, pumpkin syrup, spices
+Iced coffee | 395 | - | | Size, Milk, Ice | Milk | Coffee, whole milk, ice
+Iced mocha | 550 | - | | Size, Milk, Ice, Extras | Milk | Espresso, whole milk, chocolate syrup, ice
+Nitro cold brew | 550 | - | | Size, Extras |  | Coffee, water
+# Tea > Tea
+Earl Grey tea | 325 | - | | Size, Milk |  | Black tea, bergamot, water
+Peppermint tea | 325 | - | | Size |  | Peppermint, water
+Iced chai latte | 525 | - | | Size, Milk, Ice | Milk | Black tea, whole milk, sugar, spices, ice
+Iced matcha latte | 550 | - | | Size, Milk, Ice | Milk | Matcha, whole milk, sugar, ice
+# Beer and wine > Drinks
+IPA | 800 | - | |  | Wheat | Water, barley malt, hops, yeast
+Hard cider | 750 | - | |  |  | Apples, yeast
+Hard seltzer | 700 | - | |  |  | Carbonated water, alcohol, flavoring
+Sparkling wine | 1100 | - | |  |  | Grapes
+Margarita | 1200 | - | |  |  | Tequila, orange liqueur, lime juice
+Mimosa | 1000 | - | |  |  | Sparkling wine, orange juice
+Old fashioned | 1300 | - | |  |  | Whiskey, sugar, bitters
+Mojito | 1200 | - | |  |  | Rum, mint, lime juice, sugar, soda water
+Bloody Mary | 1200 | - | |  | Fish | Vodka, tomato juice, Worcestershire sauce, lemon
+# Chips and snacks > Snacks
+Lay's Classic | 199 | - | | | |
+Doritos Nacho Cheese | 199 | - | | | |
+Doritos Cool Ranch | 199 | - | | | |
+Cheetos Crunchy | 199 | - | | | |
+Flamin' Hot Cheetos | 199 | - | | | |
+Fritos | 199 | - | | | |
+Ruffles | 199 | - | | | |
+Pringles | 249 | - | | | |
+Sun Chips | 199 | - | | | |
+Takis Fuego | 229 | - | | | |
+Tostitos | 229 | - | | | |
+Popcorn | 229 | - | | | |
+Pretzels | 199 | - | | | |
+Goldfish | 199 | - | | | |
+Cheez-It | 199 | - | | | |
+Trail mix | 299 | - | | | |
+Beef jerky | 499 | - | | | |
+Granola bar | 199 | - | | | |
+Protein bar | 349 | - | | | |
+Salted peanuts | 199 | - | | | |
+# Candy and gum > Snacks
+Snickers | 179 | - | | | |
+Twix | 179 | - | | | |
+Kit Kat | 179 | - | | | |
+Reese's Cups | 179 | - | | | |
+Hershey's Bar | 179 | - | | | |
+M&M's Peanut | 179 | - | | | |
+Skittles | 179 | - | | | |
+Starburst | 179 | - | | | |
+Sour Patch Kids | 199 | - | | | |
+Gummy bears | 199 | - | | | |
+Chewing gum | 179 | - | | | |
+Mints | 199 | - | | | |
+# Cans and bottles > Drinks
+Coca-Cola can | 199 | - | | | |
+Diet Coke can | 199 | - | | | |
+Coke Zero can | 199 | - | | | |
+Pepsi can | 199 | - | | | |
+Sprite can | 199 | - | | | |
+Dr Pepper can | 199 | - | | | |
+Mountain Dew bottle | 249 | - | | | |
+Gatorade | 275 | - | | | |
+Red Bull | 349 | - | | | |
+Monster Energy | 349 | - | | | |
+Snapple | 279 | - | | | |
+Bottled iced coffee | 399 | - | | | |
+Coconut water | 349 | - | | | |
 """
 with zipfile.ZipFile(sys.argv[1]) as z:
     foods = {' '.join(f['description'].split()): f for f in json.loads(z.read('surveyDownload.json'))['SurveyFoods']}
@@ -158,7 +383,8 @@ for line in SPEC.strip().splitlines():
         cat, group = line[2:].split(' > ')
         continue
     name, price, food, portion, choices, allergens, ingredients = [x.strip() for x in line.split('|')]
-    row = dict(name=name, cat=cat, group=group, price=int(price), ingredients=ingredients)
+    row = dict(name=name, cat=cat, group=group, price=int(price))
+    if ingredients: row['ingredients'] = ingredients
     if choices: row['choices'] = choices.split(', ')
     if allergens: row['allergens'] = allergens.split(', ')
     if food != '-':
@@ -175,6 +401,8 @@ for line in SPEC.strip().splitlines():
     out.append(row)
 for b in bad: print('NOT FOUND', *b, sep='\n   ')
 if bad: sys.exit(1)
+cats = list(dict.fromkeys(r['cat'] for r in out))
+out.sort(key=lambda r: cats.index(r['cat']))  # one block per category
 assert len({r['name'] for r in out}) == len(out), 'duplicate name'
 path = pathlib.Path(__file__).parent.parent / 'src' / 'library.json'
 path.write_text('[\n' + ',\n'.join(json.dumps(r) for r in out) + '\n]\n', encoding='utf8')

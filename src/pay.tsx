@@ -3,66 +3,70 @@ import { renderSVG } from 'uqr'
 import type { Order, Payment } from './db'
 import { t } from './i18n'
 import { money, quickCash, toCents } from './menu'
-import { emptyDraft, payOrder, priceLines } from './orders'
+import { emptyDraft, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
 import { billRows, kitchenRows, rowsToText, type Row } from './print/receipts'
-import { Icon, icons, Kbd, Keypad, Sheet, Top, share, useApp, useKeys, useToken, type Screen } from './ui'
+import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Screen } from './ui'
 
 function usePay() {
-  const { shop, draft, setDraft, printJobs, go, setPaySheet } = useApp()
-  const total = priceLines(draft.lines, shop).total
+  const { shop, draft, setDraft, printJobs, go, setLast } = useApp()
+  const bill = priceLines(draft.lines, shop, draft.discount)
+  const total = bill.total + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const pay = async (p: Payment) => {
     if (busy) return
     setBusy(true)
     try {
-      const { order, delta } = await payOrder(draft, p, shop)
+      const { order, delta, newNote } = await payOrder(draft, p, shop)
       setDraft(emptyDraft())
+      setLast(order)
       const jobs = [billRows(order, shop)]
-      if (shop.kitchen && delta.length) jobs.push(kitchenRows(order, delta))
-      await printJobs(jobs, { name: 'done', order }, order.billNo)
+      if (shop.kitchen && (delta.length || newNote)) jobs.push(kitchenRows(order, delta))
+      await printJobs(jobs, { name: 'tabs' }, order.billNo) // straight back to the items; the change shows there
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e)) // the order stays as it was; nothing is half saved
     } finally {
       setBusy(false)
     }
   }
-  const back = () => { go({ name: 'tabs' }); setPaySheet(true) }
-  return { total, pay, busy, err, back }
+  const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: 'tabs' }) }
+  return { total, base: bill.taxable, pay, busy, err, back }
 }
 
-export function PaySheet() {
-  const { shop, draft, setPaySheet, go } = useApp()
-  const token = useToken(draft)
-  const total = priceLines(draft.lines, shop).total
-  const ways = [...(shop.qr ? [['qr', 'QR', icons.qr] as const] : []), ['cash', 'Cash', icons.cash] as const]
-  const open = (name: 'qr' | 'cash') => { setPaySheet(false); go({ name }) }
-  useKeys((e) => { const w = ways[Number(e.key) - 1]; if (w) open(w[0]) })
+function Tips({ base }: { base: number }) {
+  const { shop, draft, setDraft } = useApp()
+  const [own, setOwn] = useState<string>()
+  if (!(shop.tips ?? shop.kind !== 'shop') || !base) return null
+  const set = (tip?: number) => setDraft((d) => ({ ...d, tip: tip || undefined }))
+  const choices = tipChoices(base)
   return (
-    <Sheet onClose={() => setPaySheet(false)} label={t('Charge')}>
-      <div class="amount"><p class="quiet">{t('Order')} #{token}</p><div class="huge">{money(total)}</div></div>
-      <div class="stack">
-        {ways.map(([name, label, d], i) => (
-          <button class={i ? 'btn wide soft' : 'btn wide'} onClick={() => open(name)}><Icon d={d} size={20} />{t(label)}<Kbd>{String(i + 1)}</Kbd></button>
-        ))}
-      </div>
-    </Sheet>
+    <div class="tips" role="group" aria-label={t('Tip')}>
+      {choices.map(({ n, label }) => {
+        const on = own === undefined && draft.tip === n
+        return <button aria-pressed={on} aria-label={`${t('Tip')} ${label}`} onClick={(e) => { dropMouseFocus(e); setOwn(undefined); set(on ? undefined : n) }}>{label}{label.endsWith('%') && <small>{money(n)}</small>}</button>
+      })}
+      {own === undefined
+        ? <button onClick={() => { set(); setOwn('') }}>{t('Other tip')}</button>
+        : <label class="cell">$<input class="num" autofocus ref={(e) => { if (e && !own) e.focus() }} aria-label={t('Other tip')} placeholder="0" inputMode="decimal" value={own}
+            onInput={(e) => { setOwn(e.currentTarget.value); set(toCents(e.currentTarget.value) ?? undefined) }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur() }} /></label>}
+    </div>
   )
 }
 
 // The customer types the amount in their own app; the cashier checks it arrived
 export function Qr() {
   const { shop } = useApp()
-  const { total, pay, busy, err, back } = usePay()
+  const { total, base, pay, busy, err, back } = usePay()
   const svg = useMemo(() => renderSVG(shop.qr, { border: 1 }), [shop.qr])
   return (
     <div class="screen">
       <Top onBack={back} title="QR" />
       <main class="body center-text">
-        <div class="huge" style="margin:8px 0 24px">{money(total)}</div>
+        <div class="huge" style="margin:0 0 20px">{money(total)}</div>
+        <Tips base={base} />
         <div class="qr" role="img" aria-label={t('Show the QR to the customer')} dangerouslySetInnerHTML={{ __html: svg }} />
-        <p class="quiet wrap-any" style="margin-top:16px">{shop.qr.replace('https://', '')}</p>
+        <p class="quiet wrap-any" style="margin-top:12px">{shop.qr.replace('https://', '')}</p>
         {err && <p class="err" role="alert">{err}</p>}
       </main>
       <div class="foot"><button class="btn wide" data-focus disabled={busy} onClick={() => pay({ method: 'qr', amount: total })}>{t('Got it')}<Kbd>Enter</Kbd></button></div>
@@ -70,59 +74,38 @@ export function Qr() {
   )
 }
 
+// One tap on the note the customer hands over finishes the sale; the keypad is for anything else
 export function Cash() {
-  const { total, pay, busy, err, back } = usePay()
+  const { total, base, pay, busy, err, back } = usePay()
   const [given, setGiven] = useState('')
-  const cents = toCents(given) ?? 0
+  const cents = given ? toCents(given) ?? 0 : total
   const change = cents - total
-  const ready = !busy && !!given && change >= 0
-  const done = () => { if (ready) pay({ method: 'cash', amount: total, given: cents }) }
+  const ready = !busy && change >= 0
+  const take = (n: number) => { if (!busy && n >= total) pay({ method: 'cash', amount: total, given: n }) }
   return (
     <div class="screen two">
-      <Top onBack={back} title={t('Cash')} />
+      <Top onBack={back} title={`${t('Cash')} ${money(total)}`} />
       <main class="body">
         <div>
-          <div class="rows">
-            <div class="r"><span class="quiet">{t('Total')}</span><span class="num">{money(total)}</span></div>
-            <div class="r"><span class="quiet">{t('Given')}</span><span class="num">{given ? money(cents) : '—'}</span></div>
-          </div>
+          <Tips base={base} />
           <div class="amount" aria-live="polite">
-            <div class={given && change < 0 ? 'huge danger' : 'huge'}>{money(Math.abs(change))}</div>
-            <p class="quiet">{t(change >= 0 ? 'Change' : 'Still to pay')}</p>
+            <div class={change < 0 ? 'huge danger' : 'huge'}>{money(given ? Math.abs(change) : total)}</div>
+            <p class="quiet">{t(!given ? 'Total' : change < 0 ? 'Still to pay' : 'Change')}</p>
           </div>
-          <div class="pills wrap center">{quickCash(total).map((n) => <button class="pill num" aria-pressed={!!given && cents === n} onClick={() => setGiven((n / 100).toFixed(2))}>{n === total ? t('Exact') : `$${n / 100}`}</button>)}</div>
+          <div class="notes">{quickCash(total).filter((n) => n > total).slice(0, 3).map((n) => <button class="btn soft" disabled={busy} onClick={() => take(n)}>{money(n).replace('.00', '')}</button>)}</div>
           {err && <p class="err" role="alert">{err}</p>}
         </div>
-        <Keypad value={given} onChange={setGiven} onEnter={done} />
+        <Keypad value={given} onChange={setGiven} onEnter={() => take(cents)} />
       </main>
-      <div class="foot"><button class="btn wide" disabled={!ready} onClick={done}>{t('Done')}<Kbd>Enter</Kbd></button></div>
+      <div class="foot"><button class="btn wide" disabled={!ready} onClick={() => take(cents)}>{given ? t('Done') : `${t('Exact')} ${money(total)}`}<Kbd>Enter</Kbd></button></div>
     </div>
   )
 }
 
-export function Done({ order }: { order: Order }) {
-  const { shop, go } = useApp()
-  const p = order.payments![0]
-  const cash = p.method === 'cash'
-  return (
-    <div class="screen">
-      <main class="body middle">
-        <div class="amount">
-          <div class="huge">{money(cash ? (p.given ?? p.amount) - p.amount : p.amount)}</div>
-          <p class="quiet">{t(cash ? 'Change' : 'Paid by QR')}</p>
-        </div>
-        <div class="rows">
-          <div class="r"><span class="quiet">{t('Order')}</span><span class="num">#{order.token}</span></div>
-          <div class="r"><span class="quiet">{t('Total')}</span><span class="num">{money(order.bill!.total)}</span></div>
-          {cash && <div class="r"><span class="quiet">{t('Given')}</span><span class="num">{money(p.given ?? p.amount)}</span></div>}
-        </div>
-      </main>
-      <div class="foot">
-        <button class="btn wide" data-focus onClick={() => go({ name: 'tabs' })}>{t('New order')}<Kbd>Enter</Kbd></button>
-        <button class="btn wide soft" onClick={() => share(rowsToText(billRows(order, shop)))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>
-      </div>
-    </div>
-  )
+// What the cashier needs right after a sale, beside the items until the next one is tapped
+export const paidLine = (o: Order) => {
+  const p = o.payments![0]
+  return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : { label: t('Paid by QR'), amount: p.amount }
 }
 
 export function PrintFail({ jobs, then, billNo }: { jobs: Row[][]; then: Screen; billNo?: string }) {

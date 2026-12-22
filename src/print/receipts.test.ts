@@ -48,5 +48,10 @@ test('day stats and CSV', () => {
   expect(s.top[0]).toEqual(['Flat white', 4])
   const csv = dayCsv(orders).split('\r\n')
   expect(csv).toHaveLength(3)
-  expect(csv[1]).toMatch(/^142,.*18\.3,1\.31,19\.61,CASH$/)
+  expect(csv[1]).toMatch(/^142,.*,0,18\.3,1\.31,19\.61,0,CASH$/)
+})
+
+test('a formula typed as a name stays text in the CSV', () => {
+  const evil = paid({ billNo: '=1+1' })
+  expect(dayCsv([evil]).split('\r\n')[1]).toMatch(/^'=1\+1,/)
 })

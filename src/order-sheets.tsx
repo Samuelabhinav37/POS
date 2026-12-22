@@ -1,0 +1,86 @@
+import { useState } from 'preact/hooks'
+import type { Discount } from './db'
+import { t } from './i18n'
+import { money, toCents } from './menu'
+import { addCash, customLine, discountOf } from './orders'
+import { Field } from './setup'
+import { Sheet, useApp } from './ui'
+
+export function DiscountSheet() {
+  const { draft, setDraft, setSheet } = useApp()
+  const [kind, setKind] = useState<Discount['kind']>(draft.discount?.kind ?? '%')
+  const [text, setText] = useState(!draft.discount ? '' : draft.discount.kind === '%' ? String(draft.discount.value) : (draft.discount.value / 100).toFixed(2))
+  const close = () => setSheet(undefined)
+  const value = kind === '$' ? toCents(text) : /^\d{1,3}$/.test(text) && Number(text) <= 100 ? Number(text) : null
+  const next = value ? { kind, value } : undefined
+  const save = () => { if (next) { setDraft({ ...draft, discount: next }); close() } }
+  return (
+    <Sheet onClose={close} label={t('Discount')}>
+      <form onSubmit={(e) => { e.preventDefault(); save() }}>
+        <h2 class="h">{t('Discount')}</h2>
+        <div class="choose" style="margin:16px 0 10px">{(['%', '$'] as const).map((k) => <button type="button" aria-label={t(k === '%' ? 'Percent' : 'Dollars')} aria-pressed={kind === k} onClick={() => { setKind(k); setText('') }}>{k}</button>)}</div>
+        {kind === '%' && <div class="choose four">{[5, 10, 15, 20].map((n) => <button type="button" aria-pressed={text === String(n)} onClick={() => setText(String(n))}>{n}%</button>)}</div>}
+        <div class="on-page" style="margin:10px 0 16px"><Field label={t(kind === '%' ? 'Percent off' : 'Amount off')} value={text} onInput={setText} inputMode="decimal" before={kind === '$' ? '$' : undefined} after={kind === '%' ? '%' : undefined} /></div>
+        <button class="btn wide" disabled={!next}>{next ? t('Take {n} off', { n: money(discountOf(draft.lines, next)) }) : t('Take it off')}</button>
+        {draft.discount && <button type="button" class="textbtn" onClick={() => { setDraft({ ...draft, discount: undefined }); close() }}>{t('Remove discount')}</button>}
+      </form>
+    </Sheet>
+  )
+}
+
+export function NoteSheet() {
+  const { draft, setDraft, setSheet } = useApp()
+  const [text, setText] = useState(draft.note ?? '')
+  const close = () => setSheet(undefined)
+  return (
+    <Sheet onClose={close} label={t('Note')}>
+      <form onSubmit={(e) => { e.preventDefault(); setDraft({ ...draft, note: text.trim() || undefined }); close() }}>
+        <h2 class="h">{t('Note')}</h2>
+        <div class="on-page" style="margin:16px 0"><Field focus label={t('Note')} placeholder={t('No onions, extra napkins')} value={text} onInput={setText} /></div>
+        <button class="btn wide">{t('Save')}</button>
+      </form>
+    </Sheet>
+  )
+}
+
+export function AmountSheet() {
+  const { setDraft, setSheet } = useApp()
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
+  const cents = toCents(price)
+  const close = () => setSheet(undefined)
+  return (
+    <Sheet onClose={close} label={t('Custom amount')}>
+      <form onSubmit={(e) => { e.preventDefault(); if (cents) { setDraft((d) => ({ ...d, lines: [...d.lines, customLine(name.trim() || t('Custom amount'), cents)] })); close() } }}>
+        <h2 class="h">{t('Custom amount')}</h2>
+        <div class="stack on-page" style="margin:16px 0">
+          <Field focus label={t('Price')} placeholder="0.00" value={price} onInput={setPrice} inputMode="decimal" before="$" />
+          <Field label={t('What is it')} value={name} onInput={setName} />
+        </div>
+        <button class="btn wide" disabled={!cents}>{t('Add')}{cents ? ` ${money(cents)}` : ''}</button>
+      </form>
+    </Sheet>
+  )
+}
+
+export function CashSheet() {
+  const { setSheet } = useApp()
+  const [out, setOut] = useState(true)
+  const [amount, setAmount] = useState('')
+  const [what, setWhat] = useState('')
+  const cents = toCents(amount)
+  const close = () => setSheet(undefined)
+  return (
+    <Sheet onClose={close} label={t('Cash in or out')}>
+      <form onSubmit={async (e) => { e.preventDefault(); if (cents) { await addCash(out ? -cents : cents, what.trim()); close() } }}>
+        <h2 class="h">{t('Cash in or out')}</h2>
+        <div class="choose" style="margin:16px 0 10px"><button type="button" aria-pressed={out} onClick={() => setOut(true)}>{t('Out')}</button><button type="button" aria-pressed={!out} onClick={() => setOut(false)}>{t('In')}</button></div>
+        <div class="stack on-page" style="margin-bottom:16px">
+          <Field focus label={t('Amount')} placeholder="0.00" value={amount} onInput={setAmount} inputMode="decimal" before="$" />
+          <Field label={t('What for')} value={what} onInput={setWhat} />
+        </div>
+        <button class="btn wide" disabled={!cents}>{t('Save')}</button>
+      </form>
+    </Sheet>
+  )
+}

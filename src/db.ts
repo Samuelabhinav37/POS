@@ -8,11 +8,14 @@ export type Item = { id: string; name: string; price: number; taxFree?: boolean;
   stock?: number // missing = not counted
   code?: string // barcode, 13 digits (8 for EAN-8)
   cal?: number; ingredients?: string; allergens?: string[]
+  cost?: number; supplier?: string // what the shop pays for one, in cents, and to whom
+  lowAt?: number; reorder?: number // warn at this many left; how many to buy
   typical?: boolean // the food facts are typical values nobody has checked yet
 }
 
-export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[] }
-export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number }
+export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[]; cost?: number } // itemId '' = an amount typed in at the till
+export type Discount = { kind: '%' | '$'; value: number } // percent, or cents off the order
+export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number } // amount includes the tip
 export type OrderType = 'here' | 'togo' | 'table'
 export type Order = {
   id: string
@@ -21,6 +24,10 @@ export type Order = {
   type: OrderType
   table?: string
   lines: OrderLine[]
+  discount?: Discount
+  note?: string
+  sentNote?: string // note already on a kitchen ticket
+  tip?: number
   sent: Record<string, number> // qty already on a kitchen ticket, by line key
   status: 'open' | 'paid'
   createdAt: number
@@ -29,6 +36,13 @@ export type Order = {
   payments?: Payment[]
   bill?: Priced // frozen at payment; paid orders never change
 }
+// Paid orders never change: a refund is a record of its own that points at the order
+export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number }
+export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash'; reason: string; restocked: boolean }
+// Every change of a counted item: n is the change, stock what was left after it
+export type Move = { id?: number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
+// Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
+export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean }
 export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number }
 export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
 export type Shop = {
@@ -40,6 +54,7 @@ export type Shop = {
   paper: 58 | 80
   kitchen: boolean
   printer: 'bluetooth' | 'system' | 'none'
+  tips?: boolean // missing = asked everywhere but in a shop
 }
 type Kv = { key: string; value: unknown }
 
@@ -48,6 +63,9 @@ export const db = new Dexie('pos') as Dexie & {
   orders: EntityTable<Order, 'id'>
   closes: EntityTable<DayClose, 'day'>
   kv: EntityTable<Kv, 'key'>
+  refunds: EntityTable<Refund, 'id'>
+  moves: EntityTable<Move, 'id'>
+  cash: EntityTable<CashMove, 'id'>
 }
 
 db.version(1).stores({
@@ -64,6 +82,8 @@ db.version(3).stores({ items: 'id, sort, code' }).upgrade((tx) => tx.table<Item>
   const r = LIBRARY.find((x) => slug(x.name) === i.id)
   if (r) Object.assign(i, { ...fromLibrary(r), name: i.name, price: i.price, group: i.group })
 }))
+
+db.version(4).stores({ refunds: 'id, orderId, day', moves: '++id, itemId, day', cash: 'id, day' })
 
 export const getShop = async () => (await db.kv.get('shop'))?.value as Shop | undefined
 export const saveShop = (shop: Shop) => db.kv.put({ key: 'shop', value: shop })

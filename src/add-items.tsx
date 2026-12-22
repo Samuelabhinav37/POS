@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { db } from './db'
 import { t } from './i18n'
 import { fromLibrary, LIBRARY } from './library'
-import { toCents, toStock } from './menu'
+import { money, toCents, toStock } from './menu'
 import { ScanButton } from './scan'
 import { Icon, icons, useApp, useKeys, useLive, type Screen } from './ui'
 
@@ -54,7 +54,7 @@ export function AddItems() {
               <div class="pk" data-on={!!p}>
                 <button class="pk-top" disabled={have} aria-pressed={!!p} onClick={() => toggle(r.name, r.price)}>
                   <b>{t(r.name)}</b>
-                  <small>{have ? t('On your menu') : r.cal === undefined ? '' : t('{n} calories', { n: r.cal })}</small>
+                  <small>{have ? t('On your menu') : !p && money(r.price)}</small>
                   {!have && <span class="add"><Icon d={p ? icons.minus : icons.plus} size={16} /></span>}
                 </button>
                 {p && <div class="duo">

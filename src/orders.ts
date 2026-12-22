@@ -1,7 +1,8 @@
-import { db, type Item, type Order, type OrderLine, type OrderType, type Payment, type Shop } from './db'
+import { db, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop } from './db'
+import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
 
-export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string }
+export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number }
 // Cafes and restaurants ask Here, To go or Table; shops and salons do not
 export const servesFood = (shop: Pick<Shop, 'kind'>) => shop.kind !== 'shop' && shop.kind !== 'salon'
 export const emptyDraft = (): Draft => ({ lines: [], type: 'here' })
@@ -17,8 +18,11 @@ export function addLine(lines: OrderLine[], item: Item, picks: string[] = [], qt
   const extra = chosen.reduce((s, c) => s + c.price, 0)
   const i = lines.findIndex((l) => l.key === key)
   if (i >= 0) return lines.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l))
-  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, picks: names }]
+  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, picks: names, cost: item.cost }]
 }
+
+// Something not on the menu: a name and a price typed at the till
+export const customLine = (name: string, price: number): OrderLine => ({ key: `custom:${crypto.randomUUID()}`, itemId: '', name, price, qty: 1, picks: [] })
 
 export const setQty = (lines: OrderLine[], key: string, qty: number) =>
   qty <= 0 ? lines.filter((l) => l.key !== key) : lines.map((l) => (l.key === key ? { ...l, qty } : l))
@@ -26,24 +30,76 @@ export const setQty = (lines: OrderLine[], key: string, qty: number) =>
 // Marked sold out, or counted and none left once `taken` more are on the order
 export const isOut = (i: Item, taken = 0) => !!i.soldOut || (i.stock !== undefined && i.stock - taken <= 0)
 
+// Running low, for counted items only
+export const LOW = 4
+export const isLow = (i: Item, taken = 0) => i.stock !== undefined && i.stock - taken <= (i.lowAt ?? LOW)
+
 export const countOf = (lines: OrderLine[]) => lines.reduce((s, l) => s + l.qty, 0)
 
-export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>) =>
-  priceCart({ policy: US, lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate })) })
+export function discountOf(lines: OrderLine[], d?: Discount) {
+  const sum = lines.reduce((s, l) => s + l.price * l.qty, 0)
+  return !d ? 0 : Math.min(sum, d.kind === '%' ? Math.round((sum * d.value) / 100) : d.value)
+}
+export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>, discount?: Discount) =>
+  priceCart({ policy: US, billDiscount: discountOf(lines, discount), lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate })) })
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
 export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>
   o.lines.map((l) => ({ ...l, qty: l.qty - (o.sent[l.key] ?? 0) })).filter((l) => l.qty > 0)
 
+// A note written after the first ticket still has to reach the kitchen
+const noteIsNew = (o: Order) => !!o.note && o.note !== o.sentNote
+
 const sentAll = (lines: OrderLine[]) => Object.fromEntries(lines.map((l) => [l.key, l.qty]))
 
 // Stock leaves when an order is saved, comes back when it is changed or deleted, and may go below zero:
 // a miscounted shelf must never stop a sale. Runs inside the caller's transaction.
-async function moveStock(before: OrderLine[], after: OrderLine[]) {
+async function moveStock(before: OrderLine[], after: OrderLine[], now: Date) {
   const sold = new Map<string, number>()
   for (const l of after) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) + l.qty)
   for (const l of before) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) - l.qty)
-  for (const [id, n] of sold) if (n) await db.items.where('id').equals(id).modify((i) => { if (i.stock !== undefined) i.stock -= n })
+  for (const [id, n] of sold) if (n) await changeStock(id, 'sale', -n, now)
+}
+
+// The one place stock changes, so the history always adds up
+async function changeStock(id: string, kind: Move['kind'], n: number, now: Date, why?: string) {
+  const i = await db.items.get(id)
+  if (i?.stock === undefined) return
+  const stock = i.stock + n
+  await db.items.update(id, { stock })
+  return db.moves.add({ itemId: id, name: i.name, day: dayOf(now), at: now.getTime(), kind, n, stock, why, cost: i.cost })
+}
+
+const stockTx = <T,>(run: () => Promise<T>) => db.transaction('rw', db.items, db.moves, run)
+
+// Counting an item sets its stock and starts the count; undefined stops it
+export const countStock = (id: string, stock: number | undefined, now = new Date()) => stockTx(async () => {
+  const i = await db.items.get(id)
+  if (!i || i.stock === stock) return
+  if (i.stock === undefined || stock === undefined) await db.items.update(id, { stock: stock === undefined ? undefined : 0 })
+  if (stock !== undefined) await changeStock(id, 'count', stock - (i.stock ?? 0), now)
+})
+
+export const wasteStock = (id: string, n: number, why: string, now = new Date()) => stockTx(async () => {
+  const left = (await db.items.get(id))?.stock ?? 0
+  await changeStock(id, 'waste', -Math.min(n, Math.max(0, left)), now, why)
+})
+
+// A delivery also remembers how many the shop usually buys. Returns the way back, for a tap by mistake.
+export async function receiveStock(list: { id: string; n: number }[], now = new Date()) {
+  const moves = await stockTx(async () => {
+    const ids: number[] = []
+    for (const { id, n } of list) {
+      if (n <= 0) continue
+      await db.items.where('id').equals(id).modify((i) => { i.stock ??= 0; i.reorder = n })
+      ids.push((await changeStock(id, 'delivery', n, now))!)
+    }
+    return ids
+  })
+  return () => stockTx(async () => {
+    for (const m of await db.moves.bulkGet(moves)) if (m) await db.items.where('id').equals(m.itemId).modify((i) => { if (i.stock !== undefined) i.stock -= m.n })
+    await db.moves.bulkDelete(moves)
+  })
 }
 
 async function upsertOpen(d: Draft, now: Date): Promise<Order> {
@@ -51,52 +107,112 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
   if (d.id) {
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
-    const next = { ...o, lines: d.lines, type: d.type, table: d.table }
+    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note }
     await db.orders.put(next)
-    await moveStock(o.lines, d.lines)
+    await moveStock(o.lines, d.lines, now)
     return next
   }
   const day = dayOf(now)
   const tokens = (await db.orders.where('day').equals(day).toArray()).map((x) => x.token)
-  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, sent: {}, status: 'open', createdAt: now.getTime() }
+  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
-  await moveStock([], d.lines)
+  await moveStock([], d.lines, now)
   return o
 }
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, async () => {
+  db.transaction('rw', db.orders, db.items, db.moves, async () => {
     const o = await upsertOpen(d, now)
-    const delta = kitchenDelta(o)
-    await db.orders.update(o.id, { sent: sentAll(o.lines) })
-    return { order: { ...o, sent: sentAll(o.lines) }, delta }
+    const sent = { sent: sentAll(o.lines), sentNote: o.note }
+    await db.orders.update(o.id, sent)
+    return { order: { ...o, ...sent }, delta: kitchenDelta(o), newNote: noteIsNew(o) }
   })
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, db.kv, async () => {
+  db.transaction('rw', db.orders, db.items, db.moves, db.kv, async () => {
     const o = await upsertOpen(d, now)
-    const bill = priceLines(o.lines, shop)
-    if (payment.amount !== bill.total) throw new Error('payment does not match the bill')
-    if (payment.method === 'cash' && (payment.given ?? 0) < bill.total) throw new Error('not enough cash')
+    const bill = priceLines(o.lines, shop, o.discount)
+    const tip = d.tip ?? 0
+    if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
+    if (payment.amount !== bill.total + tip) throw new Error('payment does not match the bill')
+    if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
     const seq = (((await db.kv.get('bill'))?.value as number) ?? 0) + 1
     await db.kv.put({ key: 'bill', value: seq })
     const delta = kitchenDelta(o)
-    const paid: Order = { ...o, status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments: [payment], bill, sent: sentAll(o.lines) }
+    const paid: Order = { ...o, status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments: [payment], bill, tip: tip || undefined, sent: sentAll(o.lines), sentNote: o.note }
     await db.orders.put(paid)
-    return { order: paid, delta }
+    return { order: paid, delta, newNote: noteIsNew(o) }
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
-export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, () => upsertOpen(d, now))
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, () => upsertOpen(d, now))
 
-export const deleteOpen = (id: string) =>
-  db.transaction('rw', db.orders, db.items, async () => {
+export const deleteOpen = (id: string, now = new Date()) =>
+  db.transaction('rw', db.orders, db.items, db.moves, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'open') return
     await db.orders.delete(id)
-    await moveStock(o.lines, [])
+    await moveStock(o.lines, [], now)
   })
 
-export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table })
+export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note })
+
+// How many of each line can still be refunded
+export const refundLeft = (o: Order, done: Refund[]) =>
+  Object.fromEntries(o.lines.map((l) => [l.key, l.qty - done.flatMap((r) => r.lines).reduce((s, x) => s + (x.key === l.key ? x.qty : 0), 0)]))
+export const tipLeft = (o: Order, done: Refund[]) => (o.tip ?? 0) - done.reduce((s, r) => s + r.tip, 0)
+
+// What the customer paid for the picked lines, discount and tax included. Shares are cut from the running total,
+// so refunding one by one adds up to exactly what was paid.
+export function refundLines(o: Order, done: Refund[], pick: Record<string, number>): RefundLine[] {
+  const left = refundLeft(o, done)
+  return o.lines.flatMap((l, i) => {
+    const n = pick[l.key] ?? 0
+    if (!n) return []
+    if (!Number.isInteger(n) || n < 0 || n > left[l.key]) throw new Error('more than was sold')
+    const was = l.qty - left[l.key], p = o.bill!.lines[i]
+    const share = (v: number) => Math.round((v * (was + n)) / l.qty) - Math.round((v * was) / l.qty)
+    return [{ key: l.key, itemId: l.itemId, name: l.name, qty: n, net: share(p.net), tax: share(p.tax), cost: l.cost }]
+  })
+}
+export const refundSum = (lines: RefundLine[], tip = 0) => lines.reduce((s, l) => s + l.net + l.tax, tip)
+
+export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; reason: string; restock: boolean }, now = new Date()) =>
+  db.transaction('rw', db.orders, db.refunds, db.items, db.moves, async () => {
+    const o = await db.orders.get(id)
+    if (o?.status !== 'paid') throw new Error('order is not paid')
+    const done = await db.refunds.where('orderId').equals(id).toArray()
+    const lines = refundLines(o, done, r.pick), tip = r.tip ? tipLeft(o, done) : 0
+    if (!lines.length && !tip) throw new Error('nothing to refund')
+    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount: refundSum(lines, tip), method: r.method, reason: r.reason, restocked: r.restock }
+    await db.refunds.add(row)
+    if (r.restock) for (const l of lines) await changeStock(l.itemId, 'refund', l.qty, now)
+    return row
+  })
+
+// Days from `back` days ago to today, oldest first
+export const lastDays = (n: number, now = new Date()) => Array.from({ length: n }, (_, i) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i))))
+
+export async function drawer(day: string) {
+  const start = (await db.cash.where('day').belowOrEqual(day).filter((c) => !!c.start).last())?.amount ?? 0
+  const moves = await db.cash.where('day').equals(day).filter((c) => !c.start).sortBy('at')
+  return { start, moves, sum: moves.reduce((s, m) => s + m.amount, start) }
+}
+export const setStart = (amount: number, now = new Date()) => db.cash.put({ id: `start:${dayOf(now)}`, day: dayOf(now), at: now.getTime(), amount, what: '', start: true })
+export const addCash = (amount: number, what: string, now = new Date()) => db.cash.add({ id: crypto.randomUUID(), day: dayOf(now), at: now.getTime(), amount, what })
+
+// Optional: paying without a tip takes no extra tap. Small bills get whole dollars, a percent of $4 means little.
+export const tipChoices = (base: number) => (base < 1000 ? [100, 200, 300].map((n) => ({ n, label: money(n).replace('.00', '') })) : [15, 18, 20].map((p) => ({ n: Math.round((base * p) / 100), label: `${p}%` })))
+
+// Sales of one day read as one line
+export function history(moves: Move[]): Move[] {
+  const out: Move[] = []
+  for (const m of moves) {
+    const same = m.kind === 'sale' && out.find((x) => x.kind === 'sale' && x.day === m.day)
+    if (same) same.n += m.n
+    else out.push({ ...m })
+  }
+  return out.filter((m) => m.n || m.kind === 'count')
+}

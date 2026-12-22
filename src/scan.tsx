@@ -3,20 +3,19 @@ import { cleanCode, lookup, type Product } from './barcode'
 import { db, type Item } from './db'
 import { t } from './i18n'
 import { money, toCents, toStock } from './menu'
-import { addLine } from './orders'
+import { addLine, receiveStock } from './orders'
 import { Field } from './setup'
 import { Icon, icons, Top, useApp, useLive } from './ui'
 
 // A USB or Bluetooth scanner types the digits faster than a person can, then Enter.
 // Catches that anywhere, puts back whatever field the digits landed in, and keeps the Enter from pressing anything.
-// shortcut: single digits still reach shortcuts while the pay sheet is open, revisit if cashiers scan there
 export function useScanner(onCode: (raw: string) => void) {
   const latest = useRef(onCode)
   latest.current = onCode
   useEffect(() => {
     let digits = '', at = 0, field: Element | null = null, before = ''
     const onKey = (e: KeyboardEvent) => {
-      const fast = e.timeStamp - at < 50
+      const fast = e.timeStamp - at < 80
       at = e.timeStamp
       if (/^\d$/.test(e.key)) {
         if (!fast || !digits) {
@@ -133,7 +132,8 @@ function ScanForm({ found: { code, item, product, offline }, onDone }: { found: 
     if (!ready) return
     let row: Item
     if (item) {
-      await db.items.where('id').equals(item.id).modify((i) => { i.price = cents; if (n !== undefined) i.stock = (i.stock ?? 0) + n })
+      await db.items.update(item.id, { price: cents })
+      if (n) await receiveStock([{ id: item.id, n }])
       row = { ...item, price: cents }
     } else {
       const sort = ((await db.items.orderBy('sort').last())?.sort ?? -1) + 1
@@ -161,9 +161,8 @@ function ScanForm({ found: { code, item, product, offline }, onDone }: { found: 
           <div><span class="lab">{t(item ? 'Add to stock' : 'In stock')}</span><Field label={t(item ? 'Add to stock' : 'In stock')} placeholder={t(item?.stock !== undefined ? '{n} now' : 'Not counted', { n: item?.stock ?? 0 })} value={stock} onInput={setStock} inputMode="numeric" /></div>
         </div>
         {!item && <div style="margin-top:14px"><span class="lab">{t('Group')}</span><Field label={t('Group')} value={group} onInput={setGroup} options={groups} /></div>}
-        {facts && (facts.cal !== undefined || facts.ingredients) && (
+        {facts && (facts.allergens?.length || facts.ingredients) && (
           <div class="rows" style="margin-top:16px">
-            {facts.cal !== undefined && <div class="r"><span>{t('Calories per serving')}</span><b class="num">{facts.cal}</b></div>}
             {!!facts.allergens?.length && <div class="r"><span>{t('Allergens')}</span><b>{facts.allergens.map((a) => t(a)).join(', ')}</b></div>}
             {facts.ingredients && <div class="r"><span class="grow"><small>{t('Ingredients')}</small>{facts.ingredients}</span></div>}
           </div>

@@ -16,17 +16,21 @@ export const SETS: Record<string, Option> = {
   Egg: pick('Egg', 'No egg', ['No egg'], ['Fried egg', 200], ['Poached egg', 200]),
   Sauce: pick('Sauce', 'Buffalo', ['Buffalo'], ['Barbecue'], ['Plain']),
   Cooked: pick('Cooked', 'Medium', ['Rare'], ['Medium'], ['Well done']),
+  'Pizza size': pick('Pizza size', '10 inch', ['10 inch'], ['12 inch', 300], ['14 inch', 600]),
+  Toppings: many('Toppings', ['Pepperoni', 150], ['Mushrooms', 100], ['Olives', 100], ['Extra cheese', 150]),
+  Filling: pick('Filling', 'Chicken', ['Chicken'], ['Beef'], ['Pork'], ['Vegetables']),
+  Heat: pick('Heat', 'Mild', ['Mild'], ['Medium'], ['Hot']),
   Side: pick('Side', 'Fries', ['Fries'], ['Salad'], ['Sweet potato fries', 150]),
 }
 // Food names of the nine allergens US law asks packaged food to declare
 export const ALLERGENS = ['Milk', 'Eggs', 'Wheat', 'Soy', 'Peanuts', 'Tree nuts', 'Sesame', 'Fish', 'Shellfish']
 
-type Row = { name: string; cat: string; group: string; price: number; ingredients: string; choices?: string[]; allergens?: string[]; cal?: number }
+type Row = { name: string; cat: string; group: string; price: number; ingredients?: string; choices?: string[]; allergens?: string[]; cal?: number }
 // Written by tools/library.py: typical calories from USDA FoodData Central
 export const LIBRARY: Row[] = rows
 export const slug = (name: string) => name.toLowerCase().replace(/ /g, '-')
 
 export const fromLibrary = (r: Row): Omit<Item, 'id' | 'sort'> => ({
   name: r.name, price: r.price, group: r.group, options: r.choices?.map((c) => SETS[c]),
-  cal: r.cal, ingredients: r.ingredients, allergens: r.allergens ?? [], typical: true,
+  cal: r.cal, ingredients: r.ingredients, allergens: r.ingredients ? r.allergens ?? [] : undefined, typical: r.ingredients ? true : undefined,
 })

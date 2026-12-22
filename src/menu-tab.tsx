@@ -6,20 +6,22 @@ import { choicesText, parseChoices, toCents, toRate, toStock } from './menu'
 import { getMode, setMode, type Mode } from './mode'
 import { connectPrinter, printerName } from './print/run'
 import { Field, PrinterRows, ShopFields, shopError, testPrint } from './setup'
+import { countStock, isLow } from './orders'
 import { ScanButton } from './scan'
+import { StockSheet } from './stock'
 import { EditCell, Icon, icons, Switch, Top, useApp, useLive } from './ui'
 
 // Stock where it stands: a stepper once counted, one tap to start counting
 function StockCell({ item }: { item: Item }) {
   const [counting, setCounting] = useState(false)
   const label = `${item.name} ${t('In stock')}`
-  const save = (v: string) => { const n = toStock(v); return n !== null && db.items.update(item.id, { stock: n }) }
-  const step = (by: number) => db.items.where('id').equals(item.id).modify((i) => { i.stock = (i.stock ?? 0) + by })
+  const save = (v: string) => { const n = toStock(v); return n !== null && countStock(item.id, n) }
+  const step = (by: number) => countStock(item.id, item.stock! + by)
   if (item.stock === undefined) return counting
     ? <EditCell value="" label={label} save={save} inputMode="numeric" autoFocus onDone={() => setCounting(false)} />
     : <button class="count-it" aria-label={`${t('Count')} ${item.name}`} onClick={() => setCounting(true)}>{t('Not counted')}</button>
   return (
-    <div class="st" data-zero={item.stock <= 0}>
+    <div class="st" data-zero={isLow(item)}>
       <button aria-label={`${t('One less')} ${item.name}`} disabled={item.stock <= 0} onClick={() => step(-1)}><Icon d={icons.minus} size={18} /></button>
       <EditCell value={String(item.stock)} label={label} save={save} inputMode="numeric" />
       <button aria-label={`${t('One more')} ${item.name}`} onClick={() => step(1)}><Icon d={icons.plus} size={18} /></button>
@@ -28,11 +30,14 @@ function StockCell({ item }: { item: Item }) {
 }
 
 export function MenuTab() {
-  const { shop, go, toast } = useApp()
+  const { shop, go, toast, setSheet } = useApp()
   const items = useLive(() => db.items.orderBy('sort').toArray()) ?? []
+  const [onlyLow, setOnlyLow] = useState(false)
+  const low = items.filter((i) => !i.hidden && isLow(i))
   const [pick, setGroup] = useState<string | null>(null)
   const groups = [...new Set(items.map((i) => i.group))]
   const group = pick !== null && groups.includes(pick) ? pick : null // the last item of a group may just have gone
+  const showLow = onlyLow && low.length > 0
   const remove = async (i: Item) => { await db.items.delete(i.id); toast(t('{name} removed', { name: i.name }), () => db.items.put(i)) }
   return (
     <main class="page">
@@ -42,23 +47,28 @@ export function MenuTab() {
         <span class="wide-only"><ScanButton label /></span>
         <button class="btn sm" onClick={() => go({ name: shop.kind === 'salon' ? 'item' : 'add' })}>{t(shop.kind === 'salon' ? 'Add item' : 'Add items')}</button>
       </>} />
-      {groups.length > 1 && <div class="pills groups">{[null, ...groups].map((g) => <button class="pill" aria-pressed={group === g} onClick={() => setGroup(g)}>{t(g ?? 'All')}</button>)}</div>}
+      {(groups.length > 1 || low.length > 0) && <div class="pills groups">
+        {low.length > 0 && <button class="pill" aria-pressed={showLow} onClick={() => setOnlyLow(!showLow)}>{t('Running low')}<span class="low-n num">{low.length}</span></button>}
+        {[null, ...groups].map((g) => <button class="pill" aria-pressed={!showLow && group === g} onClick={() => { setOnlyLow(false); setGroup(g) }}>{t(g ?? 'All')}</button>)}
+      </div>}
       <div class="body">
         <div class="list">
           <div class="it hd" aria-hidden="true"><span>{t('Item')}</span><span>{t('In stock')}</span><span>{t('Price')}</span></div>
-          {items.filter((i) => !group || i.group === group).map((i) => (
+          {(showLow ? low : items.filter((i) => !group || i.group === group)).map((i) => (
             <div class="it" key={i.id}>
               <button class="nm" aria-label={`${t('Edit')} ${i.name}`} onClick={() => go({ name: 'item', item: i })}>
                 <span class={i.hidden ? 'quiet' : ''}>{i.name}</span>
-                {(i.hidden || i.cal !== undefined) && <small>{i.hidden ? t('Hidden') : t('{n} calories', { n: i.cal! })}</small>}
+                {i.hidden && <small>{t('Hidden')}</small>}
               </button>
-              <div class="stock">{i.soldOut ? <button class="out" aria-label={`${t('Back on sale')} ${i.name}`} onClick={() => db.items.update(i.id, { soldOut: false })}>{t('Sold out')}</button> : <StockCell item={i} />}</div>
+              <div class="stock">{i.soldOut ? <button class="out" aria-label={`${t('Back on sale')} ${i.name}`} onClick={() => db.items.update(i.id, { soldOut: false })}>{t('Sold out')}</button> : <StockCell item={i} />}
+                {i.stock !== undefined && <button class="iconbtn quiet" aria-label={`${t('Delivery or waste')} ${i.name}`} onClick={() => setSheet(<StockSheet id={i.id} />)}><Icon d={icons.box} size={20} /></button>}</div>
               <EditCell value={(i.price / 100).toFixed(2)} label={`${i.name} ${t('Price')}`} before="$" inputMode="decimal" save={(v) => { const p = toCents(v); return p !== null && db.items.update(i.id, { price: p }) }} />
               <button class="iconbtn quiet" aria-label={`${t('Remove')} ${i.name}`} onClick={() => remove(i)}><Icon d={icons.x} size={18} /></button>
             </div>
           ))}
           {!items.length && <p class="empty">{t('Nothing here yet')}</p>}
         </div>
+        {low.length > 0 && <button class={showLow ? 'btn wide' : 'btn wide soft'} style="margin-top:16px" onClick={() => go({ name: 'list' })}>{t('Shopping list')}</button>}
       </div>
     </main>
   )
@@ -78,6 +88,7 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
   const groups = useLive(async () => [...new Set((await db.items.orderBy('sort').toArray()).map((i) => i.group))]) ?? []
   const [name, setName] = useState(item?.name ?? title ?? '')
   const [price, setPrice] = useState(item ? (item.price / 100).toFixed(2) : '')
+  const [cost, setCost] = useState(item?.cost === undefined ? '' : (item.cost / 100).toFixed(2))
   const [stock, setStock] = useState(String(item?.stock ?? ''))
   const [group, setGroup] = useState(item?.group ?? '')
   const [rows, setRows] = useState<Row[]>(() => (item?.options ?? []).map(rowOf))
@@ -88,6 +99,7 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
   const [taxFree, setTaxFree] = useState(!!item?.taxFree)
   const [soldOut, setSoldOut] = useState(!!item?.soldOut)
   const [hidden, setHidden] = useState(!!item?.hidden)
+  const paid = cost.trim() ? toCents(cost) : undefined
   const cents = toCents(price), count = toStock(stock), kcal = toStock(cal)
   const options = rows.map((r): Option => {
     const choices = parseChoices(r.text)
@@ -96,16 +108,18 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
   const names = options.flatMap((o) => o.choices.map((c) => c.name))
   const err = options.some((o) => !o.name || !o.choices.length) ? t('Give each choice a name and at least one option')
     : new Set(names).size < names.length ? t('Two options have the same name') : ''
-  const ready = !!name.trim() && !!group.trim() && cents !== null && count !== null && kcal !== null && (kcal ?? 0) >= 0 && !err
+  const ready = !!name.trim() && !!group.trim() && cents !== null && paid !== null && count !== null && kcal !== null && (kcal ?? 0) >= 0 && !err
   const back = () => go({ name: 'tabs' })
   const patch = (at: number, p: Partial<Row>) => setRows(rows.map((r, i) => (i === at ? { ...r, ...p } : r)))
   const save = async () => {
     if (!ready) return
     const sort = item?.sort ?? ((await db.items.orderBy('sort').last())?.sort ?? -1) + 1
+    const id = item?.id ?? crypto.randomUUID()
     await db.items.put({
-      ...item, id: item?.id ?? crypto.randomUUID(), name: name.trim(), price: cents, group: group.trim(), taxFree, soldOut, hidden, sort, stock: count,
+      ...item, id, cost: paid, name: name.trim(), price: cents, group: group.trim(), taxFree, soldOut, hidden, sort, stock: item ? item.stock : count,
       options: options.length ? options : undefined, cal: kcal, ingredients: ingredients.trim() || undefined, allergens, typical,
     })
+    if (item) await countStock(id, count) // through the history
     back()
   }
   const sets = presets[shop.kind].filter((s) => !rows.some((r) => r.name === s))
@@ -119,9 +133,10 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
             <div><span class="lab">{t('Name')}</span><Field label={t('Name')} placeholder="" value={name} onInput={setName} /></div>
             <div class="duo">
               <div><span class="lab">{t('Price')}</span><Field label={t('Price')} placeholder="0.00" value={price} onInput={setPrice} inputMode="decimal" before="$" /></div>
+              <div><span class="lab">{t('Costs you')}</span><Field label={t('Costs you')} placeholder="0.00" value={cost} onInput={setCost} inputMode="decimal" before="$" /></div>
+              <div><span class="lab">{t('Group')}</span><Field label={t('Group')} placeholder="" value={group} onInput={setGroup} options={groups} /></div>
               <div><span class="lab">{t('In stock')}</span><Field label={t('In stock')} placeholder={t('Not counted')} value={stock} onInput={setStock} inputMode="numeric" /></div>
             </div>
-            <div><span class="lab">{t('Group')}</span><Field label={t('Group')} placeholder="" value={group} onInput={setGroup} options={groups} /></div>
             <div>
               <span class="lab">{t('Customers can choose')}</span>
               {rows.map((r, i) => (
@@ -191,6 +206,7 @@ export function ShopEdit({ at }: { at?: 'printer' }) {
       <Top onBack={() => go({ name: 'tabs' })} title={t('Settings')} />
       <main class="body">
         <ShopFields shop={s} tax={tax} set={set} setTax={setTax} />
+        <div class="rows" style="margin-top:10px"><div class="r"><span>{t('Ask for a tip')}</span><Switch on={s.tips ?? s.kind !== 'shop'} label={t('Ask for a tip')} onChange={(tips) => set({ tips })} /></div></div>
         <h2 class="sec">{t('Look on this device')}</h2>
         <div class="pills wrap">{modes.map(([m, name]) => <button class="pill" aria-pressed={mode === m} onClick={() => { setMode(m); setModeState(m) }}>{t(name)}</button>)}</div>
         <h2 class="sec" ref={printing}>{t('Print with')}</h2>

@@ -11,10 +11,11 @@ export type Screen =
   | { name: 'tabs' }
   | { name: 'review' }
   | { name: 'qr' }
-  | { name: 'cash' }
-  | { name: 'done'; order: Order }
+  | { name: 'cash'; at?: number }
   | { name: 'printFail'; jobs: Row[][]; then: Screen; billNo?: string }
   | { name: 'bill'; order: Order }
+  | { name: 'refund'; order: Order }
+  | { name: 'list' }
   | { name: 'close' }
   | { name: 'item'; item?: Item; title?: string } // title = first guess at the name of a new item
   | { name: 'add' }
@@ -35,7 +36,9 @@ export type Ctx = {
   go: (s: Screen) => void
   printJobs: (jobs: Row[][], then: Screen, billNo?: string) => Promise<void>
   covered: boolean // something is open over the tabs
-  setPaySheet: (v: boolean) => void
+  setSheet: (s: ComponentChildren) => void // a small box over everything; undefined closes it
+  last?: Order // just paid: its change stays on screen until the next item
+  setLast: (o?: Order) => void
   setOptions: (o: OptionsFor | undefined) => void
   scanned: (raw: string) => void // a barcode from any scanner, the camera or typed in
   toast: (text: string, undo?: () => void) => void
@@ -112,6 +115,7 @@ export const icons = {
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
   scan: 'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',
   x: 'M6 6l12 12M18 6L6 18',
+  box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
   minus: 'M5 12h14',
   plus: 'M12 5v14M5 12h14',
   more: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -144,12 +148,19 @@ export function Keypad({ value, onChange, onEnter }: { value: string; onChange: 
     const next = k === '⌫' ? v.slice(0, -1) : k === '.' ? (v || '0') + k : (v === '0' ? '' : v) + k
     if (/^(\d{1,5}(\.\d{0,2})?)?$/.test(next)) onChange(now.current = next)
   }
+  const run = useRef({ digits: 0, at: 0 })
   useKeys((e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const el = e.target as HTMLElement
+    // Eight digits on end are a barcode from a slow scanner, never money: drop them and the Enter that follows
+    const r = run.current
+    if (e.timeStamp - r.at > 500 || e.key === '.') r.digits = 0
+    r.at = e.timeStamp
+    if (/^\d$/.test(e.key)) r.digits++
+    if (r.digits >= 8) { e.preventDefault(); onChange(now.current = ''); return }
     if (/^[\d.]$/.test(e.key)) press(e.key)
     else if (e.key === 'Backspace') press('⌫')
-    else if (e.key === 'Enter' && (!el.closest('button') || el.closest('.pad'))) { e.preventDefault(); onEnter() }
+    else if (e.key === 'Enter' && !e.repeat && (!el.closest('button') || el.closest('.pad'))) { e.preventDefault(); onEnter() }
   })
   return (
     <div class="pad">
@@ -200,8 +211,8 @@ export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export const dropMouseFocus = (e: MouseEvent) => { if (e.detail) (e.currentTarget as HTMLElement).blur() }
 
 // A value edited where it stands: saves on Enter or on leaving the field, puts the old one back when it makes no sense
-export function EditCell({ value, label, save, before, placeholder, inputMode, autoFocus, onDone }: {
-  value: string; label: string; save: (v: string) => Promise<unknown> | false; before?: string; placeholder?: string; inputMode: 'decimal' | 'numeric'; autoFocus?: boolean; onDone?: () => void
+export function EditCell({ value, label, save, before, placeholder, inputMode, options, autoFocus, onDone }: {
+  value: string; options?: string[]; label: string; save: (v: string) => Promise<unknown> | false; before?: string; placeholder?: string; inputMode: 'decimal' | 'numeric' | 'text'; autoFocus?: boolean; onDone?: () => void
 }) {
   const [text, setText] = useState<string>()
   const ref = useRef<HTMLInputElement>(null)
@@ -213,16 +224,17 @@ export function EditCell({ value, label, save, before, placeholder, inputMode, a
   }
   return (
     <label class="cell">
-      {before}<input ref={ref} class="num" aria-label={label} placeholder={placeholder} inputMode={inputMode} value={text ?? value}
+      {before}<input ref={ref} class="num" aria-label={label} placeholder={placeholder} inputMode={inputMode} value={text ?? value} list={options && 'known'}
         onFocus={(e) => e.currentTarget.select()} onInput={(e) => setText(e.currentTarget.value)} onBlur={leave}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = value; setText(undefined) } }} />
+      {options && <datalist id="known">{options.map((o) => <option value={o} />)}</datalist>}
     </label>
   )
 }
 
 // The device's own share sheet (Messages, Mail, WhatsApp); email where the browser has none
-export const share = (text: string) => {
-  if (!navigator.share) location.href = `mailto:?subject=${encodeURIComponent(t('Receipt'))}&body=${encodeURIComponent(text)}`
+export const share = (text: string, subject = t('Receipt')) => {
+  if (!navigator.share) location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
   else navigator.share({ text }).catch(() => {}) // closed without sending
 }
 
