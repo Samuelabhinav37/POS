@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 18 tables, receipt, refund</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+/* tables */
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:0 var(--pad) 14px 8px;overflow-x:auto;scrollbar-width:none}
+.pl{flex:none;height:48px;padding:0 18px;border-radius:99px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pl[aria-pressed=true]{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.pl small{color:inherit;opacity:.65}
+.bar .key{padding:0;margin-left:auto}
+.wrap{flex:1;min-height:0;margin:0 var(--pad) 16px 8px;display:grid;gap:20px;container-type:size;align-content:start}
+.wrap.all{grid-template-columns:1fr 1fr}
+.room{min-width:0}
+.room h2{font:500 16px/1.3 var(--sans);margin:0 0 10px;display:flex;justify-content:space-between}
+.m{position:relative;width:min(100cqw,140cqh);aspect-ratio:7/5;border-radius:20px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.all .m{width:100%}
+.m.ed{background-image:radial-gradient(var(--line) 1.2px,transparent 1.3px);background-size:calc(100%/28) calc(100%/20)}
+.m .tb{background:var(--page)}
+.m .tb[data-st=busy]{background:var(--busy)}
+.m .tb[data-st=bill]{background:var(--ink)}
+.m .tb.sel{box-shadow:0 0 0 3px var(--ink);z-index:2}
+.m .tb[data-k=wall]{background:var(--ink);border-radius:4px;min-height:6px}
+.m .tb[data-k=bar]{background:var(--fill);border-radius:10px;color:var(--quiet)}
+.m .tb[data-k=wall] b{display:none}
+.all .tb b{font-size:16px}.all .tb small{display:none}
+.tools{flex:none;margin:0 var(--pad) 20px 8px;background:var(--paper);border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:10px;min-height:76px;box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;scrollbar-width:none}
+.tools > span{color:var(--quiet);margin-right:4px}
+.tools input{width:84px;height:48px;border:0;border-radius:12px;background:var(--page);text-align:center;font:600 16px var(--sans);color:inherit}
+.tools .gap{margin-left:auto}
+.sh{flex:none;height:48px;padding:0 14px;border-radius:12px;background:var(--page);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.sh i{display:block;border:1.8px solid currentColor;height:18px;width:18px;border-radius:4px}
+.sh[data-s=Round] i{border-radius:50%}.sh[data-s=Long] i{width:26px}.sh[data-s=Large] i{width:34px}.sh[data-s=Bar] i{width:34px;height:10px;background:currentColor;opacity:.4}.sh[data-s=Wall] i{width:28px;height:0;border-radius:0}
+.sh[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.sh.del{color:var(--danger)}.sh:disabled{opacity:.4}
+.toast{z-index:50}
+/* receipt */
+.stepper .num{white-space:nowrap;min-width:52px;text-align:center}
+.papr{background:#fff;color:#111;border-radius:6px;box-shadow:0 0 0 1px var(--line);padding:24px 22px;font-size:15px;line-height:1.5;max-width:340px;margin:0 auto;text-align:left}
+.papr .c{text-align:center}.papr .nm{font:600 21px/1.3 var(--sans)}
+.papr hr{border:0;border-top:1px dashed #b9bcc2;margin:12px 0}
+.papr div.l{display:flex;justify-content:space-between;gap:16px}
+.papr .in{padding-left:22px;color:#5d6067}
+.papr .T{font:600 21px/1.5 var(--sans)}
+.papr .b{font-weight:600}
+.papr .q{display:inline-block;width:22px}
+.sum .r{min-height:44px}
+.sum .r.big{font-weight:600;font-size:18px}
+.r small.p{display:block}
+@media (max-width:759px){
+  .bar{padding-left:var(--pad)}.bar .key{display:none}
+  .wrap{margin:0 var(--pad) 12px;container-type:inline-size;overflow-y:auto}
+  .wrap.all{grid-template-columns:1fr}
+  .m{width:100%}.wrap:not(.all) .m{aspect-ratio:7/5}
+  .m .tb,.m .tb[data-round=true]{position:absolute;width:var(--w)!important;height:var(--h)!important}
+  .m .tb[data-round=true]{border-radius:50%}
+  .m .tb:not([data-round=true]){border-radius:10px}
+  .m .tb b{font-size:15px}.m .tb small{font-size:11px;line-height:1.1}.m .tb small + small{display:none}
+  .tools{margin:0;border-radius:20px 20px 0 0;flex-wrap:wrap;padding:14px var(--pad);overflow:visible}
+  .tools .gap{margin-left:0}
+}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),s0=q.get('s')
+const P={shop:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',back:'M15 5l-7 7 7 7',x:'M6 6l12 12M18 6L6 18',undo:'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2',redo:'M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10h2',bin:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',copy:'M9 9h11v11H9zM5 15H4V4h11v1',send:'M4 12a8 8 0 1 1 3.5 6.6L4 20l1.2-3.6A8 8 0 0 1 4 12z',print:'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',minus:'M6 12h12',plus:'M12 6v12M6 12h12'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const VIEWS={tables:'One floor',all:'Whole map',edit:'Edit floor',receipt:'Receipt',refund:'Refund',after:'After a refund'}
+if(!s0){
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Tables, receipt, refund</h1><div class="ctl">${Object.entries(VIEWS).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const h=Math.min(innerHeight-180,(innerWidth-90)/(1440/900+390/844));for(const [id,w,H] of [['pc',1440,900],['ph',390,844]]){const e=document.getElementById(id),z=Math.max(.3,h/H);e.style.cssText=`width:${w*z}px;height:${H*z}px`;e.firstChild.style.transform=`scale(${z})`}}
+  onresize=fit;fit();document.onclick=e=>{const b=e.target.closest('[data-k]');if(b)show(b.dataset.k)}
+  show(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'tables')
+}else{
+const T=(n,x,y,w,h,r,st,min,sum)=>({n:String(n),x,y,w,h,r:!!r,st:st||'free',min,sum,k:'table'}),D=(k,x,y,w,h)=>({n:k==='bar'?'Bar':'',x,y,w,h,k,st:'free'})
+let floors=[
+ {n:'Main',t:[D('bar',0.5,0.5,6,1),T(1,1,3,2,2,1,'busy',42,'$38.20'),T(2,4,3,2,2,1),T(3,7,3,2,2,1,'busy',12,'$14.60'),T(4,10,1,3,2,0,'bill',71,'$96.05'),T(5,10,4,3,2),D('wall',7.5,0.5,0.25,2),T(6,1,7,3,2,0,'busy',25,'$52.40'),T(7,5,7,4,2),T(8,10,7,3,2)]},
+ {n:'Patio',t:[T(20,1,1,2,2,1),T(21,4,1,2,2,1,'busy',8,'$9.75'),T(22,7,1,2,2,1),T(23,10,1,2,2,1),T(24,1,5,4,2,0,'busy',33,'$61.10'),T(25,7,5,4,2)]}]
+let f=s0==='all'?-1:0,edit=s0==='edit',sel=edit?'2':null,past=[],next=[],note='',scr=['receipt','refund','after'].includes(s0)?s0:'',pick=s0==='after'?{1:1}:{},tip=false,from=scr==='after'
+const SH={Round:[2,2,1,'table'],Square:[2,2,0,'table'],Long:[3,2,0,'table'],Large:[4,2,0,'table'],Bar:[5,1,0,'bar'],Wall:[4,.25,0,'wall']}
+const cp=o=>JSON.parse(JSON.stringify(o)),keep=()=>{past.push(cp(floors));next=[]}
+const id=t=>t.id??=(t.n||t.k+Math.random()),fits=(t,o)=>t.x>=0&&t.y>=0&&t.x+t.w<=14&&t.y+t.h<=10&&!o.some(u=>u!==t&&id(u)!==id(t)&&t.x<u.x+u.w&&u.x<t.x+t.w&&t.y<u.y+u.h&&u.y<t.y+t.h)
+floors.forEach(r=>r.t.forEach(id))
+const tb=(t,e)=>`<button class="tb${e&&sel===t.id?' sel':''}" data-id="${t.id}" data-k="${t.k}" data-st="${t.st}" data-round="${t.r}" style="--w:${t.w/14*100}%;--h:${t.h*10}%;left:${t.x/14*100}%;top:${t.y*10}%;width:var(--w);height:var(--h)"><b>${t.n}</b>${t.min&&!e?`<small>${t.min} min</small><small>${t.sum}</small>`:''}</button>`
+const free=r=>r.t.filter(t=>t.k==='table'&&t.st==='free').length
+const c=n=>(n<0?'-':'')+'$'+(Math.abs(n)/100).toFixed(2),pl=n=>c(n).replace('$','')
+// one order, priced the way the app does it
+const L=[['Iced latte',1,580,522,46,['Large','Oat']],['Flat white',2,900,810,72,[]],['Lemonade',1,390,351,31,[]]]
+const back=()=>L.map((l,i)=>{const n=pick[i]||0;return[l[0],n,Math.round(l[3]*n/l[1]),Math.round(l[4]*n/l[1])]}).filter(l=>l[1])
+const paper=ref=>{const l=(a,b,k='')=>`<div class="l ${k}"><span>${a}</span><span class="num">${b}</span></div>`,B=back(),g=B.reduce((s,x)=>s+x[2]+x[3],0)+(tip?303:0)
+return`<div class="papr"><div class="c nm">Corner Café</div><div class="c">12 Pier Road</div><hr>${l('Receipt 1','Order 1')}${l('Dec 22, 2026','1:51 AM')}<hr>${L.map(x=>l(`<span class="q">${x[1]}</span>${x[0]}`,pl(x[2]))+x[5].map(p=>`<div class="in">${p}</div>`).join('')+(x[1]>1?`<div class="in">${pl(x[2]/x[1])} each</div>`:'')).join('')}<hr>${l('Subtotal','18.70')}${l('Discount 10%','-1.87')}${l('Tax 8.875%','1.49')}${l('Tip','3.03')}${l('Total','$21.35','T')}<hr>${l('Cash','25.00')}${l('Change','3.65')}${ref?`<hr><div class="b">Refund Dec 22</div>${B.map(x=>l(`<span class="q">${x[1]}</span>${x[0]}`,pl(-x[2]))).join('')}${l('Tax',pl(-B.reduce((s,x)=>s+x[3],0)))}${tip?l('Tip','-3.03'):''}${l('Paid back in cash',pl(-g),'b')}${l('You paid',c(2135-g),'T')}`:''}<hr><div class="c">Thank you, come again</div></div>`}
+const head=(t,right='')=>`<header class="top"><button class="iconbtn back" data-a="close" aria-label="Back">${ic('back',24)}${ic('x',24)}</button><h1 class="h">${t}</h1>${right}</header>`
+const over=()=>{
+ if(scr==='refund'){const B=back(),net=B.reduce((s,x)=>s+x[2],0),tax=B.reduce((s,x)=>s+x[3],0),sum=net+tax+(tip?303:0)
+  return`<div class="screen">${head('Refund','<button class="btn sm soft" data-a="allback">All</button>')}<main class="body"><div class="rows">${L.map((x,i)=>`<div class="r"><span>${x[0]}<small>${c(x[3]/x[1])}${x[1]>1?' each':''}</small></span><span class="stepper"><button data-a="less" data-i="${i}" aria-label="Less">${ic('minus',18)}</button><span class="num">${pick[i]||0} of ${x[1]}</span><button data-a="more" data-i="${i}" aria-label="More">${ic('plus',18)}</button></span></div>`).join('')}<div class="r"><span>Tip<small>$3.03</small></span><button class="sw" role="switch" aria-checked="${tip}" aria-label="Tip" data-a="tip"><i></i></button></div></div>
+  <h2 class="sec">Pay back by</h2><div class="choose"><button aria-pressed="true">Cash</button><button aria-pressed="false">QR</button></div>
+  <h2 class="sec">Why</h2><div class="choose">${['Wrong order','Not happy','Quality','Changed mind'].map(w=>`<button aria-pressed="false">${w}</button>`).join('')}</div>
+  <div class="rows sum" style="margin-top:20px"><div class="r"><span>Items</span><span class="num">${c(net)}</span></div><div class="r"><span>Tax</span><span class="num">${c(tax)}</span></div>${tip?'<div class="r"><span>Tip</span><span class="num">$3.03</span></div>':''}<div class="r big"><span>Give back</span><span class="num">${c(sum)}</span></div></div></main>
+  <div class="foot"><button class="btn wide" ${sum?'':'disabled'} data-a="refund">Refund ${sum?c(sum):''}</button></div></div>`}
+ return`<div class="screen">${head('Receipt 1')}<main class="body">${paper(from)}</main><div class="foot"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn soft">${ic('print')}Print</button><button class="btn soft">${ic('send')}Send</button></div><button class="textbtn" data-a="${from?'unrefund':'torefund'}">${from?'Undo refund':'Refund'}</button></div></div>`}
+const draw=()=>{
+ const r=floors[f],s=r&&r.t.find(t=>t.id===sel),n=st=>floors.flatMap((x,i)=>f<0||i===f?x.t:[]).filter(t=>t.k==='table'&&t.st===st).length
+ const nav=`<nav class="nav">${[['shop','Tables'],['orders','Orders'],['today','Today'],['menu','Menu']].map(([i,t],k)=>`<button class="tab" ${(scr?k===1:k===0)?'aria-current="page"':''}>${ic(i,22)}<span>${t}</span></button>`).join('')}</nav>`
+ const top=edit?`<header class="top"><h1 class="h">${innerWidth<760?'Edit':'Edit '+r.n}</h1><button class="iconbtn paper" data-a="undo" aria-label="Undo" ${past.length?'':'disabled'}>${ic('undo')}</button><button class="iconbtn paper" data-a="redo" aria-label="Redo" ${next.length?'':'disabled'}>${ic('redo')}</button><button class="btn sm" data-a="done">Done</button></header>`
+  :`<header class="top"><h1 class="h">Tables</h1><button class="btn sm soft" data-a="edit">Edit</button><button class="btn sm">To go</button></header>`
+ const bar=`<div class="bar">${edit?'':`<button class="pl" data-f="-1" aria-pressed="${f<0}">All</button>`}${floors.map((x,i)=>`<button class="pl" data-f="${i}" aria-pressed="${f===i}">${x.n}${edit?'':`<small>${free(x)} free</small>`}</button>`).join('')}${edit?`<button class="pl" data-a="floor">${ic('plus',18)}Floor</button>`:`<div class="key"><span><i data-st="free"></i>Free <b>${n('free')}</b></span><span><i data-st="busy"></i>Eating <b>${n('busy')}</b></span><span><i data-st="bill"></i>Bill <b>${n('bill')}</b></span></div>`}</div>`
+ const map=f<0?`<div class="wrap all">${floors.map((x,i)=>`<section class="room"><h2>${x.n}</h2><div class="m" data-r="${i}">${x.t.map(t=>tb(t)).join('')}</div></section>`).join('')}</div>`:`<div class="wrap"><div class="m${edit?' ed':''}" data-r="${f}">${r.t.map(t=>tb(t,edit)).join('')}</div></div>`
+ const shape=(k,a)=>`<button class="sh" data-a="${a}" data-s="${k}" ${a==='shape'?`aria-pressed="${s.w===SH[k][0]&&s.r===!!SH[k][2]}"`:''}><i></i>${k}</button>`
+ const tools=!edit?'':`<div class="tools">${s?`${s.k==='table'?`<input aria-label="Name or number" value="${s.n}" maxlength="8" data-name>${['Round','Square','Long','Large'].map(k=>shape(k,'shape')).join('')}`:`<button class="sh" data-a="turn">Turn</button>`}<button class="sh gap" data-a="copy">${ic('copy',18)}Copy</button><button class="sh del" data-a="del" ${s.st==='free'?'':'disabled'}>${ic('bin',18)}${s.st==='free'?'Delete':'In use'}</button>`:`${Object.keys(SH).map(k=>shape(k,'add')).join('')}<button class="sh gap" data-a="rename">Rename floor</button><button class="sh del" data-a="delfloor" ${floors.length<2||r.t.some(t=>t.st!=='free')?'disabled':''}>${ic('bin',18)}Delete floor</button>`}</div>`
+ const orders=`<header class="top"><h1 class="h">Orders</h1></header>`
+ document.body.innerHTML=`<div class="app">${nav}<main class="page">${scr||s0==='receipt'||s0==='refund'||s0==='after'?orders+`<div class="body"><div class="rows"><button class="r" data-a="open"><span>Iced latte, 2 Flat white, Lemonade<small>Receipt 1</small></span><span class="num">${from?c(2135-back().reduce((q,x)=>q+x[2]+x[3],0)-(tip?303:0)):'$21.35'}</span></button></div></div>`:top+bar+map+tools}</main></div>${scr?`<div class="over">${over()}</div>`:''}${note?`<div class="toast" role="status"><span class="clip">${note}</span><button data-a="undo">Undo</button></div>`:''}`
+}
+const A={
+ edit(){edit=true;if(f<0)f=0;sel=null},done(){edit=false;sel=null;note=''},
+ undo(){if(past.length){next.push(cp(floors));floors=past.pop();f=Math.min(f,floors.length-1)}note='';sel=null},redo(){if(next.length){past.push(cp(floors));floors=next.pop()}note=''},
+ floor(){keep();floors.push({n:'Floor '+(floors.length+1),t:[]});f=floors.length-1;sel=null},
+ rename(){const names=['Main','Patio','Upstairs','Garden'];keep();const r=floors[f];r.n=names.find(n=>!floors.some(x=>x.n===n))||r.n},
+ delfloor(){keep();note=floors[f].n+' deleted';floors.splice(f,1);f=0},
+ add(b){const[w,h,r,k]=SH[b.dataset.s],o=floors[f].t,n=k==='table'?String(Math.max(0,...floors.flatMap(x=>x.t).map(t=>parseInt(t.n)||0))+1):k==='bar'?'Bar':'';for(let y=0;y<=10-h;y+=.5)for(let x=0;x<=14-w;x+=.5){const t={n,x,y,w,h,r:!!r,k,st:'free',id:'n'+Math.random()};if(fits(t,o)){keep();o.push(t);sel=t.id;return}}},
+ shape(b){const o=floors[f].t,t=o.find(t=>t.id===sel),[w,h,r]=SH[b.dataset.s],u={...t,w,h,r:!!r};u.x=Math.min(u.x,14-w);if(fits(u,o)){keep();Object.assign(floors[f].t.find(t=>t.id===sel),u)}},
+ turn(){const o=floors[f].t,t=o.find(t=>t.id===sel),u={...t,w:t.h,h:t.w};u.x=Math.min(u.x,14-u.w);u.y=Math.min(u.y,10-u.h);if(fits(u,o)){keep();Object.assign(t,u)}},
+ copy(){const t=floors[f].t.find(t=>t.id===sel);const k=Object.keys(SH).find(k=>SH[k][0]===t.w&&!!SH[k][2]===t.r)||(t.k==='bar'?'Bar':'Wall');A.add({dataset:{s:k}})},
+ del(){const r=floors[f],t=r.t.find(t=>t.id===sel);if(!t||t.st!=='free')return;keep();r.t=r.t.filter(u=>u!==t);note=(t.k==='table'?'Table '+t.n:t.k==='bar'?'Bar':'Wall')+' deleted';sel=null},
+ close(){scr=scr==='refund'?'receipt':''},open(){scr='receipt'},torefund(){scr='refund';pick={};tip=false},allback(){pick={0:1,1:2,2:1};tip=true},
+ less(b){const i=b.dataset.i;pick[i]=Math.max(0,(pick[i]||0)-1)},more(b){const i=b.dataset.i;pick[i]=Math.min(L[i][1],(pick[i]||0)+1)},tip(){tip=!tip},refund(){from=true;scr='receipt'},unrefund(){from=false;pick={};tip=false}}
+let drag
+document.onpointerdown=e=>{const b=e.target.closest('.m .tb');if(!edit||!b)return;const t=floors[f].t.find(t=>t.id===b.dataset.id);drag={t,x:e.clientX,y:e.clientY,ox:t.x,oy:t.y,u:b.parentElement.clientWidth/14,was:cp(floors),moved:false,b}}
+document.onpointermove=e=>{if(!drag)return;const d=drag,h=n=>Math.round(n/d.u*2)/2;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)d.moved=true;const u={...d.t,x:d.ox+h(e.clientX-d.x),y:d.oy+h(e.clientY-d.y)};if(d.moved&&fits(u,floors[f].t)){d.t.x=u.x;d.t.y=u.y;d.b.style.left=u.x/14*100+'%';d.b.style.top=u.y*10+'%'}}
+document.onpointerup=()=>{if(drag){if(drag.moved){past.push(drag.was);next=[]}sel=drag.t.id;drag=null;note='';draw();skip=true;setTimeout(()=>skip=false)}}
+let skip=false
+document.onclick=e=>{if(skip)return;const a=e.target.closest('[data-a]'),b=e.target.closest('[data-f]');if(a&&!a.disabled)A[a.dataset.a](a);else if(b){f=+b.dataset.f;sel=null}else if(e.target.classList.contains('m')&&edit)sel=null;else if(e.target.classList.contains('over'))A.close();else return;draw()}
+document.onchange=e=>{if(e.target.matches('[data-name]')){const v=e.target.value.trim(),o=floors[f].t;if(v&&!floors.flatMap(x=>x.t).some(t=>t.n===v&&t.id!==sel)){keep();floors[f].t.find(t=>t.id===sel).n=v}draw()}}
+document.onkeydown=e=>{if(e.target.matches('input')){if(e.key==='Enter')e.target.blur();return}if(edit&&(e.key==='Delete'||e.key==='Backspace')){A.del();draw()}if(edit&&e.ctrlKey&&e.key==='z'){A.undo();draw()}if(e.key==='Escape'){if(scr)A.close();else sel=null;draw()}}
+draw();if(from)document.querySelector('.over .body').scrollTop=9999}
+</script>
+</body>
+</html>
