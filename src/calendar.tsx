@@ -9,6 +9,7 @@ import { addLine, dayOf, draftOf, emptyDraft } from './orders'
 import { PaidBar } from './pay'
 import { Field } from './setup'
 import { Icon, icons, Sheet, Top, useApp, useLive, usePhone, useWide } from './ui'
+import { useOpen } from './tills-view'
 
 const HOUR = 88 // px
 const MINS = 30 // until the shop says how long a service takes
@@ -90,7 +91,7 @@ export function Calendar() {
 
 function BookingSheet({ id, services }: { id: string; services: Item[] }) {
   const { shop, setSheet, setDraft, go, toast } = useApp()
-  const wide = useWide()
+  const wide = useWide(), look = useOpen()
   const b = useLive(() => db.bookings.get(id), [id])
   const item = useLive(async () => b && ((await db.items.get(b.itemId)) ?? null), [b?.itemId])
   if (!b) return null
@@ -100,8 +101,9 @@ function BookingSheet({ id, services }: { id: string; services: Item[] }) {
     const open = await db.orders.where('status').equals('open').filter((o) => o.booking === b.id).first() // kept for later before
     const service = await db.items.get(b.itemId) // asked now: a quick tap comes before `item` has loaded
     if (!open && !service) return change() // the service is no longer on the menu
-    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, customer: b.customer, booking: b.id, started: true })
     close()
+    if (open) return look(open, [open], (o) => { setDraft(draftOf(o)); if (!wide) go({ name: 'review' }) })
+    setDraft({ ...emptyDraft(), lines: addLine([], service!), who: b.name, customer: b.customer, booking: b.id, started: true })
     if (!wide) go({ name: 'review' })
   }
   const noShow = async () => { await db.bookings.update(id, { status: 'noshow' }); close(); toast(t('{name} did not come', { name: b.name }), () => saveBooking(b).catch(() => toast(t('That time is taken now')))) }

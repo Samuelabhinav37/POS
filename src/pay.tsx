@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks'
 import { renderSVG } from 'uqr'
 import type { Order, Payment } from './db'
 import { t } from './i18n'
+import { holdCard } from './link'
 import { money, quickCash, toCents } from './menu'
 import { draftOf, emptyDraft, giftOf, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
@@ -19,6 +20,7 @@ export function usePay(part?: Part) {
     if (busy) return false
     setBusy(true)
     try {
+      if (p.method === 'gift') await holdCard(p.card!, p.amount)
       const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, as, me?.id)
       const done = order.status === 'paid'
       setDraft(done ? emptyDraft() : { ...draftOf(order), split: order.split ?? (as?.rest && { ...startSplit, mode: 'amount' }) }) // by amount, a gift card's part can be undone

@@ -4,33 +4,39 @@ import { db } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
 import { CashSheet } from './order-sheets'
-import { dayOf, drawer, lastDays, salesOf, setStart } from './orders'
+import { closeId, dayOf, drawer, lastDays, salesOf, setStart } from './orders'
 import { personName, soldBy } from './people'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
+import { here, mine as thisTill, tillName, tillOf, tillOfBill } from './till'
 import { EditCell, Icon, icons, Kbd, Keypad, Top, saveFile, useApp, useLive } from './ui'
 
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-const load = async (days: string[]) => {
+// `till` = only what that one took
+const load = async (days: string[], till?: string) => {
+  const by = (x: { till?: string }) => !till || tillOf(x) === till
   const [since, refunds, waste, open, out, cards] = await Promise.all([
     db.orders.where('day').aboveOrEqual(days[0]).filter((o) => o.status === 'paid').toArray(),
-    db.refunds.where('day').anyOf(days).toArray(),
+    db.refunds.where('day').anyOf(days).filter(by).toArray(),
     db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
     db.orders.where('status').equals('open').toArray(),
     db.cardMoves.where('day').anyOf(days).filter((m) => m.kind === 'cash').toArray(),
     db.cards.toArray(),
   ])
-  const paid = since.filter((o) => days.includes(o.day))
+  const paid = since.filter((o) => days.includes(o.day) && by({ till: tillOfBill(o.billNo) }))
   // A part paid on one day counts there, also when the rest of the bill came in on another
-  const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
-  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken), cards: cards.length ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
+  const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => by(p) && days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
+  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken), cards: cards.length && !till ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
 }
+
+// What should be in every drawer today
+const drawers = async (letters: string[]) => Promise.all(letters.map(async (till) => ({ till, should: (await drawer(dayOf(), till)).sum + (await load([dayOf()], till)).s.cash })))
 
 // Staff can count the drawer; what was sold is for the owner
 export function StaffToday() {
   const { go, letIn } = useApp()
-  const closed = useLive(async () => !!(await db.closes.get(dayOf())))
+  const closed = useLive(async () => !!(await db.closes.get(closeId(dayOf()))))
   return (
     <main class="page">
       <Top title={t('Today')} />
@@ -43,12 +49,16 @@ export function StaffToday() {
 }
 
 export function TodayTab() {
-  const { go, setSheet, shop } = useApp()
+  const { go, setSheet, shop, tills } = useApp()
+  const [pick, setTill] = useState<string>()
+  const till = tills.some((d) => d.name === pick) ? pick : undefined, at = tills.length ? till : here.till // the till whose drawer is shown
   const [span, setSpan] = useState(1)
   const days = lastDays(span)
-  const data = useLive(() => load(days), [span, days[span - 1]])
-  const cash = useLive(() => drawer(dayOf()))
-  const closed = useLive(() => db.closes.get(dayOf()))
+  const data = useLive(() => load(days, till), [span, days[span - 1], till])
+  const cash = useLive(async () => (at ? { at, ...await drawer(dayOf(), at) } : undefined), [at])
+  const each = useLive(async () => (at ? undefined : drawers(tills.map((d) => d.name!))), [at, tills.length])
+  const closed = useLive(async () => at && db.closes.get(closeId(dayOf(), at)), [at]) || undefined
+  const mine = useLive(() => db.closes.get(closeId(dayOf())))
   const { paid, refunds, waste, taken, s, cards } = data ?? { paid: [], refunds: [], waste: [], taken: [], s: dayStats([]), cards: undefined }
   // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
@@ -67,9 +77,10 @@ export function TodayTab() {
     <main class="page">
       <Top title={t('Today')} right={<>
         {any && <button class="btn sm soft" onClick={() => saveFile(new File(['\ufeff' + dayCsv(paid, refunds, (id) => personName(shop, id))], `receipts-${span > 1 ? `${days[0]}-to-` : ''}${dayOf()}.csv`, { type: 'text/csv' })).catch(() => {})}>{t('Download CSV')}</button>}
-        {!closed && span === 1 && <button class="btn sm" disabled={!any && !taken.length} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
+        {!mine && span === 1 && <button class="btn sm" disabled={!tills.length && !any && !taken.length} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
       </>} />
       <div class="pills groups">{[1, 7, 30].map((n) => <button class="pill" aria-pressed={span === n} onClick={() => setSpan(n)}>{n === 1 ? t('Today') : t('{n} days', { n })}</button>)}</div>
+      {tills.length > 0 && <div class="pills groups">{[undefined, ...tills.map((d) => d.name!)].map((x) => <button class="pill" aria-pressed={till === x} onClick={() => setTill(x)}>{x ? tillName(shop, x) : t('All tills')}</button>)}</div>}
       <div class="body halves">
         <section>
           <div class="card">
@@ -101,15 +112,19 @@ export function TodayTab() {
             <h2 class="sec">{t('Gift cards')}</h2>
             <div class="rows">{row('Sold', s.giftSold)}{cards.out > 0 && row('Paid out in cash', cards.out)}{row('Still to be spent', cards.owed)}</div>
           </>}
-          {span === 1 && cash && <>
+          {span === 1 && each && <>
+            <h2 class="sec">{t('Cash drawers')}</h2>
+            <div class="rows">{each.map((d) => <div class="r"><span>{t('{till} should have', { till: tillName(shop, d.till) })}</span><span class="num">{money(d.should)}</span></div>)}</div>
+          </>}
+          {span === 1 && cash?.at === at && cash && <>
             <h2 class="sec">{t('Cash drawer')}</h2>
             <div class="rows on-page">
-              <div class="r"><span>{t('Started with')}</span><EditCell label={t('Started with')} before="$" inputMode="decimal" value={(cash.start / 100).toFixed(2)} save={(v) => { const c = toCents(v || '0'); return c !== null && setStart(c) }} /></div>
+              <div class="r"><span>{t('Started with')}</span>{at !== here.till ? <span class="num">{money(cash.start)}</span> : <EditCell label={t('Started with')} before="$" inputMode="decimal" value={(cash.start / 100).toFixed(2)} save={(v) => { const c = toCents(v || '0'); return c !== null && setStart(c) }} />}</div>
               {cash.moves.map((m) => row(m.what || (m.amount < 0 ? 'Cash out' : 'Cash in'), m.amount))}
               {row('Should be', cash.sum + s.cash)}
               {closed && row(personName(shop, closed.by) ? t('Counted by {name}', { name: personName(shop, closed.by)! }) : 'Counted at close', closed.counted)}
             </div>
-            <button class="btn wide soft" style="margin-top:10px" onClick={() => setSheet(<CashSheet />)}>{t('Cash in or out')}</button>
+            {at === here.till && <button class="btn wide soft" style="margin-top:10px" onClick={() => setSheet(<CashSheet />)}>{t('Cash in or out')}</button>}
           </>}
           {thrown.size > 0 && <>
             <h2 class="sec">{t('Thrown away')}</h2>
@@ -122,10 +137,12 @@ export function TodayTab() {
 }
 
 export function CloseDay() {
-  const { shop, go, printJobs, me, may } = useApp()
+  const { shop, go, printJobs, me, may, tills } = useApp()
+  const many = tills.length > 0, name = tillName(shop, here.till)
   const full = may('Today') // staff only count: seeing what should be there is seeing the day's sales
-  const data = useLive(() => load([dayOf()]))
+  const data = useLive(() => load([dayOf()], many ? here.till : undefined), [many])
   const cash = useLive(() => drawer(dayOf()))
+  const others = useLive(async () => Promise.all(tills.filter((d) => d.name !== here.till).map(async (d) => ({ till: d.name!, closed: !!(await db.closes.get(closeId(dayOf(), d.name!))) }))), [tills.length]) ?? []
   const openCount = useLive(() => db.orders.where('status').equals('open').count()) ?? 0
   const [counted, setCounted] = useState('')
   if (!data || !cash) return null
@@ -135,7 +152,7 @@ export function CloseDay() {
   const diff = inDrawer - expected
   const close = async () => {
     if (!counted) return
-    const c = { day: dayOf(), expected, counted: inDrawer, total: s.total, orders: s.orders, closedAt: Date.now(), by: me?.id }
+    const c = { day: closeId(dayOf()), till: thisTill(), expected, counted: inDrawer, total: s.total, orders: s.orders, closedAt: Date.now(), by: me?.id }
     await db.closes.put(c)
     if (shop.autoBackup ?? true) await saveBackup().catch(() => {}) // closed without saving: Backup still shows the older date
     await printJobs(!full || shop.printer === 'none' ? [] : [dayRows(shop, c, s, cash)], { name: 'tabs' })
@@ -148,6 +165,7 @@ export function CloseDay() {
           <div class="rows">
             {full && <div class="r"><span class="quiet">{t('Should be')}</span><span class="num">{money(expected)}</span></div>}
             <div class="r"><span class="quiet">{t('In drawer')}</span><span class="num">{counted ? money(inDrawer) : '—'}</span></div>
+            {others.map((d) => <div class="r"><span class="quiet">{tillName(shop, d.till)}</span><span>{t(d.closed ? 'Closed' : 'Still open')}</span></div>)}
           </div>
           {full && <div class="amount" aria-live="polite">
             <div class={counted && diff < 0 ? 'huge danger' : 'huge'}>{counted ? money(Math.abs(diff)) : '—'}</div>
@@ -157,7 +175,7 @@ export function CloseDay() {
         </div>
         <Keypad value={counted} onChange={setCounted} onEnter={close} />
       </main>
-      <div class="foot"><button class="btn wide" disabled={!counted} onClick={close}>{t(!full || shop.printer === 'none' ? 'Close day' : 'Close and print')}<Kbd>Enter</Kbd></button></div>
+      <div class="foot"><button class="btn wide" disabled={!counted} onClick={close}>{t(!full || shop.printer === 'none' ? (many ? 'Close {till}' : 'Close day') : many ? 'Close {till} and print' : 'Close and print', { till: name })}<Kbd>Enter</Kbd></button></div>
     </div>
   )
 }

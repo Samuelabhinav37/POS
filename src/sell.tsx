@@ -14,6 +14,8 @@ import { AmountSheet, DiscountSheet, NoteSheet } from './order-sheets'
 import { ScanButton } from './scan'
 import { stockOf } from './sizes'
 import { SizePick } from './sizes-view'
+import { noOf } from './till'
+import { TillLine } from './tills-view'
 import { BackBtn, dropMouseFocus, Icon, icons, Kbd, share, Sheet, Stepper, useApp, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
 
 const itemsLabel = (n: number) => (n === 1 ? t('1 item') : t('{n} items', { n }))
@@ -110,7 +112,7 @@ function Paid() {
   const { label, amount } = paidLine(last!)
   return (
     <div class="paid" role="status">
-      <p class="quiet">{t('Order')} #{last!.token}</p>
+      <p class="quiet">{t('Order')} #{noOf(last!)}</p>
       <div class="huge">{money(amount)}</div>
       <p class="quiet">{label}</p>
       <button class="btn sm soft" onClick={() => share(rowsToText(billRows(last!, shop)))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>
@@ -130,7 +132,7 @@ function useBox() {
 }
 
 export function Sell() {
-  const { shop, draft, setDraft, group, setGroup, go, setOptions, setSheet, covered, scanned, last } = useApp()
+  const { tills, shop, draft, setDraft, group, setGroup, go, setOptions, setSheet, covered, scanned, last } = useApp()
   const online = useOnline()
   const token = useToken(draft)
   const wide = useWide()
@@ -196,7 +198,7 @@ export function Sell() {
           <LockBtn />
           {token && <span class="token num phone-only">#{token}</span>}
         </header>
-        {!online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
+        {tills.length ? <TillLine /> : !online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
         {groups.length > 1 && (
           <div class="pills groups phone-only">
             {[null, ...groups].map((g) => <button class="pill" aria-pressed={group === g} onClick={() => setGroup(g)}>{t(g ?? 'All')}</button>)}

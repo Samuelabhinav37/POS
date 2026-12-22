@@ -4,7 +4,7 @@ import { db, type Base, type CardMove, type GiftCard, type Item, type Move, type
 import { kinOf, RECENT, tellKitchen } from './kitchen'
 import { dayOf, moveStock, sumOf, takeToken } from './orders'
 import { quiet, tick, type Out } from './outbox'
-import { settle } from './settle'
+import { beyond, settle } from './settle'
 import { here, mine as thisTill, tillOf } from './till'
 
 const shared = () => db.tables.filter((t) => TABLES.includes(t.name))
@@ -135,6 +135,7 @@ async function settleOrder([, k, body, seq]: Got) {
   else if (theirs?.status !== 'open') await db.bases.delete(id)
   if (extra) {
     if (extra.status === 'open') Object.assign(extra, { day: dayOf(now), token: await takeToken(dayOf(now)), till: thisTill() })
+    if (extra.status === 'open' && extra.clash) extra.added = { till: past?.at(-1)?.[0] ?? 'A', lines: beyond(theirs?.lines, from?.lines) } // a version starts with the letter of its till
     await db.orders.add(extra)
   }
   // Both tills had already taken from stock what was on their version

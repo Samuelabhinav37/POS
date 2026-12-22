@@ -665,3 +665,7 @@ button.r:disabled{color:var(--quiet)}
 .stop-btn{background:var(--danger);color:var(--on-ink)}
 .signed > span:first-child,.ways-in .r > svg{flex:none}
 .signed .clip{min-width:0}
+
+/* more tills */
+.wait-line .grow{min-width:0}
+.wait-line button{flex:none;min-height:48px;margin:-8px -16px -8px auto;padding:0 16px;font-weight:600;text-decoration:underline;text-underline-offset:3px}

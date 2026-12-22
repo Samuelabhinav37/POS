@@ -1,4 +1,5 @@
 import { db, type Coupon, type Discount } from './db'
+import { isMany } from './link'
 import { toCents } from './menu'
 import { dayOf, discounted } from './orders'
 
@@ -29,6 +30,7 @@ export async function findCoupon(code: string, o: { id?: string; customer?: stri
   const same = await db.coupons.where('code').equals(cleanCoupon(code)).toArray()
   const c = same.find((x) => !x.stopped), wrong = await couponProblem(c, o)
   if (wrong) throw new Error(wrong)
+  if (c!.once || c!.max) { const me = await db.link.get('me'); if (isMany(me) && !me!.on) throw new Error('This coupon needs internet') } // another till may have used it
   return { kind: c!.kind, value: c!.value, coupon: c!.id, code: c!.code }
 }
 

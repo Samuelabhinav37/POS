@@ -8,7 +8,8 @@ import { t } from './i18n'
 import { toRate, validQr } from './menu'
 import { getMode, setMode, type Mode } from './mode'
 import { dayOf, emptyDraft, leaveOrder, servesFood } from './orders'
-import { screensOf } from './link'
+import { screensOf, tillsOf } from './link'
+import { here, tillName } from './till'
 import { DevicesPane } from './link-view'
 import { canDrop, isOwner, peopleOf, putPerson, usesPins } from './people'
 import { NewRecovery, PersonSheet, Roles } from './people-view'
@@ -196,13 +197,14 @@ function OnlineCopy() {
   </div>
 }
 function LeaveOnline() {
-  const { setSheet, toast } = useApp()
+  const { setSheet, toast, tills, shop } = useApp()
+  const others = tills.filter((d) => d.name !== here.till).map((d) => tillName(shop, d.name!))
   const signed = useLive(async () => !!(await db.link.get('me'))?.email)
   if (!signed) return null
   const stay: [string, string] = [t('Sales on this device'), t('Stay here')]
   return <div class="rows">
-    <button class="r" onClick={() => setSheet(<Sure title={t('Sign out')} rows={[[t('Online copy'), t('Stops updating')], stay]} run={() => signOut().then(() => toast(t('Signed out')))} />)}><span>{t('Sign out')}</span><Icon d={icons.next} size={18} /></button>
-    <button class="r danger" onClick={() => setSheet(<Sure danger title={t('Delete the online copy')} rows={[[t('Online copy'), t('Deleted')], stay]} run={() => wipe().then(() => toast(t('Online copy deleted')))} />)}><span>{t('Delete the online copy')}</span></button>
+    <button class="r" onClick={() => setSheet(<Sure title={t('Sign out')} rows={[others.length ? [t('This till'), t('Stops sharing')] : [t('Online copy'), t('Stops updating')], ...others.map((n): [string, string] => [n, t('Keeps working')]), stay]} run={() => signOut().then(() => toast(t('Signed out')))} />)}><span>{t('Sign out')}</span><Icon d={icons.next} size={18} /></button>
+    <button class="r danger" onClick={() => setSheet(<Sure danger title={t('Delete the online copy')} rows={[[t('Online copy'), t('Deleted')], ...others.map((n): [string, string] => [n, t('Has to sign in again')]), stay]} run={() => wipe().then(() => toast(t('Online copy deleted')))} />)}><span>{t('Delete the online copy')}</span></button>
   </div>
 }
 
@@ -239,13 +241,13 @@ export function Settings() {
   const last = useLive(async () => (await lastBackup()) ?? 0)
   const people = peopleOf(shop).map((p) => p.name).join(', ')
   const coupons = useLive(() => db.coupons.filter((c) => !c.stopped).count())
-  const screens = useLive(async () => screensOf(await db.link.get('me')).length)
+  const devices = useLive(async () => { const me = await db.link.get('me'); return screensOf(me).length + Math.max(1, me?.email ? tillsOf(me).length : 1) })
   const groups: [Section, string, string, string][][] = [[
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
     ['pay', 'Payments', icons.cash, t('{n}% tax', { n: shop.taxRate })],
     ['coupons', 'Coupons', icons.tag, String(coupons ?? '')],
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
-    ...(shop.kitchen || screens ? [['devices', 'Devices', icons.dev, String((screens ?? 0) + 1)] as [Section, string, string, string]] : []),
+    ['devices', 'Devices', icons.dev, String(devices ?? '')],
     ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String(seats(floorsOf(shop)).length)] as [Section, string, string, string]] : []),
     ['people', shop.kind === 'salon' ? 'People and hours' : 'People', icons.people, people],
   ], [

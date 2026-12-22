@@ -89,3 +89,38 @@ test('server: five emails an hour to one address, however many ask', async ({ re
   for (let i = 0; i < 6; i++) seen.push((await request.post('/api/mail', { headers: { 'cf-connecting-ip': `10.1.0.${i}` }, data: { email } })).status())
   expect(seen).toEqual([200, 200, 200, 200, 200, 429])
 })
+
+test('server: a gift card is spent once, a till code opens the shop once, and a removed till is out', async ({ request, page }) => {
+  const say = async (path: string, data: object, key?: string) => request.post(`/api/${path}`, { headers: { 'cf-connecting-ip': '10.0.0.21', ...(key && { authorization: `Bearer ${key}` }) }, data })
+  const email = `y-${crypto.randomUUID()}@example.com`
+  const { code } = await (await say('mail', { email })).json(), { pass } = await (await say('sign', { email, code })).json()
+  const a = await (await say('enter', { pass, start: true })).json()
+  expect(a.name).toBe('A')
+  const kitchen = await (await say('join', { code: (await (await say(`shop/${a.shop}/code`, {}, a.key)).json()).code })).json()
+  expect(kitchen.pass).toBeUndefined() // the code for a kitchen screen never opens the shop
+  expect((await say(`shop/${a.shop}/code`, { till: email }, kitchen.key)).status()).toBe(401)
+  const link = await (await say(`shop/${a.shop}/code`, { till: email }, a.key)).json()
+  const got = await (await say('join', { code: link.code })).json()
+  expect((await say('join', { code: link.code })).status()).toBe(404)
+  const other = await (await say('enter', { pass: got.pass })).json()
+  expect(other.name).toBe('B')
+
+  await page.goto('/')
+  const talk = (k: string, m?: unknown) => page.evaluate(([shop, k, m]) => new Promise<number | undefined>((done) => {
+    const ws = new WebSocket(`${location.origin.replace('http', 'ws')}/api/shop/${shop}/live?since=0`, ['pos', k as string])
+    ws.onmessage = (e) => { if (JSON.parse(e.data).t === 'ready') { if (m) ws.send(JSON.stringify(m)); setTimeout(() => { done(undefined); ws.close() }, 300) } }
+    ws.onclose = (e) => done(e.code)
+  }), [a.shop, k, m] as const)
+  await talk(a.key, { t: 'rows', n: 1, rows: [['cardMoves', '"m"', '{"id":"m","card":"GIFT","n":2500}', 5]] })
+  const hold = async (key: string, n: number) => (await say(`shop/${a.shop}/hold`, { card: 'GIFT', n }, key)).status()
+  expect(await hold(kitchen.key, 100)).toBe(401)
+  expect(await hold(a.key, 2000)).toBe(200)
+  expect(await hold(other.key, 2000)).toBe(409) // the other till is about to take it
+  expect(await hold(other.key, 500)).toBe(200)
+  expect(await hold(a.key, -5)).toBe(401)
+
+  const list = await (await request.post(`/api/shop/${a.shop}/remove?device=x`, { headers: { authorization: `Bearer ${a.key}` } })).json()
+  await request.post(`/api/shop/${a.shop}/remove?device=${list.list.find((d: { name?: string }) => d.name === 'B').id}`, { headers: { authorization: `Bearer ${a.key}` } })
+  expect(await talk(other.key)).toBe(4001)
+  expect(await hold(other.key, 100)).toBe(401)
+})

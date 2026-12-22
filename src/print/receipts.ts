@@ -6,6 +6,7 @@ import { money } from '../menu'
 import { niceCard, tail } from '../gift-cards'
 import { discounted, discountName, giftOf, paidOf, priceLines, salesBack, salesOf, servesFood } from '../orders'
 import { partOf } from '../split'
+import { noOf } from '../till'
 
 export type Row =
   | { text: string; qty?: number; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
@@ -37,7 +38,7 @@ const headRows = (o: Order, shop: Shop, at: number): Row[] => [
   ...(shop.address ? [{ text: shop.address, center: true }] : []),
   { rule: true },
   { text: o.billNo ? `${t('Receipt')} ${o.billNo}` : t('Receipt'), right: `${date(at)} ${time(at)}` },
-  { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
+  { text: `${t('Order')} ${noOf(o)}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
   { rule: true },
 ]
 export const how = (p: Payment) => (p.method === 'qr' ? 'QR' : p.method === 'gift' ? t('Gift card') : t('Cash'))
@@ -112,7 +113,7 @@ export function checkRows(o: Order, shop: Shop): Row[] {
   const b = priceLines(o.lines, shop, o.discount)
   return [
     { text: shop.name, center: true, bold: true, size: 2 },
-    { text: `${where(o)}, ${t('order')} ${o.token}`, center: true },
+    { text: `${where(o)}, ${t('order')} ${noOf(o)}`, center: true },
     { rule: true },
     ...itemRows(o.lines, b),
     { rule: true },
@@ -122,10 +123,10 @@ export function checkRows(o: Order, shop: Shop): Row[] {
   ]
 }
 
-export function kitchenRows(o: Pick<Order, 'token' | 'type' | 'table' | 'note'>, lines: OrderLine[], at = Date.now()): Row[] {
+export function kitchenRows(o: Pick<Order, 'token' | 'till' | 'type' | 'table' | 'note'>, lines: OrderLine[], at = Date.now()): Row[] {
   return [
     { text: t('Kitchen').toUpperCase(), center: true, bold: true },
-    { text: String(o.token), center: true, size: 3, bold: true },
+    { text: noOf(o), center: true, size: 3, bold: true },
     { text: `${where(o)}  ${time(at)}`, center: true },
     { rule: true },
     ...lines.flatMap((l): Row[] => [{ text: `${l.qty} x ${l.name}`, bold: true, size: 2 }, ...picks(l)]),
@@ -212,7 +213,7 @@ export function dayCsv(paid: Order[], refunds: Refund[] = [], name: (id?: string
   const items = (lines: { qty: number; name: string }[]) => lines.map((l) => `${l.qty} ${l.name}`).join('; ')
   const rows = paid.map((o) => {
     const b = o.bill!
-    return [o.billNo!, o.day, time(o.paidAt!), o.token, items(o.lines), discounted(o) / 100, (b.taxable - giftOf(o.lines)) / 100, b.tax / 100, salesOf(o) / 100, (o.tip ?? 0) / 100, [...new Set(o.payments?.map((p) => by(p.method)))].join('+'), ...who(o.by, o.discount?.ok), ...(gifts ? [giftOf(o.lines) / 100] : [])]
+    return [o.billNo!, o.day, time(o.paidAt!), o.till ? noOf(o) : o.token, items(o.lines), discounted(o) / 100, (b.taxable - giftOf(o.lines)) / 100, b.tax / 100, salesOf(o) / 100, (o.tip ?? 0) / 100, [...new Set(o.payments?.map((p) => by(p.method)))].join('+'), ...who(o.by, o.discount?.ok), ...(gifts ? [giftOf(o.lines) / 100] : [])]
   })
   const back = refunds.map((r) => {
     const card = r.lines.reduce((s, l) => s + (l.gift ? l.net : 0), 0), net = r.lines.reduce((s, l) => s + l.net, -card), tax = r.lines.reduce((s, l) => s + l.tax, 0)

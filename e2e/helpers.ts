@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Every control on the top layer: on screen, not covered, not cut off, not overlapping, big enough to tap
 export async function check(page: Page, name: string) {
@@ -69,3 +69,32 @@ export const phone = () => test.info().project.use.viewport!.width < 760
 export const pay = (page: Page, how: 'Cash' | 'QR') => page.locator(small() ? '.cartbar' : '.side-order').getByRole('button', { name: new RegExp(`^${how}`) })
 export const sold = (page: Page) => page.locator(small() ? '.cartbar' : '.paid')
 export const sheet = (page: Page) => page.locator('.sheet')
+
+// ---- more devices, and signing in
+
+const errors: string[] = []
+export const watch = (p: Page) => p.on('pageerror', (e) => errors.push(e.message))
+export const noErrors = () => expect(errors.splice(0)).toEqual([])
+export async function device(browser: Browser) {
+  const { viewport, hasTouch, isMobile } = test.info().project.use
+  const p = await (await browser.newContext({ viewport, hasTouch, isMobile, baseURL: test.info().project.use.baseURL })).newPage()
+  watch(p)
+  await p.goto('/')
+  return p
+}
+export const mail = () => `owner-${crypto.randomUUID()}@example.com`
+export const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+export const sell = async (page: Page) => { await tap(page, /^Cappuccino/); await pay(page, 'QR').click(); await b(page, 'Got it').click(); await expect(sold(page)).toBeVisible() }
+export const backup = async (page: Page) => { if (phone()) await nav(page, 'Menu'); await settings(page); await part(page, 'Backup') }
+export const typeCode = async (page: Page) => page.getByLabel('6-digit code').fill((await page.locator('[data-code]').getAttribute('data-code'))!)
+export const signIn = async (page: Page, email: string) => {
+  await sheet(page).getByLabel('Your email').fill(email)
+  await b(page, 'Email me a code').click()
+  await typeCode(page)
+}
+export const turnOn = async (page: Page, email: string) => {
+  await backup(page)
+  await b(page, 'Turn on online backup').click()
+  await signIn(page, email)
+  await expect(page.locator('.pane')).toContainText('Up to date')
+}

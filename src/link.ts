@@ -10,6 +10,8 @@ export const screensOf = (me?: Pick<Link, 'devices'> | null) => me?.devices.filt
 export { bodyOf }
 export const tillsOf = (me?: Pick<Link, 'devices'> | null) => me?.devices.filter((d) => d.role === 'till' && d.name).sort((a, b) => (a.name! < b.name! ? -1 : 1)) ?? []
 
+export const isMany = (me?: Link | null) => !!me?.email && tillsOf(me).length > 1
+
 const theirs = markOf
 let n = Date.now() // numbers our marks; only ever goes up
 
@@ -77,6 +79,7 @@ const note = (on: boolean) => db.link.where('id').equals('me').modify((me) => {
 })
 
 const GRACE = 4000, SLOW = 8000 // a reload or a blink of the Wi-Fi is not worth a warning
+export const isLost = (me: Link | undefined | null, now: number) => !!me?.lostAt && now - me.lostAt > GRACE // the server, and so the other tills
 export const isOff = (me: Link | undefined | null, now: number) => !!me?.offAt && now - me.offAt > GRACE
 
 // Orders the kitchen screen does not have yet, once that has gone on for too long
@@ -97,10 +100,9 @@ export async function ask<T>(path: string, key?: string, body?: object): Promise
   return r.json()
 }
 // Money on a gift card can be spent once, whichever till asks first. Alone, a till knows by itself.
-export async function withCard<T>(card: string, n: number, run: () => Promise<T>): Promise<T> {
+export async function holdCard(card: string, n: number) {
   const me = await db.link.get('me')
-  if (me?.email && tillsOf(me).length > 1) try { await ask(`shop/${me.shop}/hold`, me.key, { card, n }) } catch (e) { throw new Error(e instanceof Refused && e.status === 409 ? 'Not enough on the gift card' : 'Gift cards need internet') }
-  return run()
+  if (isMany(me)) try { await ask(`shop/${me!.shop}/hold`, me!.key, { card, n }) } catch (e) { throw new Error(e instanceof Refused && e.status === 409 ? 'Not enough on the gift card' : 'Gift cards need internet') }
 }
 const start = (role: Link['role'], got: { shop: string; key: string }) => db.transaction('rw', db.link, db.synced, async () => {
   await db.synced.clear()

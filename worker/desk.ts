@@ -4,7 +4,7 @@ import type { Env } from './index'
 const TEN = 10 * 60_000, HOUR = 6 * TEN
 const six = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0')
 
-const SHORT = ['code', 'tries', 'mail', 'pass'] // nothing in these is kept for long
+const SHORT = ['pair', 'tries', 'mail', 'pass'] // nothing in these is kept for long
 
 // The one place that knows which code belongs to which shop. A code works once, for ten minutes.
 // shortcut: one object for all shops, good for hundreds of requests a second; split it by the first digit beyond that
@@ -12,7 +12,7 @@ export class Desk extends DurableObject<Env> {
   sql = this.ctx.storage.sql
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
-    this.sql.exec('CREATE TABLE IF NOT EXISTS code (code TEXT PRIMARY KEY, shop TEXT, until INTEGER, email TEXT)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS pair (code TEXT PRIMARY KEY, shop TEXT, until INTEGER, email TEXT)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, n INTEGER, until INTEGER)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS mail (who TEXT PRIMARY KEY, code TEXT, lives INTEGER, until INTEGER)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS pass (pass TEXT PRIMARY KEY, who TEXT, until INTEGER)')
@@ -23,10 +23,10 @@ export class Desk extends DurableObject<Env> {
   // `email` = the code is for a till, and this is who is signed in there; kept only as long as the code
   async newCode(shop: string, email = '') {
     await this.sweep()
-    this.sql.exec('DELETE FROM code WHERE shop = ?', shop)
+    this.sql.exec('DELETE FROM pair WHERE shop = ?', shop)
     for (;;) {
       const code = six()
-      if (this.sql.exec('INSERT OR IGNORE INTO code VALUES (?, ?, ?, ?)', code, shop, Date.now() + TEN, email).rowsWritten) return { code, ms: TEN }
+      if (this.sql.exec('INSERT OR IGNORE INTO pair VALUES (?, ?, ?, ?)', code, shop, Date.now() + TEN, email).rowsWritten) return { code, ms: TEN }
     }
   }
 
@@ -34,7 +34,7 @@ export class Desk extends DurableObject<Env> {
   async take(code: string, who: string, most: number): Promise<{ shop: string; email: string } | undefined | null> {
     await this.sweep()
     if (this.count(who) >= most) return null
-    const row = this.sql.exec<{ shop: string; email: string }>('DELETE FROM code WHERE code = ? RETURNING shop, email', code).toArray()[0]
+    const row = this.sql.exec<{ shop: string; email: string }>('DELETE FROM pair WHERE code = ? RETURNING shop, email', code).toArray()[0]
     if (!row) this.add(who)
     return row
   }

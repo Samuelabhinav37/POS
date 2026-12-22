@@ -107,4 +107,4 @@ export const putTogether = (id: string, now = new Date()) => db.transaction('rw'
   await tellKitchen(next, now)
   return next
 })
-export const keepBoth = (id: string) => db.orders.update(id, { clash: undefined, less: undefined })
+export const keepBoth = (id: string) => db.orders.update(id, { clash: undefined, less: undefined, added: undefined })

@@ -2,7 +2,9 @@ import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useErrorBoundary, useRef, useState } from 'preact/hooks'
 import { liveQuery } from 'dexie'
 import { db, type Item, type Order, type OrderLine, type Shop } from './db'
-import { dayOf, type Draft } from './orders'
+import type { Device } from '../shared/ticket'
+import { dayOf, nextToken, type Draft } from './orders'
+import { mine, noOf } from './till'
 import type { Person } from './people'
 import type { Row } from './print/receipts'
 import { t } from './i18n'
@@ -56,6 +58,7 @@ export type Ctx = {
   openKitchen: () => void
   moving?: Order // picked up from its table, waiting for the next one
   setMoving: (o?: Order) => void
+  tills: Device[] // all of them, this one too; empty in a shop with one
   me?: Person // who is at the till; nobody in a shop without PINs, where everything is open
   may: (t: Tab) => boolean // an owner, or an owner let them in until they leave it
   pass?: { at: Tab; by: string }
@@ -116,11 +119,10 @@ export const useWide = () => useMedia(wide)
 export const usePhone = () => useMedia(phone)
 
 // Number of the order on screen: its own once saved, otherwise the next one today
-export function useToken(draft: Draft) {
+export function useToken(draft: Draft): string | undefined {
   return useLive(async () => {
-    if (draft.id) return (await db.orders.get(draft.id))?.token
-    const today = await db.orders.where('day').equals(dayOf()).toArray()
-    return Math.max(0, ...today.map((o) => o.token)) + 1
+    const o = draft.id ? await db.orders.get(draft.id) : { till: mine(), token: await nextToken(dayOf()) }
+    return o && noOf(o)
   }, [draft.id])
 }
 

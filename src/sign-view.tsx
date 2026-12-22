@@ -4,7 +4,8 @@ import { db } from './db'
 import { t } from './i18n'
 import { Refused } from './link'
 import { Field } from './setup'
-import { enter, mailCode, sign, whyNot, type Pass } from './sign'
+import { enter, joinTill, mailCode, sign, whyNot, type Pass } from './sign'
+import { tillName } from './till'
 import { Icon, icons, Sheet, Top, useLive } from './ui'
 
 export const Boxes = ({ value, bad, onInput }: { value: string; bad?: boolean; onInput: (v: string) => void }) => (
@@ -80,11 +81,14 @@ function Up({ onUp }: { onUp: () => void }) {
 }
 
 // What is online, before it comes to this device. `here` = how many orders of another shop it takes the place of.
-function Found({ pass, here }: { pass: Pass; here?: number }) {
-  const a = pass.about!, [as, setAs] = useState(a.tills.length === 1 ? a.tills[0].id : undefined)
+const NEW = 'new'
+function Found({ pass, here, as: first }: { pass: Pass; here?: number; as?: string }) {
+  const a = pass.about!, [as, setAs] = useState(first)
+  const next = [...'ABCDEFGHJK'].find((l) => !a.tills.some((d) => d.name === l)) // the letter the server gives out
+  const nameOf = (d: { name: string; label?: string }) => d.label || tillName({}, d.name)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const bring = async () => { setBusy(true); try { await enter(pass, as) } catch (e) { setBusy(false); setErr(t(whyNot(e))) } }
+  const bring = async () => { setBusy(true); try { await enter(pass, as === NEW ? undefined : as) } catch (e) { setBusy(false); setErr(t(whyNot(e))) } }
   return <>
     <h2 class="h">{a.name}</h2>
     <div class="rows on-page" style="margin:16px 0">
@@ -93,13 +97,41 @@ function Found({ pass, here }: { pass: Pass; here?: number }) {
       <div class="r"><span>{t('Items')}</span><span class="num">{a.items.toLocaleString('en-US')}</span></div>
     </div>
     {a.tills.length > 0 && <><h3 class="h" style="margin:20px 0 10px">{t('This device is')}</h3>
-      <div class="rows on-page" role="radiogroup" aria-label={t('This device is')} style="margin-bottom:16px">{a.tills.map((d) => (
-        <button class="r" role="radio" aria-checked={as === d.id} onClick={() => setAs(d.id)}><span class="grow">{t('Till {name}, on a new device', { name: d.name })}<small>{t('The old device stops being a till')}</small></span><i class="pick-dot" /></button>
+      <div class="rows on-page" role="radiogroup" aria-label={t('This device is')} style="margin-bottom:16px">{[...(next ? [{ id: NEW, text: t('A new till, {name}', { name: tillName({}, next) }), note: t(a.tills.length > 1 ? 'The others keep working' : '{name} keeps working', { name: nameOf(a.tills[0]) }) }] : []),
+        ...a.tills.map((d) => ({ id: d.id, text: t('{name}, on a new device', { name: nameOf(d) }), note: t('The old device stops being a till') }))].map((d) => (
+        <button class="r" role="radio" aria-checked={as === d.id} onClick={() => setAs(d.id)}><span class="grow">{d.text}<small>{d.note}</small></span><i class="pick-dot" /></button>
       ))}</div></>}
     {here !== undefined && <p class="danger" style="margin-bottom:16px">{t(!here ? 'Replaces everything here' : here === 1 ? 'Replaces everything here, with its 1 order' : 'Replaces everything here, with its {n} orders', { n: here })}</p>}
     {err && <p class="err" role="alert" style="margin:0 0 16px">{err}</p>}
     <button class="btn wide" disabled={busy || (!!a.tills.length && !as)} onClick={bring}>{t('Bring it here')}</button>
   </>
+}
+
+// The code another till shows, typed or scanned
+export function JoinTill({ code, onClose }: { code?: string; onClose: () => void }) {
+  const [typed, setTyped] = useState(code ?? '')
+  const [err, setErr] = useState('')
+  const [pass, setPass] = useState<Pass>()
+  const here = useLive(async () => (await db.kv.get('shop') ? db.orders.count() : undefined))
+  const busy = useRef(false)
+  const input = async (v: string) => {
+    if (busy.current) return
+    setErr(''); setTyped(v)
+    if (v.length < 6) return
+    busy.current = true
+    try { setPass(await joinTill(v)) } catch (e) { setTyped(''); setErr(t(e instanceof Refused && e.status === 404 ? 'That code does not work' : whyNot(e))) }
+    busy.current = false
+  }
+  useEffect(() => { if (code) input(code) }, [])
+  return (
+    <Sheet label={t('Code from a till')} onClose={onClose}>
+      {pass ? <Found pass={pass} here={here} as={NEW} /> : <>
+        <h2 class="h">{t('Code from a till')}</h2>
+        <Boxes value={typed} bad={!!err} onInput={input} />
+        {err && <p class="err center-text" role="alert">{err}</p>}
+      </>}
+    </Sheet>
+  )
 }
 
 // Nothing else can be done until the whole shop is here; closing the app in the middle only pauses it
@@ -112,21 +144,23 @@ export function Bringing({ of }: { of: number }) {
 }
 
 export const Moved = ({ onSign }: { onSign: () => void }) => (
-  <main class="mid-screen"><h1 class="h">{t('This till is on another device now')}</h1><button class="btn" onClick={onSign}>{t('Sign in')}</button></main>
+  <main class="mid-screen"><h1 class="h">{t('This device is no longer a till')}</h1><button class="btn" onClick={onSign}>{t('Sign in')}</button></main>
 )
 
 // For a shop that is already set up somewhere else
 export function Existing({ onBack, onKitchen, children }: { onBack: () => void; onKitchen: () => void; children: preact.ComponentChildren }) {
-  const [signing, setSigning] = useState(false)
+  const [signing, setSigning] = useState(false), [joining, setJoining] = useState(false)
   return (
     <div class="setup">
       <Top title={t('Your shop is already set up')} onBack={onBack} />
       <main class="body"><div class="rows ways-in">
         <button class="r" onClick={() => setSigning(true)}><Icon d={icons.mail} size={20} /><span class="grow">{t('Sign in with email')}</span><Icon d={icons.next} size={18} /></button>
+        <button class="r" onClick={() => setJoining(true)}><Icon d={icons.sell} size={20} /><span class="grow">{t('Type the code from a till')}</span><Icon d={icons.next} size={18} /></button>
         <button class="r" onClick={onKitchen}><Icon d={icons.chef} size={20} /><span class="grow">{t('This is a kitchen screen')}</span><Icon d={icons.next} size={18} /></button>
         {children}
       </div></main>
       {signing && <SignIn title={t('Sign in')} onClose={() => setSigning(false)} />}
+      {joining && <JoinTill onClose={() => setJoining(false)} />}
     </div>
   )
 }

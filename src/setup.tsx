@@ -12,7 +12,7 @@ import { Icon, icons, Switch, Top } from './ui'
 export const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
 
 export const Field = ({ label, value, onInput, placeholder = label, before, after, options, focus, code, ...rest }:
-  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; code?: boolean; inputMode?: 'decimal' | 'numeric' | 'url' | 'tel' | 'email'; autocapitalize?: 'off' | 'characters' }) => (
+  { label: string; value: string; onInput: (v: string) => void; placeholder?: string; before?: string; after?: string; options?: string[]; focus?: boolean; code?: boolean; maxLength?: number; inputMode?: 'decimal' | 'numeric' | 'url' | 'tel' | 'email'; autocapitalize?: 'off' | 'characters' }) => (
   <label class="field">
     {before && <span class="quiet">{before}</span>}
     <input data-focus={focus || undefined} data-code={code || undefined} aria-label={label} placeholder={placeholder} value={value} onInput={(e) => onInput(e.currentTarget.value)} list={options && 'groups'} {...rest} />

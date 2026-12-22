@@ -1,34 +1,9 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
-import { b, check, part, pay, phone, settings, setUp, sheet, sold, tap } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { b, backup, check, device, mail, nav, noErrors, part, sell, setUp, sheet, signIn, turnOn, typeCode, watch } from './helpers'
 
-const errors: string[] = []
-const watch = (p: Page) => p.on('pageerror', (e) => errors.push(e.message))
-test.beforeEach(({ page }) => { errors.length = 0; watch(page) })
-test.afterEach(() => expect(errors).toEqual([]))
+test.beforeEach(({ page }) => watch(page))
+test.afterEach(noErrors)
 
-async function device(browser: Browser) {
-  const { viewport, hasTouch, isMobile } = test.info().project.use
-  const p = await (await browser.newContext({ viewport, hasTouch, isMobile, baseURL: test.info().project.use.baseURL })).newPage()
-  watch(p)
-  await p.goto('/')
-  return p
-}
-const mail = () => `owner-${crypto.randomUUID()}@example.com`
-const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
-const sell = async (page: Page) => { await tap(page, /^Cappuccino/); await pay(page, 'QR').click(); await b(page, 'Got it').click(); await expect(sold(page)).toBeVisible() }
-const backup = async (page: Page) => { if (phone()) await nav(page, 'Menu'); await settings(page); await part(page, 'Backup') }
-const typeCode = async (page: Page) => page.getByLabel('6-digit code').fill((await page.locator('[data-code]').getAttribute('data-code'))!)
-const signIn = async (page: Page, email: string) => {
-  await sheet(page).getByLabel('Your email').fill(email)
-  await b(page, 'Email me a code').click()
-  await typeCode(page)
-}
-const turnOn = async (page: Page, email: string) => {
-  await backup(page)
-  await b(page, 'Turn on online backup').click()
-  await signIn(page, email)
-  await expect(page.locator('.pane')).toContainText('Up to date')
-}
 const existing = async (page: Page) => { await b(page, 'I already have a shop').click(); await b(page, 'Sign in with email').click() }
 
 test('online: turn it on, lose the till, get the shop back on a new one', async ({ page, browser }) => {
@@ -66,11 +41,13 @@ test('online: turn it on, lose the till, get the shop back on a new one', async 
   await expect(sheet(next)).toContainText('Corner Café')
   await expect(sheet(next).locator('.r', { hasText: 'Orders' })).toContainText('2')
   await check(next, 'o6-found')
+  await expect(b(next, 'Bring it here')).toBeDisabled() // which till it is, is for the owner to say
+  await next.getByRole('radio', { name: /^Till A, on a new device/ }).click()
   await b(next, 'Bring it here').click()
   await expect(next.getByRole('navigation')).toBeVisible()
   await nav(next, 'Orders')
   await expect(next.locator('.app .r', { hasText: 'Cappuccino' })).toHaveCount(2)
-  await expect(page.locator('.mid-screen')).toContainText('This till is on another device now')
+  await expect(page.locator('.mid-screen')).toContainText('This device is no longer a till')
   await check(page, 'o7-moved')
   await nav(next, 'Sell')
   await sell(next)

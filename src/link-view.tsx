@@ -3,7 +3,11 @@ import { renderSVG } from 'uqr'
 import { db } from './db'
 import { t } from './i18n'
 import { Kitchen } from './kitchen-view'
-import { forget, isOff, join, newCode, Refused, removeDevice, screensOf } from './link'
+import { forget, isOff, join, newCode, Refused, removeDevice, screensOf, tillsOf } from './link'
+import { Field } from './setup'
+import { SignIn } from './sign-view'
+import { tillName } from './till'
+import type { Device } from '../shared/ticket'
 import { Icon, icons, Sheet, Top, useApp, useKeys, useLive, useNow, useOnline } from './ui'
 
 const useMe = () => useLive(async () => (await db.link.get('me')) ?? null)
@@ -11,28 +15,30 @@ const nameOf = (i: number) => (i ? t('Kitchen screen {n}', { n: i + 1 }) : t('Ki
 
 // ---- on the till
 
-function AddScreen() {
-  const { setSheet, toast } = useApp()
+// `till` = for another till, which gets the whole shop; else for a kitchen screen
+function AddDevice({ till = false }) {
+  const { setSheet, toast, shop } = useApp()
+  const title = t(till ? 'Add a till' : 'Add a kitchen screen')
   const [code, setCode] = useState<{ code: string; end: number }>()
   const [err, setErr] = useState('')
   const me = useMe(), now = useNow(1000)
   const before = useRef<string[] | undefined>(undefined)
-  const get = () => { setErr(''); setCode(undefined); newCode().then((c) => setCode({ code: c.code, end: Date.now() + c.ms }), (e) => setErr(t(e instanceof Refused && e.status === 429 ? 'Too many tries, wait 10 minutes' : 'No connection'))) }
+  const get = () => { setErr(''); setCode(undefined); newCode(till).then((c) => setCode({ code: c.code, end: Date.now() + c.ms }), (e) => setErr(t(e instanceof Refused && e.status === 429 ? 'Too many tries, wait 10 minutes' : 'No connection'))) }
   useEffect(get, [])
   useEffect(() => { if (code && now > code.end) get() }, [now]) // still open after ten minutes: the next code
   useEffect(() => {
     if (me === undefined) return
-    const ids = screensOf(me).map((d) => d.id)
-    if (before.current && ids.some((id) => !before.current!.includes(id))) { setSheet(undefined); toast(t('Kitchen screen connected')) }
-    before.current = ids
+    const list = till ? tillsOf(me) : screensOf(me), fresh = list.find((d) => before.current && !before.current.includes(d.id))
+    if (fresh) { setSheet(undefined); toast(till ? t('{name} connected', { name: tillName(shop, fresh.name!) }) : t('Kitchen screen connected')) }
+    before.current = list.map((d) => d.id)
   }, [me])
   return (
-    <Sheet label={t('Add a kitchen screen')} onClose={() => setSheet(undefined)}>
-      <h2 class="h">{t('Add a kitchen screen')}</h2>
+    <Sheet label={title} onClose={() => setSheet(undefined)}>
+      <h2 class="h">{title}</h2>
       {err ? <><p class="err center-text" role="alert">{err}</p><button class="btn wide" onClick={get}>{t('Try again')}</button></>
         : <div class="pair" aria-busy={!code}>
-          <div class="qr" role="img" aria-label={t('Code to scan')} dangerouslySetInnerHTML={{ __html: code ? renderSVG(`${location.origin}/?kitchen=${code.code}`, { border: 1 }) : '' }} />
-          <p>{t('Scan with the tablet')}</p>
+          <div class="qr" role="img" aria-label={t('Code to scan')} dangerouslySetInnerHTML={{ __html: code ? renderSVG(`${location.origin}/?${till ? 'till' : 'kitchen'}=${code.code}`, { border: 1 }) : '' }} />
+          <p>{t(till ? 'Scan with the new device' : 'Scan with the tablet')}</p>
           <p class="quiet">{t('Or open {site} and type', { site: location.host })}</p>
           <b class="code num">{code ? `${code.code.slice(0, 3)} ${code.code.slice(3)}` : '\u00a0'}</b>
           <p class="quiet">{code ? t('{n} min left', { n: Math.max(1, Math.round((code.end - now) / 60_000)) }) : '\u00a0'}</p>
@@ -41,14 +47,49 @@ function AddScreen() {
   )
 }
 
+function TillSheet({ d, own }: { d: Device; own: boolean }) {
+  const { shop, setShop, setSheet, toast } = useApp()
+  const letter = d.name!, name = tillName(shop, letter)
+  const [typed, setTyped] = useState(name)
+  const [err, setErr] = useState('')
+  const me = useMe(), on = own || (!!me?.on && !!tillsOf(me).find((x) => x.id === d.id)?.on)
+  const close = () => setSheet(undefined)
+  const save = () => { setShop((s) => ({ tills: { ...s.tills, [letter]: typed.trim() } })); close() } // an empty name goes back to the letter
+  const remove = () => { setErr(''); removeDevice(d.id).then(() => { close(); toast(t('{name} removed', { name })) }, () => setErr(t('No connection'))) }
+  return (
+    <Sheet label={name} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); save() }}>
+        <h2 class="h">{name}</h2>
+        <div class="on-page" style="margin:16px 0"><Field label={t('Name')} value={typed} onInput={setTyped} maxLength={20} /></div>
+        <div class="rows on-page" style="margin-bottom:16px">
+          <div class="r"><span>{t('Order numbers')}</span><span class="num">{[1, 2, 3].map((n) => (letter === 'A' ? n : letter + n)).join(', ')}</span></div>
+          {!own && <div class="r"><span>{t('Now')}</span>{on ? <span>{t('Connected')}</span> : <span class="danger">{t('Offline')}</span>}</div>}
+        </div>
+        {err && <p class="err" role="alert" style="margin:0 0 16px">{err}</p>}
+        <button class="btn wide">{t('Save')}</button>
+      </form>
+      {!own && <button class="textbtn danger" onClick={remove}>{t('Remove this till')}</button>}
+    </Sheet>
+  )
+}
+
 export function DevicesPane() {
-  const { setSheet, toast } = useApp()
+  const { setSheet, toast, shop } = useApp()
   const me = useMe(), online = useOnline()
   const [err, setErr] = useState('')
   const remove = (id: string, name: string) => { setErr(''); removeDevice(id).then(() => toast(t('{name} removed', { name })), () => setErr(t('No connection'))) }
+  const tills = me?.email ? tillsOf(me) : [], kitchen = shop.kitchen || screensOf(me).length > 0
+  const addTill = () => setSheet(me?.email ? <AddDevice till /> : <SignIn title={t('Add a till')} onClose={() => setSheet(undefined)} onUp={() => setSheet(<AddDevice till />)} />)
   return <>
     <div class="rows">
-      <div class="r dev"><Icon d={icons.sell} size={20} /><span class="grow">{t('This till')}</span></div>
+      {!tills.length && <div class="r dev"><Icon d={icons.sell} size={20} /><span class="grow">{t('This till')}</span></div>}
+      {tills.map((d) => { const own = d.name === me!.till; return (
+        <button class="r dev" key={d.id} onClick={() => setSheet(<TillSheet d={d} own={own} />)}>
+          <Icon d={icons.sell} size={20} /><span class="grow">{tillName(shop, d.name!)}{own && <small>{t('This device')}</small>}</span>
+          {!own && (me!.on && d.on ? <span class="tag">{t('Connected')}</span> : <span class="danger">{t('Offline')}</span>)}
+          <Icon d={icons.next} size={18} />
+        </button>
+      ) })}
       {screensOf(me).map((d, i) => (
         <div class="r dev" key={d.id}>
           <Icon d={icons.chef} size={20} /><span class="grow">{nameOf(i)}</span>
@@ -58,7 +99,8 @@ export function DevicesPane() {
       ))}
     </div>
     {err && <p class="err" role="alert">{err}</p>}
-    <button class="btn wide" disabled={!online} onClick={() => setSheet(<AddScreen />)}><Icon d={icons.plus} size={20} />{t('Add a kitchen screen')}</button>
+    <button class="btn wide" disabled={!online} onClick={addTill}><Icon d={icons.plus} size={20} />{t('Add a till')}</button>
+    {kitchen && <button class="btn wide soft" disabled={!online} onClick={() => setSheet(<AddDevice />)}><Icon d={icons.plus} size={20} />{t('Add a kitchen screen')}</button>}
     {!online && <p class="quiet center-text">{t('Needs internet')}</p>}
   </>
 }

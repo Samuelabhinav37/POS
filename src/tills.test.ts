@@ -4,6 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, expect, test, vi } from 'vitest'
 import { TABLES, wins, type Got, type Sent } from '../shared/rows'
 import type { Order, Shop } from './db'
+import { catchUp } from './settle'
 
 // Three tills in one program, each with a database and a copy of the code of its own, and a server that decides like the real one
 const shop: Shop = { kind: 'restaurant', name: 'Corner', address: '', qr: '', taxRate: 0, paper: 58, kitchen: true, printer: 'none' }
@@ -155,6 +156,13 @@ test('an answer that got lost does not look like a change by somebody else', asy
   await settleAll([a, b])
   const { orders } = await agree([a, b])
   expect(orders.map(names).sort()).toEqual([['1 beer', '1 soup'], ['1 cake']])
+})
+
+test('the order on screen goes along with what another till did to it', () => {
+  const l = (key: string, qty = 1) => ({ key, itemId: key, name: key, price: 100, qty, picks: [] }), now = (...a: Parameters<typeof catchUp>) => catchUp(...a).map((x) => `${x.qty} ${x.key}`)
+  expect(now([l('soup')], [l('soup'), l('beer')], [l('soup'), l('cake')])).toEqual(['1 soup', '1 cake', '1 beer'])
+  expect(now([l('soup', 2)], [l('soup')], [l('soup', 2), l('cake')])).toEqual(['1 soup', '1 cake'])
+  expect(now([l('soup')], [l('soup'), l('beer')], [l('soup'), l('beer')])).toEqual(['1 soup', '1 beer']) // our own change, just saved
 })
 
 // Every till sells, changes, pays, loses its connection and comes back, in random order

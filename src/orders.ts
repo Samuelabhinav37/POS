@@ -211,7 +211,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const delta = kitchenDelta(o)
     const lines = o.lines.map((l) => (l.gift ? { ...l, card: l.card ?? newCard() } : l))
     for (const l of lines) if (l.gift) await issueCard(l.card!, l.price * l.qty, dayOf(now), now, { orderId: o.id, by })
-    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: `${mine() ?? ''}${seq}`, on: undefined, onBy: undefined, clash: undefined, less: undefined, payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
+    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: `${mine() ?? ''}${seq}`, on: undefined, onBy: undefined, clash: undefined, less: undefined, added: undefined, payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.customer) await db.customers.update(o.customer, { seen: now.getTime() })

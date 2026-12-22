@@ -4,19 +4,21 @@ import { CustomerList } from './customers-view'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
 import { readyOrders, RECENT } from './kitchen'
-import { waiting } from './link'
+import { holdCard, waiting } from './link'
 import { money } from './menu'
-import { dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
+import { closeId, dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
 import { personName } from './people'
 import { billRows, how as paidHow, rowsToText, where } from './print/receipts'
+import { here, noOf, tillName, tillOf } from './till'
+import { pairOf, TillLine, useOpen } from './tills-view'
 import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useNow, useWide } from './ui'
 
 export function OrdersTab() {
-  const { shop, draft, setDraft, setTab, go, openKitchen } = useApp()
-  const now = useNow()
+  const { shop, draft, setDraft, setTab, go, openKitchen, tills } = useApp()
+  const now = useNow(), look = useOpen()
   const tickets = useLive(() => db.tickets.where('at').above(Date.now() - RECENT).toArray())
-    const link = useLive(async () => ({ me: await db.link.get('me'), synced: await db.synced.toArray() }))
+  const link = useLive(async () => ({ me: await db.link.get('me'), synced: await db.synced.toArray() }))
   const far = waiting(link?.me, tickets ?? [], link?.synced ?? [], now)
   const wide = useWide()
   const open = useLive(() => db.orders.where('status').equals('open').sortBy('createdAt'))
@@ -27,7 +29,7 @@ export function OrdersTab() {
   const q = query.trim().toLowerCase()
   // Any paid order ever, by receipt number, item or note
   // shortcut: reads every order, fine to tens of thousands; index the words if a shop outgrows that
-  const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q) || !!o.who?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
+  const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo?.toLowerCase() === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q) || !!o.who?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
   const refunded = useLive(async () => (await db.refunds.toArray()).reduce((m, r) => m.set(r.orderId, (m.get(r.orderId) ?? 0) + r.amount), new Map<string, number>()))
   if (!open || !paid) return <main class="page" />
 
@@ -40,6 +42,11 @@ export function OrdersTab() {
     if (!wide) go({ name: 'review' })
   }
   const list = q ? found ?? [] : paid
+  const twice = new Set(list.flatMap((o) => (o.twice && o.clash ? [o.id, o.clash] : [])))
+  const state = (o: Order) => pairOf(o, open) ? <b class="danger">{t('Changed on two tills')}</b>
+    : twice.has(o.id) ? <b class="danger">{t('Paid on two tills')}</b>
+    : tills.length && o.status === 'open' && o.on && o.on !== here.till ? <b class="ready">{t('Open on {till}', { till: tillName(shop, o.on) })}</b>
+    : far.orders.has(o.id) ? <b class="danger">{t('Not in the kitchen yet')}</b> : ready.has(o.id) ? <b class="ready">{t('Ready')}</b> : undefined
   const how = (o: Order) => [
     ...(q ? [new Date(o.paidAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] : []),
     [...new Set(o.payments!.map(paidHow))].join(' + '),
@@ -49,21 +56,22 @@ export function OrdersTab() {
   ].join(', ')
   const row = (o: Order, note: ComponentChildren, total: number, onClick: () => void) => (
     <button class="r" onClick={onClick}>
-      <b class="num">#{o.token}</b>
-      <span class="grow">{o.lines.map((l) => (l.qty > 1 ? `${l.qty} ${l.name}` : l.name)).join(', ')}<small>{far.orders.has(o.id) ? <><b class="danger">{t('Not in the kitchen yet')}</b>, </> : ready.has(o.id) && <><b class="ready">{t('Ready')}</b>, </>}{note}</small></span>
+      <b class="num">#{noOf(o)}</b>
+      <span class="grow">{o.lines.map((l) => (l.qty > 1 ? `${l.qty} ${l.name}` : l.name)).join(', ')}<small>{state(o) && <>{state(o)}, </>}{note}</small></span>
       <span class="num">{money(total)}</span>
     </button>
   )
   return (
     <main class="page">
       <Top title={t('Orders')} right={<><label class="search"><Icon d={icons.search} size={18} /><input type="search" aria-label={t(people ? 'Find a customer' : 'Find a past order')} placeholder={t(people ? 'Name or phone' : 'Past orders')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label>{shop.kitchen && <button class="btn sm soft" aria-label={t('Kitchen screen')} onClick={openKitchen}><Icon d={icons.chef} size={20} /><span class="wide-only">{t('Kitchen screen')}</span></button>}</>} />
+      <TillLine />
       {far.off && <div class="wait-line" role="status"><Icon d={icons.off} size={20} />{far.orders.size ? t(far.orders.size > 1 ? 'Kitchen screen offline, {n} orders waiting' : 'Kitchen screen offline, 1 order waiting', { n: far.orders.size }) : t('Kitchen screen offline')}</div>}
       <div class="pills groups">{([['Orders', false], ['Customers', true]] as const).map(([name, on]) => <button class="pill" aria-pressed={people === on} onClick={() => { setPeople(on); setQuery('') }}>{t(name)}</button>)}</div>
       {people ? <CustomerList query={query} /> : <div class="body halves">
         <section>
           <h2 class="sec">{t('Not paid')}</h2>
           <div class="rows">
-            {open.map((o) => row(o, o.payments?.length ? t('Part paid') : servesFood(shop) ? where(o) : o.who ?? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), leftOf(o, shop), () => resume(o)))}
+            {open.map((o) => row(o, o.payments?.length ? t('Part paid') : servesFood(shop) ? where(o) : o.who ?? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), leftOf(o, shop), () => look(o, open, resume)))}
             {!open.length && <p class="r quiet">{t('Nothing waiting')}</p>}
           </div>
         </section>
@@ -86,7 +94,7 @@ export function BillView({ order }: { order: Order }) {
   const refunds = useRefunds(order)
   const rows = useMemo(() => billRows(order, shop, refunds), [order, shop, refunds])
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
-  const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && !(await db.closes.get(r.day)) ? r : undefined }, [refunds])
+  const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && tillOf(r) === here.till && !(await db.closes.get(closeId(r.day))) ? r : undefined }, [refunds])
   const body = useRef<HTMLElement>(null)
   const [err, setErr] = useState('')
   const img = useMemo(() => renderRows(rows, 384).toDataURL(), [rows])
@@ -105,7 +113,7 @@ export function BillView({ order }: { order: Order }) {
         {order.payments!.filter((p) => p.method !== 'gift' || p.guest !== undefined).length > 1 && <button class="textbtn" onClick={() => go({ name: 'split', order })}>{t('Receipt for each guest')}</button>}
         {order.lines.some((l) => l.card) && <button class="textbtn" onClick={() => approve(t('Owner PIN to show the gift card'), () => go({ name: 'gift', order, then: { name: 'bill', order } }))}>{t('Gift card')}</button>}
         {left && <button class="textbtn" onClick={() => go({ name: 'refund', order })}>{t('Refund')}</button>}
-        {recent && <button class="textbtn" onClick={() => approve(t('Owner PIN to undo the refund'), () => undoRefund(recent.id).catch((e) => setErr(t(e.message))))}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
+        {recent && <button class="textbtn" onClick={() => approve(t('Owner PIN to undo the refund'), () => (recent.card ? holdCard(recent.card, recent.amount) : Promise.resolve()).then(() => undoRefund(recent.id)).catch((e) => setErr(t(e.message))))}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>
     </div>
   )
@@ -136,6 +144,7 @@ export function RefundView({ order }: { order: Order }) {
   const save = async (ok?: string) => {
     setBusy(true)
     try {
+      for (const l of lines) if (l.gift) await holdCard(l.gift, l.net) // nobody can spend it meanwhile
       await refundOrder(order.id, { pick, tip, method, reason, restock, by: me?.id, ok })
       back()
     } catch (e) {

@@ -72,3 +72,18 @@ Sign-in, online copy, restore (part 2 of the order above).
 - Sales on a replaced till that were not sent yet stay on it. They go up when the owner signs in on it again; their receipt numbers can then exist twice.
 - Deleted online data can still be brought back by Cloudflare's own 30-day history until that runs out.
 - Anyone can make the server send up to five emails an hour to an address, which also blocks that owner's sign-in for the rest of the hour. Selling is not affected.
+
+## Built: several tills
+
+- Every till has a letter, its own order and receipt numbers (B12), its own drawer and its own close of the day.
+- An order is on one screen at a time; another till can take it over. Items added and not saved become an order of their own.
+- Changed on two tills while one was offline: nothing is dropped, and the staff put it together or keep two orders. Paid on both: both payments stay.
+- Gift cards are held on the server before they are spent. Coupons with a limit need internet.
+- `src/tills.test.ts` plays three tills at random. The same `SEED` gives the same round; `ROUNDS` says how many.
+
+Known limits
+- A till that was replaced while it still had unsent sales can lead to a receipt number used twice.
+- Paid in parts on two offline tills for more than the bill: an open order is left with a payment on it, to be undone in Split.
+- Paid here, changed there and then paid there too, all before this till has sent anything: the added items can stay behind on an open order as well.
+- A 6-digit till code opens the whole shop for ten minutes, once. Make it longer, or ask on the first till, before there are many shops.
+- Two offline tills can book the same time in the calendar.

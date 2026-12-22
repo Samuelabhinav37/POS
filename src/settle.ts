@@ -4,10 +4,12 @@ import type { Order, OrderLine, Payment } from './db'
 // `base` is the last version both knew, `mine` what is here, `theirs` what the server has; undefined = deleted, or put on another order.
 export type Settled = { keep?: Order; extra?: Order; twice?: true } // extra = an order of its own; twice = the same things are on both
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 // What is on a and not on b
 export const beyond = (a: OrderLine[] = [], b: OrderLine[] = []) => a.map((l) => ({ ...l, qty: l.qty - (b.find((x) => x.key === l.key)?.qty ?? 0) })).filter((l) => l.qty > 0)
+// The order on this screen while it changed somewhere else: what was added and taken off here, on top of how it is now
+export const catchUp = (seen: OrderLine[], mine: OrderLine[], now: OrderLine[]) => (same(mine, now) ? now : beyond(plus(now, beyond(mine, seen)), beyond(seen, mine)))
 export const plus = (a: OrderLine[], b: OrderLine[]) => b.reduce((all, l) => (all.some((x) => x.key === l.key) ? all.map((x) => (x.key === l.key ? { ...x, qty: x.qty + l.qty } : x)) : [...all, { ...l }]), a)
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const has = (list: Payment[] = [], p: Payment) => list.some((x) => same(x, p))
 const news = (a: Order, base?: Order) => (a.payments ?? []).filter((p) => !has(base?.payments, p))
 const sentOf = (lines: OrderLine[], n: (key: string) => number) => Object.fromEntries(lines.map((l) => [l.key, Math.max(0, Math.min(l.qty, n(l.key)))]).filter(([, q]) => q))

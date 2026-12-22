@@ -37,6 +37,7 @@ export type Order = {
   till?: string // the letter of the till it was made on; missing = the first, everywhere
   on?: string; onBy?: string // on the screen of this till now, and of whom
   clash?: string; less?: OrderLine[] // made because this other order was changed on two tills, see settle.ts; less = what was taken off there
+  added?: { till: string; lines: OrderLine[] } // and what that other till added to it
   twice?: true // money was taken for the same things on another till too
   roots?: string[] // orders it was joined with or split from: their kitchen tickets are its tickets
   type: OrderType
@@ -187,4 +188,6 @@ export async function getShop(): Promise<Shop | undefined> {
   if ((Object.keys(blankShop) as (keyof Shop)[]).some((k) => shop[k] !== old[k])) await saveShop(shop)
   return shop
 }
+// Only what changes, on top of what another till may have changed meanwhile
+export const changeShop = (p: Partial<Shop>) => db.transaction('rw', db.kv, async () => { await db.kv.put({ key: 'shop', value: { ...((await db.kv.get('shop'))?.value as Shop), ...p } }) })
 export const saveShop = (shop: Shop) => db.kv.put({ key: 'shop', value: shop })

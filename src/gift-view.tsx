@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks'
 import { cleanCard, FREE, giftLine, LEAST, MOST, niceCard, payOut } from './gift-cards'
 import { db, type Order } from './db'
 import { t } from './i18n'
+import { holdCard, isMany } from './link'
 import { money, toCents } from './menu'
 import { dayOf, giftOf, leftOf } from './orders'
 import { usePay } from './pay'
@@ -63,15 +64,20 @@ export function PayCard({ part }: { part?: Part }) {
     if (await pay({ method: 'gift', card: id, amount: use }, part ?? (whole ? undefined : { amount: use, rest: true }))) close()
   }
   const out = () => {
-    const run = async (ok?: string) => { try { return await payOut(id, dayOf(), undefined, { by: me?.id, ok }) } catch (e) { setWrong(t((e as Error).message)) } }
+    const run = async (ok?: string) => { try { await holdCard(id, has); return await payOut(id, dayOf(), undefined, { by: me?.id, ok }) } catch (e) { setWrong(t((e as Error).message)) } }
     const done = async (ok?: string) => { const n = await run(ok); if (n) setSheet(<GiveCash amount={n} />) }
     if (has < FREE) done()
     else approve(t('Owner PIN to pay out {n}', { n: money(has) }), done)
   }
+  const cut = useLive(async () => { const me = await db.link.get('me'); return isMany(me) && !me!.on })
   const row = (name: string, n: number) => <div class="r"><span>{t(name)}</span><span class="num">{money(n)}</span></div>
   return (
     <Sheet onClose={close} label={t('Gift card')}>
-      <form onSubmit={(e) => { e.preventDefault(); go() }}>
+      {cut ? <>
+        <h2 class="h">{t('Gift card')}</h2>
+        <div class="center-text" style="padding:24px 0"><Icon d={icons.off} size={40} /><p style="margin-top:12px">{t('Gift cards need internet')}</p></div>
+        <button class="btn wide" onClick={close}>{t('Pay another way')}</button>
+      </> : <form onSubmit={(e) => { e.preventDefault(); go() }}>
         <h2 class="h">{t('Gift card')}</h2>
         {camera && <div style="margin-top:16px"><Camera qr onCode={(raw) => { setCode(niceCard(cleanCard(raw) || ' ')); setCamera(false) }} /></div>}
         <div class="on-page duo-btn" style="margin:16px 0">
@@ -85,7 +91,7 @@ export function PayCard({ part }: { part?: Part }) {
         {(err || wrong || (short && has > 0) || (id.length >= 8 && card?.id === id && !c)) && <p class="err" role="alert" style="margin:0 0 16px">{err || wrong || t(c ? 'Not enough for this guest' : 'No such gift card')}</p>}
         {due > 0 && <button class="btn wide" disabled={!use || short || busy}>{t('Use')}{use > 0 && !short ? ` ${money(use)}` : ''}</button>}
         {has > 0 && !part && !busy && <button type="button" class={due > 0 ? 'textbtn' : 'btn wide'} onClick={out}>{t('Pay out {n} in cash', { n: money(has) })}</button>}
-      </form>
+      </form>}
     </Sheet>
   )
 }
