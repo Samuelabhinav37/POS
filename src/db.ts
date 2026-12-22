@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie'
 import type { Priced } from '../shared/money/price'
+import type { Device, Mark, Patch } from '../shared/ticket'
 import { fromLibrary, LIBRARY, slug } from './library'
 
 export type Choice = { name: string; price: number } // price in cents, added to the item
@@ -50,7 +51,7 @@ export type Order = {
   bill?: Priced // frozen at payment; paid orders never change
 }
 // What the kitchen screen shows. An order gets another ticket when more is sent after the first was finished.
-export type TicketItem = { key: string; name: string; picks: string[]; qty: number; done?: boolean; fresh?: boolean; gone?: boolean } // fresh = added later, gone = taken off the order
+export type TicketItem = { id: string; key: string; name: string; picks: string[]; qty: number; done?: boolean; fresh?: boolean; gone?: boolean } // fresh = added later, gone = taken off the order
 export type Ticket = { id: string; orderId: string; token: number; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
 // Paid orders never change: a refund is a record of its own that points at the order
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number }
@@ -82,6 +83,12 @@ export type Shop = {
   autoBackup?: boolean // missing = on
   tips?: boolean // missing = asked everywhere but in a shop
 }
+// This device's place among the shop's devices, once there is a kitchen screen
+export type Link = { id: 'me'; role: Device['role']; shop: string; key: string; seq: number; devices: Device[]; on: boolean; offAt?: number // see link.ts
+  until?: number // a code is waiting to be typed in
+  removed?: boolean
+}
+export type Synced = { id: string; body: string; mark: Mark; b: number; got: number; out: { n: number; patch: Patch }[] } // a ticket as the server has it; out = marks not confirmed yet
 type Kv = { key: string; value: unknown }
 
 export const db = new Dexie('pos') as Dexie & {
@@ -94,6 +101,8 @@ export const db = new Dexie('pos') as Dexie & {
   cash: EntityTable<CashMove, 'id'>
   bookings: EntityTable<Booking, 'id'>
   tickets: EntityTable<Ticket, 'id'>
+  link: EntityTable<Link, 'id'>
+  synced: EntityTable<Synced, 'id'>
 }
 
 db.version(1).stores({
@@ -114,6 +123,8 @@ db.version(3).stores({ items: 'id, sort, code' }).upgrade((tx) => tx.table<Item>
 db.version(4).stores({ refunds: 'id, orderId, day', moves: '++id, itemId, day', cash: 'id, day' })
 db.version(5).stores({ items: 'id, sort, code, of', bookings: 'id, day, staff' })
 db.version(6).stores({ tickets: 'id, orderId, at' })
+export const nameItems = (k: { items: Partial<TicketItem>[] }) => k.items.forEach((i) => { i.id ??= crypto.randomUUID() })
+db.version(7).stores({ link: 'id', synced: 'id' }).upgrade((tx) => tx.table('tickets').toCollection().modify(nameItems))
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 // A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.

@@ -56,8 +56,8 @@ function Card({ ticket: k, now, onDone }: { ticket: Ticket; now: number; onDone:
     <article class="ticket" data-mood={mood(min)} aria-label={t('Order {n}', { n: k.token })}>
       <header><b class="num">{k.token}</b><span>{where(k)}</span><time class="num">{min ? t('{n} min', { n: min }) : t('Now')}</time></header>
       {k.note && <p class="ticket-note"><span>{k.note}</span>{k.noteFresh && <em>{t('New')}</em>}</p>}
-      {k.items.map((i, at) => (
-        <button class="dish" data-done={!!i.done} data-gone={!!i.gone} aria-pressed={!!i.done} disabled={i.gone} onClick={() => tickItem(k.id, at)}>
+      {k.items.map((i) => (
+        <button key={i.id} class="dish" data-done={!!i.done} data-gone={!!i.gone} aria-pressed={!!i.done} disabled={i.gone} onClick={() => tickItem(k.id, i.id)}>
           <span class="num">{i.qty}</span>
           <span><span class="what">{i.name}</span>{i.picks.length > 0 && <small>{i.picks.map((p) => t(p)).join(', ')}</small>}</span>
           {i.gone ? <em>{t('Removed')}</em> : i.fresh && !i.done && <em>{t('New')}</em>}
@@ -68,7 +68,8 @@ function Card({ ticket: k, now, onDone }: { ticket: Ticket; now: number; onDone:
   )
 }
 
-export function Kitchen({ onClose }: { onClose: () => void }) {
+// Without onClose it is all this device does
+export function Kitchen({ onClose, warn }: { onClose?: () => void; warn?: string }) {
   const now = useNow()
   const all = useLive(() => db.tickets.where('at').above(Date.now() - RECENT).sortBy('at'))
   const [past, setPast] = useState(false)
@@ -115,8 +116,9 @@ export function Kitchen({ onClose }: { onClose: () => void }) {
           <button class="pill" aria-pressed={past} onClick={() => setPast(true)}>{t('Done')}</button>
         </div>
         <button class="btn sm soft" aria-pressed={on} aria-label={t('Sound')} onClick={toggle}><Icon d={icons.sound} />{t(on ? 'On' : 'Off')}</button>
-        <button class="iconbtn paper" aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
+        {onClose && <button class="iconbtn paper" aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>}
       </header>
+      {warn && <div class="stop" role="alert"><Icon d={icons.off} size={24} />{warn}</div>}
       {past ? (
         <div class="body"><div class="rows">
           {done.map((k) => (

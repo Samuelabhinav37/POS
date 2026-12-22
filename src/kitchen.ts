@@ -3,7 +3,7 @@ import { db, type Order, type Ticket, type TicketItem } from './db'
 const MIN = 60_000
 export const LATE = { wait: 5, late: 10 } // minutes
 export const RECENT = 12 * 60 * MIN // a shop that never opens the screen must not find weeks of tickets on it
-const KEEP = 48 * 60 * MIN
+export const KEEP = 48 * 60 * MIN
 export const age = (t: Pick<Ticket, 'at'>, now: number) => Math.max(0, Math.floor((now - t.at) / MIN))
 export const mood = (min: number) => (min >= LATE.late ? 'late' : min >= LATE.wait ? 'wait' : 'ok')
 
@@ -22,7 +22,7 @@ export async function tellKitchen(o: Order, now: Date, send?: { newNote: boolean
     const rows = open.flatMap((t) => t.items.filter((i) => i.key === key && !i.gone).reverse().map((i) => ({ t, i })))
     for (const { t, i } of rows.sort((a, b) => Number(!!a.i.done) - Number(!!b.i.done))) { // what is not made yet goes first
       if (over <= 0) break
-      const n = Math.min(over, i.qty), gone = { ...i, qty: n, gone: true, done: undefined, fresh: undefined }
+      const n = Math.min(over, i.qty), gone = { ...i, id: n < i.qty ? crypto.randomUUID() : i.id, qty: n, gone: true, done: undefined, fresh: undefined }
       over -= n
       t.items.splice(t.items.indexOf(i), 1, ...(n < i.qty ? [{ ...i, qty: i.qty - n }, gone] : [gone]))
     }
@@ -35,7 +35,7 @@ export async function tellKitchen(o: Order, now: Date, send?: { newNote: boolean
   if (send) {
     const items = o.lines.flatMap((l): TicketItem[] => {
       const had = all(l.key), qty = l.qty - (had.length ? count(had) : o.sent[l.key] ?? 0) // `sent` for what went out on paper before there were tickets
-      return qty > 0 ? [{ key: l.key, name: l.name, picks: l.picks, qty }] : []
+      return qty > 0 ? [{ id: crypto.randomUUID(), key: l.key, name: l.name, picks: l.picks, qty }] : []
     })
     if (open.length) open[0].items.push(...items.map((i) => ({ ...i, fresh: true })))
     else if (items.length || send.newNote) {
@@ -47,7 +47,7 @@ export async function tellKitchen(o: Order, now: Date, send?: { newNote: boolean
 }
 
 const change = (id: string, f: (t: Ticket) => void) => db.tickets.where('id').equals(id).modify(f)
-export const tickItem = (id: string, at: number) => change(id, (t) => { const i = t.items[at]; if (i && !i.gone) i.done = !i.done })
+export const tickItem = (id: string, item: string) => change(id, (t) => { const i = t.items.find((x) => x.id === item); if (i && !i.gone) i.done = !i.done })
 export const finish = (id: string, now = Date.now()) => change(id, (t) => { t.doneAt = now })
 export const bringBack = (id: string) => change(id, (t) => { delete t.doneAt })
 

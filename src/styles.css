@@ -592,3 +592,20 @@ button.r:disabled{color:var(--quiet)}
 .undo button{height:100%;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 @media (max-width:759px){.kitchen .top{flex-wrap:wrap}.kitchen .top .pills{order:9;width:100%}.kitchen .top .pill{flex:1;justify-content:center}}
 @media (max-width:400px){.top .search{padding:0 12px;gap:6px}}
+
+/* connecting a kitchen tablet, and when it is out of reach */
+.pair{text-align:center}
+.pair .qr{width:200px;height:200px;margin:20px auto 8px;padding:8px}
+.pair p + p{margin-top:16px}
+.pair .code{display:block;font:600 52px/1.1 var(--sans);letter-spacing:.04em;margin:4px 0}
+.r.dev > svg:first-child{flex:none}
+.boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 20px}
+.boxes i{font:600 32px/72px var(--sans);height:72px;border-radius:14px;background:var(--paper);text-align:center;box-shadow:inset 0 0 0 1px var(--line)}
+.boxes i[data-now=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.boxes[data-bad=true] i{color:var(--danger);box-shadow:inset 0 0 0 2px var(--danger)}
+.boxes + .err{margin:0 0 16px}
+.stop{flex:none;margin:0 var(--pad) 16px;min-height:52px;padding:8px 18px;border-radius:14px;background:var(--late);color:#fff;font-weight:600;font-size:18px;display:flex;align-items:center;gap:12px}
+.wait-line{flex:none;margin:0 var(--pad) 12px;min-height:48px;padding:8px 16px;border-radius:14px;background:var(--wait);color:var(--on-wait);font-weight:500;display:flex;align-items:center;gap:10px}
+.stop svg,.wait-line svg{flex:none}
+.mid-screen{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+@media (min-width:760px){.page > .wait-line{margin-left:8px;margin-right:24px}}

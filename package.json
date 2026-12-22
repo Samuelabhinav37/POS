@@ -7,11 +7,12 @@
   },
   "scripts": {
     "dev": "vite",
+    "server": "wrangler dev --port 8787",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run src shared",
     "test:screens": "playwright test",
-    "check": "tsc",
+    "check": "tsc && tsc -p worker",
     "golden": "python -I shared/money/golden.py"
   },
   "repository": {
@@ -31,6 +32,7 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/web-bluetooth": "^0.0.22",
@@ -38,7 +40,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "private": true
 }

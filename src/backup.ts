@@ -1,16 +1,17 @@
-import { db, type Shop } from './db'
+import { db, nameItems, type Shop, type Ticket } from './db'
 import { validQr } from './menu'
 
 type Tables = Record<string, Record<string, unknown>[]>
 export type Backup = { app: 'pos'; format: 1; version: number; at: number; tables: Tables }
+const saved = () => db.tables.filter((t) => !['link', 'synced'].includes(t.name)) // a device's key to the server stays on that device
 const SAVED = 'backup' // when this device last saved one; not part of the backup
 
 export const lastBackup = async () => (await db.kv.get(SAVED))?.value as number | undefined
 export const noteBackup = (at: number) => db.kv.put({ key: SAVED, value: at })
 
-export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction('r', db.tables, async () => {
+export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction('r', saved(), async () => {
   const tables: Tables = {}
-  for (const t of db.tables) tables[t.name] = (await t.toArray()).filter((r) => t.name !== 'kv' || r.key !== SAVED)
+  for (const t of saved()) tables[t.name] = (await t.toArray()).filter((r) => t.name !== 'kv' || r.key !== SAVED)
   return { app: 'pos', format: 1, version: db.verno, at: now, tables }
 })
 
@@ -26,8 +27,9 @@ export function readBackup(text: string): Backup {
   if (b?.app !== 'pos' || b.format !== 1 || typeof b.at !== 'number' || typeof b.tables !== 'object' || !b.tables) throw new Error('This is not a backup file')
   if (b.version > db.verno) throw new Error('This backup is from a newer version, update first')
   if (b.version < 6) b.tables.tickets ??= [] // backups start at version 5; 6 only added this table
+  if (b.version < 7) for (const k of b.tables.tickets ?? []) if (Array.isArray(k?.items)) nameItems(k as unknown as Ticket)
   const bad = () => { throw new Error('This backup is damaged') }
-  for (const t of db.tables) {
+  for (const t of saved()) {
     const rows = b.tables[t.name], key = t.schema.primKey.keyPath as string
     if (!Array.isArray(rows)) bad()
     const keys = new Set()
@@ -46,8 +48,8 @@ export function readBackup(text: string): Backup {
 }
 
 // All or nothing: when one row fails, the device keeps what it had
-export const restoreBackup = (b: Backup) => db.transaction('rw', db.tables, async () => {
-  for (const t of db.tables) {
+export const restoreBackup = (b: Backup) => db.transaction('rw', saved(), async () => {
+  for (const t of saved()) {
     await t.clear()
     await t.bulkPut(b.tables[t.name])
   }

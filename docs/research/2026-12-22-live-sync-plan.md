@@ -1,6 +1,6 @@
 # Live sync: a kitchen tablet first
 
-Nothing built yet. Narrows phases 3 and 4 of docs/architecture.html: one small, useful step before syncing everything.
+Step A is built and runs on this computer only; nothing is online. Narrows phases 3 and 4 of docs/architecture.html: one small, useful step before syncing everything.
 
 ## What the research says
 - Pairing: Square signs a device in with a code made by the owner, one device per code, and lets the owner reset or forget a device. https://squareup.com/help/us/en/article/8339-set-up-device-codes
@@ -11,7 +11,7 @@ Nothing built yet. Narrows phases 3 and 4 of docs/architecture.html: one small, 
 - Cloudflare: one Durable Object per shop, sockets stay open while it sleeps and sleeping is not billed. Free plan: 100,000 requests a day, 20 incoming socket messages count as one, outgoing are free. https://developers.cloudflare.com/durable-objects/platform/pricing/
 
 ## Step A: kitchen tablet
-- Only tickets travel: number, table, items, choices, notes, and the shop's name. Prices, sales, payments and customers stay on the till.
+- Only tickets travel: number, table, items, choices, and notes. The shop's name, prices, sales, payments and customers stay on the till.
 - The till owns what is on a ticket; the kitchen owns made, done and brought back. They never write the same field, so nothing can clash. Items need an id of their own for this (today: their position).
 - Pair: Settings, Devices, Add a kitchen screen shows a 6-digit code. Works once, for 10 minutes, guesses are limited. The device then keeps a long secret; Remove cuts it off.
 - Offline: the till keeps selling and queues tickets. Both screens say so plainly. Paper tickets print as before.
@@ -26,3 +26,9 @@ Orders, tables, menu, stock, order and receipt numbers. Two people changing one 
 2. Server and pairing, running on this computer only
 3. Till and kitchen connected, tests
 4. Put online, only after a yes: Cloudflare account and web address
+
+## How step A is built
+- shared/ticket.ts: what travels, and the rule that Done only counts for the items the kitchen saw
+- worker/: Desk hands out codes, Room is one shop. Try it: `npm run server` beside `npm run dev`
+- src/link.ts: compares what is here with what the server has, so nothing needs to be remembered while offline
+- Known limits: a tablet whose clock is wrong shows wrong waiting times; a real tablet needs a web address with https, so it can only be tried once this is online

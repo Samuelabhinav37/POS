@@ -3,6 +3,7 @@ import preact from '@preact/preset-vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } }, // npm run server
   plugins: [
     preact(),
     VitePWA({

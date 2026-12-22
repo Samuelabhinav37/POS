@@ -10,6 +10,7 @@ import { db, getShop, saveShop, type Order, type Shop } from './db'
 import { setMode } from './mode'
 import { t } from './i18n'
 import { Kitchen } from './kitchen-view'
+import { Join, KitchenTablet, Removed } from './link-view'
 import { MenuTab, ItemEdit } from './menu-tab'
 import { Settings } from './settings'
 import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, LOCKED, type Draft } from './orders'
@@ -66,6 +67,9 @@ function Nav() {
   )
 }
 
+// ?kitchen opens the kitchen screen of this till, ?kitchen=123456 is the code a new tablet scanned
+const scannedCode = /[?&]kitchen=(\d{6})(&|$)/.exec(location.search)?.[1]
+if (scannedCode) history.replaceState(null, '', location.pathname) // it works once, so it must not come back on a reload
 const kitchenUrl = () => new URLSearchParams(location.search).has('kitchen')
 
 export function App() {
@@ -91,6 +95,8 @@ export function App() {
   const latest = useRef<Shop>(null!)
   const [note, setNote] = useState<{ text: string; undo?: () => void }>()
   const [kitchen, setKitchen] = useState(kitchenUrl)
+  const [joining, setJoining] = useState(!!scannedCode)
+  const link = useLive(async () => (await db.link.get('me')) ?? null)
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
@@ -128,8 +134,11 @@ export function App() {
   }
   useScanner(scanned)
 
-  if (shop === undefined) return null
-  if (shop === null) return <Setup onDone={setShopState} />
+  if (shop === undefined || link === undefined) return null
+  if (link?.role === 'kitchen') return link.removed ? <Removed onAgain={() => setJoining(true)} />
+    : <Safe onBack={() => location.reload()}><KitchenTablet update={needRefresh ? () => updateServiceWorker(true) : undefined} /></Safe>
+  if (joining) return <Join code={scannedCode} own={!!shop} onBack={() => setJoining(false)} />
+  if (shop === null) return <Setup onDone={setShopState} onKitchen={() => setJoining(true)} />
   latest.current ??= shop
 
   // On top of the newest shop, so two changes close together never undo each other

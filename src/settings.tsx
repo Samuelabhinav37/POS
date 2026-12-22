@@ -7,6 +7,8 @@ import { t } from './i18n'
 import { toRate, validQr } from './menu'
 import { getMode, setMode, type Mode } from './mode'
 import { dayOf, emptyDraft, leaveOrder, servesFood } from './orders'
+import { screensOf } from './link'
+import { DevicesPane } from './link-view'
 import { connectPrinter, hasBluetooth, printerName } from './print/run'
 import { kinds, testPrint } from './setup'
 import { floorsOf, seats } from './tables'
@@ -171,7 +173,7 @@ function LookPane() {
   return <Pick four label={t('Look')} list={modes} value={mode} onPick={(m) => { setMode(m); set(m) }} />
 }
 
-const panes: Record<Section, () => preact.JSX.Element> = { shop: ShopPane, pay: PayPane, print: PrintPane, tables: TablesPane, people: PeoplePane, backup: BackupPane, look: LookPane }
+const panes: Record<Section, () => preact.JSX.Element> = { shop: ShopPane, pay: PayPane, print: PrintPane, devices: DevicesPane, tables: TablesPane, people: PeoplePane, backup: BackupPane, look: LookPane }
 
 // A list of sections and the one that is open; on a phone one after the other. There is no Save button.
 export function Settings() {
@@ -179,10 +181,12 @@ export function Settings() {
   const phone = usePhone()
   const last = useLive(async () => (await lastBackup()) ?? 0)
   const people = staffOf(shop).filter((p) => !p.gone).map((p) => p.name).join(', ')
+  const screens = useLive(async () => screensOf(await db.link.get('me')).length)
   const groups: [Section, string, string, string][][] = [[
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
     ['pay', 'Payments', icons.cash, t('{n}% tax', { n: shop.taxRate })],
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
+    ...(shop.kitchen || screens ? [['devices', 'Devices', icons.dev, String((screens ?? 0) + 1)] as [Section, string, string, string]] : []),
     ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String(seats(floorsOf(shop)).length)] as [Section, string, string, string]] : []),
     ...(shop.kind === 'salon' ? [['people', 'People and hours', icons.calendar, people] as [Section, string, string, string]] : []),
   ], [

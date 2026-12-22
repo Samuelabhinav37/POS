@@ -39,7 +39,7 @@ function shopError(shop: Shop, tax: string) {
   return ''
 }
 
-export function Setup({ onDone }: { onDone: (s: Shop) => void }) {
+export function Setup({ onDone, onKitchen }: { onDone: (s: Shop) => void; onKitchen: () => void }) {
   const [step, setStep] = useState(0)
   const [shop, setShop] = useState(blank)
   const [tax, setTax] = useState('')
@@ -81,7 +81,7 @@ export function Setup({ onDone }: { onDone: (s: Shop) => void }) {
       </div>
       <h2 class="h" style="margin:28px 0 12px">{t('Your shop')}</h2>
       <ShopFields shop={shop} tax={tax} set={set} setTax={setTax} />
-    </>, <><button class="btn wide" onClick={next}>{t('Continue')}</button><OpenBackup class="textbtn">{t('Open a backup')}</OpenBackup></>)
+    </>, <><button class="btn wide" onClick={next}>{t('Continue')}</button><OpenBackup class="textbtn">{t('Open a backup')}</OpenBackup><button class="textbtn" onClick={onKitchen}><Icon d={icons.chef} size={20} />{t('Kitchen screen')}</button></>)
   }
 
   if (step === 1) return page(t('Your menu'), (

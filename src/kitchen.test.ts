@@ -12,6 +12,7 @@ const shop: Shop = { kind: 'restaurant', name: 'Corner', address: '', qr: '', ta
 const lines = addLine(addLine([], soup, [], 2), beer)
 const at = (table: string, over: Partial<Draft> = {}): Draft => ({ lines, type: 'table', table, ...over })
 const tickets = () => db.tickets.orderBy('at').toArray()
+const tick = async (n: number) => { const k = (await tickets())[n]; await tickItem(k.id, k.items[0].id) }
 // "2 Soup", "-1 Soup" removed, "+1 Soup" new, "(1 Soup)" made
 const shown = async () => (await tickets()).map((k) => k.items.map((i) => { const s = `${i.gone ? '-' : i.fresh ? '+' : ''}${i.qty} ${i.name}`; return i.done ? `(${s})` : s }))
 const pay = (d: Draft, s: Shop = shop, now?: Date) => { const amount = priceLines(d.lines, s, d.discount).total; return payOrder(d, { method: 'cash', amount, given: amount }, s, now) }
@@ -45,7 +46,7 @@ test('added and removed items show on the open ticket', async () => {
 
 test('a removal takes what is not made yet', async () => {
   const { order } = await sendToKitchen(at('4'))
-  await tickItem((await tickets())[0].id, 0)
+  await tick(0)
   const { order: more } = await sendToKitchen({ ...draftOf(order), lines: setQty(order.lines, 'soup', 3) })
   await holdOrder({ ...draftOf(more), lines: setQty(more.lines, 'soup', 2) })
   expect(await shown()).toEqual([['(2 Soup)', '1 Beer', '-1 Soup']])
@@ -91,7 +92,7 @@ test('joined tables: both tickets keep their food under the new table, undo give
   const undo = await joinOrders(b.id, a.id)
   expect(await shown()).toEqual([['2 Soup', '1 Beer'], ['1 Soup']])
   expect((await tickets()).map((k) => [k.table, k.token])).toEqual([['1', a.token], ['1', a.token]])
-  await tickItem((await tickets())[1].id, 0)
+  await tick(1)
   await undo()
   expect(await shown()).toEqual([['2 Soup', '1 Beer'], ['(1 Soup)']])
   expect((await tickets()).map((k) => [k.orderId, k.table, k.token])).toEqual([[a.id, '1', a.token], [b.id, '2', b.token]])
