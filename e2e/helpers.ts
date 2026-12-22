@@ -7,7 +7,7 @@ export async function check(page: Page, name: string) {
   const problems = await page.evaluate((width) => {
     const out: string[] = []
     if (innerWidth !== width) out.push(`page is ${innerWidth}px wide on a ${width}px screen`)
-    const layer = ['.sheet', '.pop', '.over .screen', '.setup', '.kitchen', '.mid-screen', '.app'].map((s) => document.querySelector<HTMLElement>(s)).find(Boolean)!
+    const layer = ['.sheet', '.pop', '.over .screen', '.setup', '.lock', '.kitchen', '.mid-screen', '.app'].map((s) => document.querySelector<HTMLElement>(s)).find(Boolean)!
     const label = (e: Element) => (e.getAttribute('aria-label') || e.textContent || e.className).slice(0, 30)
     if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways')
     const scroller = (e: Element) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflow)) return p }

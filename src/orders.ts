@@ -1,5 +1,5 @@
 import { chosenOf } from './choices'
-import { db, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
+import { db, type CashMove, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
 import { tellKitchen } from './kitchen'
 import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
@@ -150,7 +150,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
-export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }) =>
+export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
   db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
@@ -168,7 +168,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const seq = (((await db.kv.get('bill'))?.value as number) ?? 0) + 1
     await db.kv.put({ key: 'bill', value: seq })
     const delta = kitchenDelta(o)
-    const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note }
+    const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.booking) await db.bookings.update(o.booking, { status: 'paid', orderId: o.id })
@@ -224,14 +224,14 @@ export function refundLines(o: Order, done: Refund[], pick: Record<string, numbe
 }
 export const refundSum = (lines: RefundLine[], tip = 0) => lines.reduce((s, l) => s + l.net + l.tax, tip)
 
-export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; reason: string; restock: boolean }, now = new Date()) =>
+export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; reason: string; restock: boolean; by?: string; ok?: string }, now = new Date()) =>
   db.transaction('rw', db.orders, db.refunds, db.items, db.moves, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'paid') throw new Error('order is not paid')
     const done = await db.refunds.where('orderId').equals(id).toArray()
     const lines = refundLines(o, done, r.pick), tip = r.tip ? tipLeft(o, done) : 0
     if (!lines.length && !tip) throw new Error('nothing to refund')
-    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount: refundSum(lines, tip), method: r.method, reason: r.reason, restocked: r.restock }
+    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount: refundSum(lines, tip), method: r.method, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by }
     await db.refunds.add(row)
     if (r.restock) for (const l of lines) await changeStock(l.itemId, 'refund', l.qty, now)
     return row
@@ -256,7 +256,7 @@ export async function drawer(day: string) {
   return { start, moves, sum: moves.reduce((s, m) => s + m.amount, start) }
 }
 export const setStart = (amount: number, now = new Date()) => db.cash.put({ id: `start:${dayOf(now)}`, day: dayOf(now), at: now.getTime(), amount, what: '', start: true })
-export const addCash = (amount: number, what: string, now = new Date()) => db.cash.add({ id: crypto.randomUUID(), day: dayOf(now), at: now.getTime(), amount, what })
+export const addCash = (amount: number, what: string, now = new Date(), who: Pick<CashMove, 'by' | 'ok'> = {}) => db.cash.add({ ...who, id: crypto.randomUUID(), day: dayOf(now), at: now.getTime(), amount, what })
 
 // Optional: paying without a tip takes no extra tap. Small bills get whole dollars, a percent of $4 means little.
 export const tipChoices = (base: number) => (base < 1000 ? [100, 200, 300].map((n) => ({ n, label: money(n).replace('.00', '') })) : [15, 18, 20].map((p) => ({ n: Math.round((base * p) / 100), label: `${p}%` })))

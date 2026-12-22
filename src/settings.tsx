@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { lastBackup } from './backup'
 import { OpenBackup, saveBackup, saveSales, when } from './backup-view'
-import { fromTime, HOURS, staffOf, toTime } from './bookings'
-import { db, type Shop } from './db'
+import { fromTime, HOURS, toTime } from './bookings'
+import { db, type Shop, type Staff } from './db'
 import { t } from './i18n'
 import { toRate, validQr } from './menu'
 import { getMode, setMode, type Mode } from './mode'
 import { dayOf, emptyDraft, leaveOrder, servesFood } from './orders'
 import { screensOf } from './link'
 import { DevicesPane } from './link-view'
+import { canDrop, isOwner, peopleOf, putPerson, usesPins } from './people'
+import { NewRecovery, PersonSheet, Roles } from './people-view'
 import { connectPrinter, hasBluetooth, printerName } from './print/run'
 import { kinds, testPrint } from './setup'
 import { floorsOf, seats } from './tables'
-import { Icon, icons, Switch, Top, useApp, useLive, usePhone, type Section } from './ui'
+import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, usePhone, type Section } from './ui'
 
 const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['day', 'Daylight']]
 const nameOf = <K,>(list: readonly (readonly [K, string])[], key: K) => list.find(([k]) => k === key)![1]
@@ -116,18 +118,33 @@ function TablesPane() {
   </>
 }
 
+function EditPerson({ id }: { id: string }) {
+  const { shop, setShop, setSheet, toast } = useApp()
+  const people = peopleOf(shop), p = people.find((x) => x.id === id)
+  const busy = useLive(async () => (await db.bookings.where('day').aboveOrEqual(dayOf()).toArray()).some((b) => b.staff === id && (b.status === 'booked' || b.status === 'here')))
+  const close = () => setSheet(undefined)
+  if (!p) return null
+  const change = (x: Partial<Staff>) => setShop((s) => ({ staff: putPerson(s, { id, ...x }) }))
+  const only = !canDrop(people, p)
+  return (
+    <Sheet onClose={close} label={p.name}>
+      <h2 class="h">{p.name}</h2>
+      <div class="rows on-page" style="margin:16px 0 10px"><Line label={t('Name')} value={p.name} save={(name) => change({ name })} check={(v) => (v ? '' : t('Enter a name'))} /></div>
+      <Roles value={p.role} off={only} onPick={(role) => change({ role })} />
+      <div class="rows on-page" style="margin-top:10px">
+        <button class="r" onClick={() => setSheet(<PersonSheet person={p} onClose={close} />)}><span>{t(p.pin ? 'Change PIN' : 'Add PIN')}</span><Icon d={icons.next} size={18} /></button>
+        {isOwner(p) && p.pin && <button class="r" onClick={() => setSheet(<NewRecovery onClose={close} />)}><span>{t('New recovery code')}</span><Icon d={icons.next} size={18} /></button>}
+        <button class="r danger" disabled={only || people.length < 2 || busy !== false} onClick={() => { change({ gone: true }); close(); toast(t('{name} removed', { name: p.name }), () => change({ gone: false })) }}><span>{t(busy ? 'Remove, after their bookings' : 'Remove')}</span></button>
+      </div>
+    </Sheet>
+  )
+}
+
 function PeoplePane() {
-  const { shop, setShop, toast } = useApp()
-  const people = staffOf(shop).filter((p) => !p.gone)
-  const busy = useLive(async () => new Set((await db.bookings.where('day').aboveOrEqual(dayOf()).toArray()).filter((b) => b.status === 'booked' || b.status === 'here').map((b) => b.staff)))
+  const { shop, setShop, setSheet } = useApp()
+  const people = peopleOf(shop), pins = usesPins(people)
   const [hours, setHours] = useState((shop.hours ?? HOURS).map(toTime))
   const [err, setErr] = useState('')
-  const box = useRef<HTMLDivElement>(null)
-  const change = (id: string, p: { name?: string; gone?: boolean }) => setShop((s) => ({ staff: staffOf(s).map((x) => (x.id === id ? { ...x, ...p } : x)) }))
-  const add = async () => {
-    await setShop((s) => ({ staff: [...staffOf(s), { id: crypto.randomUUID(), name: t('New person') }] }))
-    setTimeout(() => [...box.current!.querySelectorAll('input')].at(-1)?.select())
-  }
   const time = (i: number, v: string) => {
     const next = hours.map((h, j) => (j === i ? v : h)), [a, b] = next.map(fromTime)
     setHours(next)
@@ -136,18 +153,13 @@ function PeoplePane() {
     if (!wrong) setShop({ hours: [a!, b!] })
   }
   return <>
-    <div class="rows" ref={box}>
-      {people.map((p, i) => (
-        <Line left key={p.id} label={`${t('Person')} ${i + 1}`} placeholder={t('Name')} value={p.name} save={(name) => change(p.id, { name })} check={(v) => (v ? '' : t('Enter a name'))}>
-          <button class="iconbtn quiet" aria-label={`${t('Remove')} ${p.name}`} title={busy?.has(p.id) ? t('Has bookings') : undefined} disabled={people.length < 2 || !busy || busy.has(p.id)}
-            onClick={() => { change(p.id, { gone: true }); toast(t('{name} removed', { name: p.name }), () => change(p.id, { gone: false })) }}><Icon d={icons.x} size={18} /></button>
-        </Line>
-      ))}
-      <button class="r" onClick={add}><span>{t('Add person')}</span><Icon d={icons.plus} size={18} /></button>
-    </div>
-    <div class="rows">
+    <div class="rows">{people.map((p) => (
+      <button class="r" key={p.id} aria-label={`${t('Edit')} ${p.name}`} onClick={() => setSheet(<EditPerson id={p.id} />)}><Face name={p.name} /><span class="grow">{p.name}</span><span class="quiet">{t(pins && !p.pin ? 'No PIN' : isOwner(p) ? 'Owner' : 'Staff')}</span><Icon d={icons.next} size={18} /></button>
+    ))}</div>
+    <button class="btn wide" onClick={() => setSheet(<PersonSheet onClose={() => setSheet(undefined)} />)}><Icon d={icons.plus} size={20} />{t('Add person')}</button>
+    {shop.kind === 'salon' && <div class="rows">
       {['Open from', 'Until'].map((l, i) => <div class="r"><span aria-hidden="true">{t(l)}</span><input class="tm" type="time" step={1800} aria-label={t(l)} value={hours[i]} onInput={(e) => time(i, e.currentTarget.value)} /></div>)}
-    </div>
+    </div>}
     {err && <p class="err" role="alert">{err}</p>}
   </>
 }
@@ -180,7 +192,7 @@ export function Settings() {
   const { shop, setTab, section, setSection } = useApp()
   const phone = usePhone()
   const last = useLive(async () => (await lastBackup()) ?? 0)
-  const people = staffOf(shop).filter((p) => !p.gone).map((p) => p.name).join(', ')
+  const people = peopleOf(shop).map((p) => p.name).join(', ')
   const screens = useLive(async () => screensOf(await db.link.get('me')).length)
   const groups: [Section, string, string, string][][] = [[
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
@@ -188,7 +200,7 @@ export function Settings() {
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
     ...(shop.kitchen || screens ? [['devices', 'Devices', icons.dev, String((screens ?? 0) + 1)] as [Section, string, string, string]] : []),
     ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String(seats(floorsOf(shop)).length)] as [Section, string, string, string]] : []),
-    ...(shop.kind === 'salon' ? [['people', 'People and hours', icons.calendar, people] as [Section, string, string, string]] : []),
+    ['people', shop.kind === 'salon' ? 'People and hours' : 'People', icons.people, people],
   ], [
     ['backup', 'Backup', icons.box, last === undefined ? '' : last ? when(last) : t('Never')],
     ['look', 'Look', icons.look, t(nameOf(modes, getMode()))],

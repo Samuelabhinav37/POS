@@ -7,6 +7,7 @@ import { waiting } from './link'
 import { money } from './menu'
 import { dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
+import { personName } from './people'
 import { billRows, how as paidHow, rowsToText, where } from './print/receipts'
 import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useNow, useWide } from './ui'
 
@@ -40,6 +41,7 @@ export function OrdersTab() {
   const how = (o: Order) => [
     ...(q ? [new Date(o.paidAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] : []),
     [...new Set(o.payments!.map(paidHow))].join(' + '),
+    ...(personName(shop, o.by) ? [personName(shop, o.by)!] : []),
     ...(refunded?.has(o.id) ? [t('Refunded')] : []),
   ].join(', ')
   const row = (o: Order, note: ComponentChildren, total: number, onClick: () => void) => (
@@ -76,7 +78,7 @@ export function OrdersTab() {
 const useRefunds = (o: Order) => useLive(() => db.refunds.where('orderId').equals(o.id).sortBy('at'), [o.id])
 
 export function BillView({ order }: { order: Order }) {
-  const { shop, go, printJobs } = useApp()
+  const { shop, go, printJobs, approve } = useApp()
   const refunds = useRefunds(order)
   const rows = useMemo(() => billRows(order, shop, refunds), [order, shop, refunds])
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
@@ -86,7 +88,9 @@ export function BillView({ order }: { order: Order }) {
   return (
     <div class="screen">
       <Top onBack={() => go({ name: 'tabs' })} title={`${t('Receipt')} ${order.billNo}`} />
-      <main class="body center-text" ref={body}><img class="receipt" src={img} alt={rowsToText(rows)} onLoad={() => { if (refunds?.length) body.current!.scrollTop = body.current!.scrollHeight }} /></main>
+      <main class="body center-text" ref={body}><img class="receipt" src={img} alt={rowsToText(rows)} onLoad={() => { if (refunds?.length) body.current!.scrollTop = body.current!.scrollHeight }} />
+        {refunds?.map((r) => { const by = personName(shop, r.by), ok = personName(shop, r.ok); return by && <p class="quiet">{t(ok ? 'Refund by {by}, approved by {ok}' : 'Refund by {by}', { by, ok: ok ?? '' })}</p> })}
+      </main>
       <div class="foot">
         <div class="ways">
           {shop.printer !== 'none' && <button class="btn soft" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print')}</button>}
@@ -94,7 +98,7 @@ export function BillView({ order }: { order: Order }) {
         </div>
         {order.payments!.length > 1 && <button class="textbtn" onClick={() => go({ name: 'split', order })}>{t('Receipt for each guest')}</button>}
         {left && <button class="textbtn" onClick={() => go({ name: 'refund', order })}>{t('Refund')}</button>}
-        {recent && <button class="textbtn" onClick={() => undoRefund(recent.id)}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
+        {recent && <button class="textbtn" onClick={() => approve(t('Owner PIN to undo the refund'), () => undoRefund(recent.id))}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>
     </div>
   )
@@ -103,7 +107,7 @@ export function BillView({ order }: { order: Order }) {
 const why = ['Wrong order', 'Not happy', 'Quality', 'Changed mind']
 
 export function RefundView({ order }: { order: Order }) {
-  const { go } = useApp()
+  const { go, me, approve } = useApp()
   const done = useRefunds(order)
   const counted = useLive(async () => (await db.items.bulkGet(order.lines.map((l) => l.itemId))).some((i) => i?.stock !== undefined), [order.id])
   const [pick, setPick] = useState<Record<string, number>>({})
@@ -117,10 +121,10 @@ export function RefundView({ order }: { order: Order }) {
   const left = refundLeft(order, done), tips = tipLeft(order, done)
   const lines = refundLines(order, done, pick), total = refundSum(lines, tip ? tips : 0)
   const back = () => go({ name: 'bill', order })
-  const save = async () => {
+  const save = async (ok?: string) => {
     setBusy(true)
     try {
-      await refundOrder(order.id, { pick, tip, method, reason, restock })
+      await refundOrder(order.id, { pick, tip, method, reason, restock, by: me?.id, ok })
       back()
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -154,7 +158,7 @@ export function RefundView({ order }: { order: Order }) {
         </div>
         {err && <p class="err" role="alert">{err}</p>}
       </main>
-      <div class="foot"><button class="btn wide" disabled={!total || busy} onClick={save}>{t('Refund')}{total > 0 && ` ${money(total)}`}</button></div>
+      <div class="foot"><button class="btn wide" disabled={!total || busy} onClick={() => approve(t('Owner PIN to refund {n}', { n: money(total) }), save)}>{t('Refund')}{total > 0 && ` ${money(total)}`}</button></div>
     </div>
   )
 }

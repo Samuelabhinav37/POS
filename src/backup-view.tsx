@@ -1,8 +1,9 @@
 import { useRef, useState } from 'preact/hooks'
 import { about, makeBackup, noteBackup, readBackup, restoreBackup, type Backup } from './backup'
-import { db } from './db'
+import { db, getShop } from './db'
 import { t } from './i18n'
 import { dayOf } from './orders'
+import { personName } from './people'
 import { dayCsv } from './print/receipts'
 import { Icon, icons, saveFile, Sheet, useLive } from './ui'
 
@@ -16,8 +17,8 @@ export async function saveBackup() {
 }
 
 export async function saveSales() {
-  const [paid, refunds] = await Promise.all([db.orders.where('status').equals('paid').sortBy('paidAt'), db.refunds.orderBy('day').toArray()])
-  await saveFile(new File(['\ufeff' + dayCsv(paid, refunds)], `sales-to-${dayOf()}.csv`, { type: 'text/csv' })).catch(() => {})
+  const [shop, paid, refunds] = await Promise.all([getShop(), db.orders.where('status').equals('paid').sortBy('paidAt'), db.refunds.orderBy('day').toArray()])
+  await saveFile(new File(['\ufeff' + dayCsv(paid, refunds, (id) => personName(shop!, id))], `sales-to-${dayOf()}.csv`, { type: 'text/csv' })).catch(() => {})
 }
 
 // Picks a file, shows what is in it, and only then replaces what is here

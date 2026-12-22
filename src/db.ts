@@ -22,7 +22,7 @@ export type Item = { id: string; name: string; price: number; taxFree?: boolean;
 }
 
 export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[]; cost?: number } // itemId '' = an amount typed in at the till
-export type Discount = { kind: '%' | '$'; value: number } // percent, or cents off the order
+export type Discount = { kind: '%' | '$'; value: number; ok?: string } // percent, or cents off the order; ok = the owner who allowed it
 // amount = everything handed over for the bill, tip in. Split bills also keep who paid, when, and the tip of each.
 export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number; tip?: number; guest?: number; at?: number }
 export type SplitBy = { mode: 'even' | 'item' | 'amount'; guests: number; who: Record<string, number[]> } // who = guests of each thing on the order
@@ -48,6 +48,7 @@ export type Order = {
   billNo?: string
   payments?: Payment[] // on an open order: the guests who have paid so far
   split?: SplitBy
+  by?: string // who took the payment, once staff have PINs
   bill?: Priced // frozen at payment; paid orders never change
 }
 // What the kitchen screen shows. An order gets another ticket when more is sent after the first was finished.
@@ -55,15 +56,15 @@ export type TicketItem = { id: string; key: string; name: string; picks: string[
 export type Ticket = { id: string; orderId: string; token: number; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
 // Paid orders never change: a refund is a record of its own that points at the order
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number }
-export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash'; reason: string; restocked: boolean }
+export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash'; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string } // who did it, the owner who allowed it, and whose sale it was
 // Every change of a counted item: n is the change, stock what was left after it
 export type Move = { id?: number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
 // Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
-export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean }
-export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number }
+export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean; by?: string; ok?: string }
+export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number; by?: string }
 // at = minutes after midnight
 export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
-export type Staff = { id: string; name: string; gone?: boolean } // gone = no new bookings, old ones keep their column
+export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
 export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
@@ -79,6 +80,7 @@ export type Shop = {
   floors?: Floor[] // missing = one floor, with `tables`
   tables?: Table[] // from before there were floors; missing = the starting layout
   staff?: Staff[]
+  recovery?: string // scrambled code for an owner who forgot their PIN
   hours?: [number, number] // open and close, minutes after midnight
   autoBackup?: boolean // missing = on
   tips?: boolean // missing = asked everywhere but in a shop

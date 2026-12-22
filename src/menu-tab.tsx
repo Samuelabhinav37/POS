@@ -9,7 +9,27 @@ import { ScanButton } from './scan'
 import { StockCell, StockSheet } from './stock'
 import { listOf, removeItem, saveItem, setPrice, stockOf } from './sizes'
 import { SizesSheet } from './sizes-view'
-import { EditCell, Icon, icons, Switch, Top, useApp, useLive } from './ui'
+import { EditCell, Face, Icon, icons, Switch, Top, useApp, useLive } from './ui'
+
+// All staff can change on the menu: what is sold out
+export function StaffMenu() {
+  const { shop, setTab, setSection, letIn } = useApp()
+  const items = useLive(() => db.items.orderBy('sort').filter((i) => !i.of && !i.hidden).toArray()) ?? []
+  return (
+    <main class="page">
+      <Top title={t('Menu')} right={<>
+        <button class="iconbtn phone-only" aria-label={t('Settings')} onClick={() => { setSection(undefined); setTab('Settings') }}><Face name={shop.name} /></button>
+        <button class="btn sm soft" onClick={() => letIn('Menu', t('Owner PIN to change the menu'))}><Icon d={icons.lock} size={20} />{t('Change menu')}</button>
+      </>} />
+      <div class="body">
+        <h2 class="sec">{t('On sale')}</h2>
+        <div class="rows">{items.map((i) => (
+          <div class="r" key={i.id}><span>{i.name}</span>{i.soldOut && <span class="danger">{t('Sold out')}</span>}<Switch on={!i.soldOut} label={`${t('On sale')} ${i.name}`} onChange={(on) => saveItem({ ...i, soldOut: !on })} /></div>
+        ))}</div>
+      </div>
+    </main>
+  )
+}
 
 export function MenuTab() {
   const { shop, go, toast, setSheet, setTab, setSection } = useApp()

@@ -3,6 +3,7 @@ import { useContext, useEffect, useLayoutEffect, useErrorBoundary, useRef, useSt
 import { liveQuery } from 'dexie'
 import { db, type Item, type Order, type OrderLine, type Shop } from './db'
 import { dayOf, type Draft } from './orders'
+import type { Person } from './people'
 import type { Row } from './print/receipts'
 import { t } from './i18n'
 
@@ -53,6 +54,13 @@ export type Ctx = {
   openKitchen: () => void
   moving?: Order // picked up from its table, waiting for the next one
   setMoving: (o?: Order) => void
+  me?: Person // who is at the till; nobody in a shop without PINs, where everything is open
+  may: (t: Tab) => boolean // an owner, or an owner let them in until they leave it
+  pass?: { at: Tab; by: string }
+  approve: (title: string, run: (ok?: string) => void) => void // an owner's PIN first, unless one is at the till
+  letIn: (t: Tab, title: string) => void
+  enter: (id: string) => void
+  lock: () => void
 }
 export const AppCtx = createContext<Ctx>(null!)
 export const useApp = () => useContext(AppCtx)
@@ -139,6 +147,8 @@ export const icons = {
   look: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 4v16M12 8h6M12 12h8M12 16h6',
   scan: 'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',
   dev: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  people: 'M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM5 20a7 7 0 0 1 14 0',
   sound: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6',
   x: 'M6 6l12 12M18 6L6 18',
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
@@ -152,6 +162,7 @@ export const icons = {
   salon: 'M8.5 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8 8.5L20 18M8 15.5L20 6',
 }
 
+export const Face = ({ name }: { name: string }) => <span class="av" aria-hidden="true">{name.trim()[0]}</span>
 export const Kbd = ({ children }: { children: string }) => <span class="kbd" aria-hidden="true">{children}</span>
 
 // One step back. In a box on a bigger screen it is an X in the corner. Clicks outside and the browser's Back press it too.

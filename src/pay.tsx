@@ -9,7 +9,7 @@ import { billRows, kitchenRows, partRows, rowsToText, type Row } from './print/r
 import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Part, type Screen } from './ui'
 
 function usePay(part?: Part) {
-  const { shop, draft, setDraft, printJobs, go, setLast } = useApp()
+  const { shop, draft, setDraft, printJobs, go, setLast, me } = useApp()
   const bill = priceLines(draft.lines, shop, draft.discount)
   const due = part?.amount ?? bill.total, total = due + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
@@ -18,7 +18,7 @@ function usePay(part?: Part) {
     if (busy) return
     setBusy(true)
     try {
-      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, part)
+      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, part, me?.id)
       const done = order.status === 'paid'
       setDraft(done ? emptyDraft() : draftOf(order))
       if (done) setLast(order)

@@ -118,7 +118,7 @@ export function Scan({ scan }: { scan: { code?: string } }) {
 }
 
 function ScanForm({ found: { code, item, product, offline }, onDone }: { found: Found; onDone: (name: string, more: boolean) => void }) {
-  const { tab, setDraft } = useApp()
+  const { tab, setDraft, approve } = useApp()
   const groups = useLive(async () => [...new Set((await db.items.orderBy('sort').toArray()).map((i) => i.group))]) ?? []
   const [name, setName] = useState(item?.name ?? product?.name ?? '')
   const [price, setPrice] = useState(item ? (item.price / 100).toFixed(2) : '')
@@ -131,8 +131,9 @@ function ScanForm({ found: { code, item, product, offline }, onDone }: { found: 
 
   const cents = toCents(price), n = toStock(stock)
   const ready = !!name.trim() && !!group.trim() && cents !== null && n !== null
-  const save = async (more: boolean) => {
-    if (!ready) return
+  const save = (more: boolean) => { if (ready) approve(t('Owner PIN to add a new item'), () => write(more)) }
+  const write = async (more: boolean) => {
+    if (cents === null || n === null) return
     let row: Item
     if (item) {
       await savePrice(item, cents)

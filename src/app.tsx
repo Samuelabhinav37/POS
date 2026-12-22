@@ -11,7 +11,9 @@ import { setMode } from './mode'
 import { t } from './i18n'
 import { Kitchen } from './kitchen-view'
 import { Join, KitchenTablet, Removed } from './link-view'
-import { MenuTab, ItemEdit } from './menu-tab'
+import { MenuTab, ItemEdit, StaffMenu } from './menu-tab'
+import { isOwner, peopleOf, usesPins } from './people'
+import { Approve, Lock, LockBtn } from './people-view'
 import { Settings } from './settings'
 import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, LOCKED, type Draft } from './orders'
 import { BillView, OrdersTab, RefundView } from './orders-tab'
@@ -22,8 +24,8 @@ import { Scan, useScanner } from './scan'
 import { Options, OrderPanel, Sell } from './sell'
 import { Setup } from './setup'
 import { ShoppingList } from './stock'
-import { CloseDay, TodayTab } from './today'
-import { AppCtx, Icon, icons, Over, useApp, useKeys, useLive, usePhone, type Ctx, type OptionsFor, type Section, type Screen, type Tab, pressBack, Safe } from './ui'
+import { CloseDay, StaffToday, TodayTab } from './today'
+import { AppCtx, Face, Icon, icons, Over, useApp, useKeys, useLive, usePhone, type Ctx, type OptionsFor, type Section, type Screen, type Tab, pressBack, Safe } from './ui'
 
 // The first tab is named after what it opens on
 const home: Partial<Record<Shop['kind'], [string, string]>> = { restaurant: ['Tables', icons.tables], salon: ['Calendar', icons.calendar] }
@@ -34,7 +36,8 @@ function Account() {
   const { shop, tab, setTab } = useApp()
   return (
     <div class="acct">
-      <button class="me" aria-current={tab === 'Settings' ? 'page' : undefined} onClick={() => setTab('Settings')}><span class="av" aria-hidden="true">{shop.name.trim()[0]}</span><span class="clip">{shop.name}</span></button>
+      <button class="me" aria-current={tab === 'Settings' ? 'page' : undefined} onClick={() => setTab('Settings')}><Face name={shop.name} /><span class="clip">{shop.name}</span></button>
+      <LockBtn side />
     </div>
   )
 }
@@ -72,6 +75,22 @@ const scannedCode = /[?&]kitchen=(\d{6})(&|$)/.exec(location.search)?.[1]
 if (scannedCode) history.replaceState(null, '', location.pathname) // it works once, so it must not come back on a reload
 const kitchenUrl = () => new URLSearchParams(location.search).has('kitchen')
 
+// Locks after five minutes without a touch. A tablet that slept counts the time it slept, also when the waking touch comes first.
+const IDLE = 5 * 60_000
+function useIdle(on: boolean, lock: () => void) {
+  const run = useRef(lock)
+  run.current = lock
+  useEffect(() => {
+    if (!on) return
+    let last = Date.now()
+    const see = () => { if (Date.now() - last >= IDLE) run.current() }
+    const touch = () => { see(); last = Date.now() }
+    const id = setInterval(see, 5000)
+    addEventListener('pointerdown', touch, true); addEventListener('keydown', touch, true); document.addEventListener('visibilitychange', see)
+    return () => { clearInterval(id); removeEventListener('pointerdown', touch, true); removeEventListener('keydown', touch, true); document.removeEventListener('visibilitychange', see) }
+  }, [on])
+}
+
 export function App() {
   const [shop, setShopState] = useState<Shop | null>()
   const [tab, setTab] = useState<Tab>('Sell')
@@ -97,6 +116,12 @@ export function App() {
   const [kitchen, setKitchen] = useState(kitchenUrl)
   const [joining, setJoining] = useState(!!scannedCode)
   const link = useLive(async () => (await db.link.get('me')) ?? null)
+  const [who, enter] = useState<string>()
+  const [pass, setPass] = useState<Ctx['pass']>()
+  const people = shop ? peopleOf(shop) : [], pins = usesPins(people)
+  const me = pins ? people.find((p) => p.id === who && p.pin) : undefined
+  const owner = !pins || (!!me && isOwner(me)), behind: Tab[] = ['Menu', 'Settings'] // on a phone Settings opens from the Menu
+  const may = (x: Tab) => owner || (!!pass && (pass.at === x || (behind.includes(x) && behind.includes(pass.at))))
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
@@ -121,12 +146,27 @@ export function App() {
     return () => clearTimeout(timer)
   }, [note])
 
+  // Whatever was open closes, so the next person does not find it; the order itself waits
+  const lock = () => {
+    enter(undefined); setPass(undefined); go({ name: 'tabs' }); setSheet(undefined); setOptions(undefined); setMoving(undefined); setLayout(false); setNote(undefined)
+    if (tab !== 'Orders') setTab('Sell')
+  }
+  useIdle(!!me, lock)
+  useEffect(() => { if (who && pins && !me) lock() }, [who, pins, !me]) // an owner just removed themselves
+  const approve: Ctx['approve'] = (title, run) => (owner ? run() : setSheet(<Approve title={title} people={people} onClose={() => setSheet(undefined)} onOk={(id) => { setSheet(undefined); run(id) }} />))
+  const letIn: Ctx['letIn'] = (x, title) => approve(title, (by) => { if (by) setPass({ at: x, by }); setTab(x) })
+  const openTab = (x: Tab) => {
+    if (x === 'Settings' && !may(x)) return letIn(x, t('Owner PIN for Settings'))
+    if (!may(x)) setPass(undefined)
+    setTab(x)
+  }
+
   const scanned = async (raw: string) => {
-    if (kitchen) return
+    if (kitchen || (pins && !me)) return
     if (screen.name === 'cash') return go({ ...screen, at: Date.now() }) // a scan here is not an amount
     if (!shop || box || options || !['tabs', 'scan', 'review'].includes(screen.name)) return
-    if (screen.name !== 'scan' && tab !== 'Menu') { // anywhere but the menu, a scan is a sale
-      setTab('Sell')
+    if (screen.name !== 'scan' && (tab !== 'Menu' || !may('Menu'))) { // anywhere but the menu, a scan is a sale
+      openTab('Sell')
       const item = await db.items.where('code').equals(cleanCode(raw) ?? '').first()
       if (item) return item.options?.length ? setOptions({ item }) : setDraft((d) => ({ ...d, lines: addLine(d.lines, item) }))
     }
@@ -170,6 +210,8 @@ export function App() {
   }
   if (kitchen) return <Safe onBack={() => location.reload()}><Kitchen onClose={closeKitchen} /></Safe>
 
+  if (pins && !me) return <Safe onBack={() => location.reload()}><Lock shop={shop} setShop={setShop} onIn={enter} /></Safe>
+
   const page = (() => {
     switch (screen.name) {
       case 'review': return <div class="screen"><OrderPanel onBack={() => go({ name: 'tabs' })} /></div>
@@ -190,15 +232,15 @@ export function App() {
   const first = tab === 'Sell' && atHome(shop, draft)
 
   return (
-    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, openKitchen, moving, setMoving, section, setSection, layout, setLayout, floor, setFloor, toast: (text, undo) => setNote({ text, undo }) }}>
+    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab: openTab, me, may, pass, approve, letIn, enter, lock, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, openKitchen, moving, setMoving, section, setSection, layout, setLayout, floor, setFloor, toast: (text, undo) => setNote({ text, undo }) }}>
       <div class="app" inert={!!page || sheet}>
         <Nav />
-        <Safe key={tab} onBack={() => setTab('Sell')}>
+        <Safe key={tab} onBack={() => openTab('Sell')}>
         {first ? (shop.kind === 'salon' ? <Calendar /> : <Tables />) : tab === 'Sell' && <Sell />}
         {tab === 'Orders' && <OrdersTab />}
-        {tab === 'Today' && <TodayTab />}
-        {tab === 'Menu' && <MenuTab />}
-        {tab === 'Settings' && <Settings />}
+        {tab === 'Today' && (may('Today') ? <TodayTab /> : <StaffToday />)}
+        {tab === 'Menu' && (may('Menu') ? <MenuTab /> : <StaffMenu />)}
+        {tab === 'Settings' && may('Settings') && <Settings />}
         </Safe>
       </div>
       {page && <Over key={screen.name} inert={sheet} typed={['item', 'add', 'close'].includes(screen.name)}><Safe onBack={() => go({ name: 'tabs' })}>{page}</Safe></Over>}

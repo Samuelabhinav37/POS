@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { LockBtn } from './people-view'
 import { clock, firstFree, fromTime, HOURS, minutesNow, saveBooking, staffOf, toTime } from './bookings'
 import { db, type Booking, type Item } from './db'
 import { t } from './i18n'
@@ -52,6 +53,7 @@ export function Calendar() {
       <Top title={nice(day)} right={<>
         <button class="btn sm soft" onClick={() => setDraft({ ...emptyDraft(), till: true })}>{t('Sell')}</button>
         <button class="btn sm" disabled={!services.length || !working.length} onClick={walkIn}>{t('Walk-in')}</button>
+        <LockBtn />
       </>} />
       <div class="pills groups">
         <button class="iconbtn paper" aria-label={t('Day before')} onClick={() => setDay(move(day, -1))}><Icon d={icons.back} size={20} /></button>

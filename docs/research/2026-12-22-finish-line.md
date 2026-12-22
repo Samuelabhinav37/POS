@@ -31,3 +31,12 @@ Decided:
 - Forgotten owner PIN: a recovery code shown once when the PIN is made; from step 3 also by email.
 - Honest limit: a PIN keeps staff out of screens. Someone who can open the browser's own tools on the till can get past it.
 - The people for bookings and the people with PINs become one list.
+
+Built 2026-12-22 (src/people.ts, src/people-view.tsx). Settled while building:
+- Staff open the Menu as a plain list to switch items on and off sale; anything else there needs the owner.
+- Taking a sent item off an order, undoing a guest's payment or a refund, changing the table layout and adding an item from an unknown barcode need the owner too.
+- Staff close the day blind: they type what they count and do not see what should be there. The day report is only printed for an owner.
+- Sales per person have refunds taken off whoever made the sale, so they add up to the day's sales.
+- In a salon someone can be in the calendar without a PIN.
+- Closing the day still saves a backup file on the till, whoever closes it, and that file holds all sales.
+- Deleted orders leave no record of who deleted them.

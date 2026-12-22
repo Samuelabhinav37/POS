@@ -7,13 +7,13 @@ import { Field } from './setup'
 import { Sheet, useApp } from './ui'
 
 export function DiscountSheet() {
-  const { draft, setDraft, setSheet } = useApp()
+  const { draft, setDraft, setSheet, approve } = useApp()
   const [kind, setKind] = useState<Discount['kind']>(draft.discount?.kind ?? '%')
   const [text, setText] = useState(!draft.discount ? '' : draft.discount.kind === '%' ? String(draft.discount.value) : (draft.discount.value / 100).toFixed(2))
   const close = () => setSheet(undefined)
   const value = kind === '$' ? toCents(text) : /^\d{1,3}$/.test(text) && Number(text) <= 100 ? Number(text) : null
   const next = value ? { kind, value } : undefined
-  const save = () => { if (next) { setDraft({ ...draft, discount: next }); close() } }
+  const save = () => { if (next) { close(); approve(t('Owner PIN to take {n} off', { n: money(discountOf(draft.lines, next)) }), (ok) => setDraft((d) => ({ ...d, discount: { ...next, ok } }))) } }
   return (
     <Sheet onClose={close} label={t('Discount')}>
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -64,7 +64,7 @@ export function AmountSheet() {
 }
 
 export function CashSheet() {
-  const { setSheet } = useApp()
+  const { setSheet, me, pass } = useApp()
   const [out, setOut] = useState(true)
   const [amount, setAmount] = useState('')
   const [what, setWhat] = useState('')
@@ -72,7 +72,7 @@ export function CashSheet() {
   const close = () => setSheet(undefined)
   return (
     <Sheet onClose={close} label={t('Cash in or out')}>
-      <form onSubmit={async (e) => { e.preventDefault(); if (cents) { await addCash(out ? -cents : cents, what.trim()); close() } }}>
+      <form onSubmit={async (e) => { e.preventDefault(); if (cents) { await addCash(out ? -cents : cents, what.trim(), undefined, { by: me?.id, ok: pass?.by }); close() } }}>
         <h2 class="h">{t('Cash in or out')}</h2>
         <div class="choose" style="margin:16px 0 10px"><button type="button" aria-pressed={out} onClick={() => setOut(true)}>{t('Out')}</button><button type="button" aria-pressed={!out} onClick={() => setOut(false)}>{t('In')}</button></div>
         <div class="stack on-page" style="margin-bottom:16px">

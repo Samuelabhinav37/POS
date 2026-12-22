@@ -7,6 +7,7 @@ import { money } from './menu'
 import { addLine, countOf, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, sendToKitchen, servesFood, setQty } from './orders'
 import { paidLine } from './pay'
 import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
+import { LockBtn } from './people-view'
 import { AmountSheet, DiscountSheet, NoteSheet } from './order-sheets'
 import { ScanButton } from './scan'
 import { stockOf } from './sizes'
@@ -190,6 +191,7 @@ export function Sell() {
           <button class="iconbtn paper phone-only" aria-label={t(searching ? 'Close search' : 'Search items')}
             onClick={() => { if (searching) closeSearch(); else { setSearching(true); setTimeout(() => search.current?.focus()) } }}><Icon d={searching ? icons.x : icons.search} size={20} /></button>
           <ScanButton />
+          <LockBtn />
           {token && <span class="token num phone-only">#{token}</span>}
         </header>
         {!online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
@@ -232,9 +234,10 @@ export function Sell() {
 
 // The order itself: always open on a computer, opened from the Charge bar on a phone or upright tablet
 export function OrderPanel({ onBack }: { onBack?: () => void }) {
-  const { shop, draft, setDraft, go, setSheet, setOptions, printJobs, last, setMoving } = useApp()
+  const { shop, draft, setDraft, go, setSheet, setOptions, printJobs, last, setMoving, approve } = useApp()
   const token = useToken(draft)
   const withOptions = useLive(() => db.items.filter((i) => !!i.options?.length).toArray()) ?? []
+  const sent = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.sent) || {}, [draft.id]) ?? {} // taking off what the kitchen already has needs an owner
   const [more, setMore] = useState(false)
   const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount)
   const off = discountOf(draft.lines, draft.discount)
@@ -243,6 +246,12 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   useKeys((e) => { if (more && e.key === 'Escape') setMore(false) })
 
   const fresh = () => { setMore(false); setDraft(emptyDraft()); onBack?.() }
+  const remove = async () => {
+    const go = async () => { if (draft.id) await deleteOpen(draft.id); fresh() }
+    const was = draft.id && (await db.orders.get(draft.id))?.sent
+    setMore(false)
+    if (was && Object.keys(was).length) approve(t('Owner PIN to delete the order'), go); else go()
+  }
   const hold = async () => { await holdOrder(draft); fresh() }
   const pickTable = async () => { const o = await holdOrder(draft); fresh(); setMoving(o) }
   const bill = async () => {
@@ -268,7 +277,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
         <div class="away" onClick={() => setMore(false)} />
         <div class="pop">
           {!none && <button onClick={hold}>{t('Save for later')}</button>}
-          {!paid && <button class="danger" onClick={async () => { if (draft.id) await deleteOpen(draft.id); fresh() }}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>}
+          {!paid && <button class="danger" onClick={remove}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>}
         </div>
       </>}
       {food && !seated && (
@@ -288,8 +297,11 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
             <div class="line" key={l.key}>
               {item ? <button class="name" aria-label={`${t('Options for')} ${l.name}`} onClick={() => setOptions({ item, line: l })}>{name}</button> : <span class="name">{name}</span>}
               {paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
-                const lines = setQty(draft.lines, l.key, n)
-                setDraft(lines.length ? { ...draft, lines } : { ...emptyDraft(), id: draft.id, type: draft.type, table: draft.table, till: true, who: draft.who, booking: draft.booking }) // a discount must not wait for the next customer
+                const set = () => setDraft((d) => {
+                  const lines = setQty(d.lines, l.key, n)
+                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, till: true, who: d.who, booking: d.booking } // a discount must not wait for the next customer
+                })
+                if (n < l.qty && n < (sent[l.key] ?? 0)) approve(t('Owner PIN to take off {name}', { name: l.name }), set); else set()
               }} />}
               <span class="num">{money(l.price * l.qty)}</span>
             </div>

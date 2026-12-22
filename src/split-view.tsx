@@ -42,7 +42,7 @@ export function Split({ order }: { order?: Order }) {
 }
 
 function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
-  const { shop, draft, setDraft, go } = useApp()
+  const { shop, draft, setDraft, go, approve } = useApp()
   const last = draft.payments?.at(-1), change = last ? (last.given ?? last.amount) - last.amount : 0
   const s = draft.split ?? startSplit, payments = draft.payments ?? [], any = payments.length > 0
   const { total } = priceLines(draft.lines, shop, draft.discount), left = total - paidOf(draft)
@@ -111,7 +111,7 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
       <div class="foot"><div class="ways">
         {at >= 0 ? <>
           <button class="btn soft" onClick={() => receipt({ ...draft, status: 'open' } as Order, at)}>{t('Receipt')}</button>
-          <button class="btn soft" onClick={undo}>{t('Undo payment')}</button>
+          <button class="btn soft" onClick={() => approve(t('Owner PIN to undo the payment'), undo)}>{t('Undo payment')}</button>
         </> : <>
           {shop.qr && <button class="btn soft" disabled={!due} onClick={() => pay('qr')}><Icon d={icons.qr} size={20} />QR</button>}
           <button class="btn" disabled={!due} onClick={() => pay('cash')}><Icon d={icons.cash} size={20} />{t('Cash')}{due > 0 && ` ${money(due)}`}</button>

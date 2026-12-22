@@ -179,18 +179,22 @@ export const rowsToText = (rows: Row[]) =>
   rows.map((r) => ('rule' in r ? '----------------' : `${r.qty === undefined ? '' : `${r.qty} `}${r.text}${r.right === undefined ? '' : `  ${r.right}`}`)).join('\n')
 
 // CSV for the accountant: one row per receipt, and one with minus amounts per refund
-export function dayCsv(paid: Order[], refunds: Refund[] = []): string {
+// `name` finds people; their columns are only there when somebody has a PIN
+export function dayCsv(paid: Order[], refunds: Refund[] = [], name: (id?: string) => string | undefined = () => undefined): string {
   // a leading = + - or @ in typed text would run as a formula in Excel
   const esc = (v: string | number) => { const s = typeof v === 'string' && /^[=+\-@]/.test(v) ? `'${v}` : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
   const head = ['Receipt', 'Date', 'Time', 'Order', 'Items', 'Discount', 'Subtotal', 'Tax', 'Total', 'Tip', 'Paid by']
+  const team = paid.some((o) => o.by) || refunds.some((r) => r.by)
+  const who = (by?: string, ok?: string) => (team ? [name(by) ?? '', name(ok) ?? ''] : [])
+  if (team) head.push('Person', 'Approved by')
   const items = (lines: { qty: number; name: string }[]) => lines.map((l) => `${l.qty} ${l.name}`).join('; ')
   const rows = paid.map((o) => {
     const b = o.bill!
-    return [o.billNo!, o.day, time(o.paidAt!), o.token, items(o.lines), discounted(o) / 100, b.taxable / 100, b.tax / 100, b.total / 100, (o.tip ?? 0) / 100, [...new Set(o.payments?.map((p) => p.method.toUpperCase()))].join('+')]
+    return [o.billNo!, o.day, time(o.paidAt!), o.token, items(o.lines), discounted(o) / 100, b.taxable / 100, b.tax / 100, b.total / 100, (o.tip ?? 0) / 100, [...new Set(o.payments?.map((p) => p.method.toUpperCase()))].join('+'), ...who(o.by, o.discount?.ok)]
   })
   const back = refunds.map((r) => {
     const net = r.lines.reduce((s, l) => s + l.net, 0), tax = r.lines.reduce((s, l) => s + l.tax, 0)
-    return [`${r.billNo} refund`, r.day, time(r.at), '', items(r.lines), 0, -net / 100, -tax / 100, -(net + tax) / 100, -r.tip / 100, r.method.toUpperCase()]
+    return [`${r.billNo} refund`, r.day, time(r.at), '', items(r.lines), 0, -net / 100, -tax / 100, -(net + tax) / 100, -r.tip / 100, r.method.toUpperCase(), ...who(r.by, r.ok)]
   })
   return [head, ...rows, ...back].map((r) => r.map(esc).join(',')).join('\r\n')
 }
