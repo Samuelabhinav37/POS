@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { AddItems } from './add-items'
 import { Calendar } from './calendar'
+import { Split } from './split-view'
 import { Tables } from './tables-view'
 import { cleanCode } from './barcode'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
@@ -10,7 +11,7 @@ import { setMode } from './mode'
 import { t } from './i18n'
 import { MenuTab, ItemEdit } from './menu-tab'
 import { Settings } from './settings'
-import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, type Draft } from './orders'
+import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, LOCKED, type Draft } from './orders'
 import { BillView, OrdersTab, RefundView } from './orders-tab'
 import { Cash, PrintFail, Qr } from './pay'
 import type { Row } from './print/receipts'
@@ -69,7 +70,14 @@ export function App() {
   const [tab, setTab] = useState<Tab>('Sell')
   const [group, setGroup] = useState<string | null>(null)
   const [screen, go] = useState<Screen>({ name: 'tabs' })
-  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [draft, putDraft] = useState<Draft>(emptyDraft)
+  // Once a guest has paid, what is on the bill stays as it is until that payment is undone
+  const setDraft: Ctx['setDraft'] = (d) => putDraft((now) => {
+    const next = typeof d === 'function' ? d(now) : d
+    if (!now.payments?.length || next.id !== now.id || next.payments !== now.payments || (next.lines === now.lines && next.discount === now.discount)) return next
+    setNote({ text: t(LOCKED) })
+    return now
+  })
   const [box, setSheet] = useState<ComponentChildren>()
   const [last, setLast] = useState<Order>()
   const [options, setOptions] = useState<OptionsFor>()
@@ -103,7 +111,7 @@ export function App() {
   }, [note])
 
   const scanned = async (raw: string) => {
-    if (screen.name === 'cash') return go({ name: 'cash', at: Date.now() }) // a scan here is not an amount
+    if (screen.name === 'cash') return go({ ...screen, at: Date.now() }) // a scan here is not an amount
     if (!shop || box || options || !['tabs', 'scan', 'review'].includes(screen.name)) return
     if (screen.name !== 'scan' && tab !== 'Menu') { // anywhere but the menu, a scan is a sale
       setTab('Sell')
@@ -136,8 +144,9 @@ export function App() {
   const page = (() => {
     switch (screen.name) {
       case 'review': return <div class="screen"><OrderPanel onBack={() => go({ name: 'tabs' })} /></div>
-      case 'qr': return <Qr />
-      case 'cash': return <Cash key={screen.at} />
+      case 'qr': return <Qr part={screen.part} />
+      case 'cash': return <Cash key={screen.at} part={screen.part} />
+      case 'split': return <Split order={screen.order} />
       case 'printFail': return <PrintFail jobs={screen.jobs} then={screen.then} billNo={screen.billNo} />
       case 'bill': return <BillView order={screen.order} />
       case 'refund': return <RefundView order={screen.order} />
@@ -166,7 +175,7 @@ export function App() {
       {page && <Over key={screen.name} inert={sheet} typed={['item', 'add', 'close'].includes(screen.name)}><Safe onBack={() => go({ name: 'tabs' })}>{page}</Safe></Over>}
       {options && <Options {...options} />}
       {box}
-      {note?.text && !sheet && (screen.name === 'scan' || (!page && (tab === 'Menu' || tab === 'Settings' || first))) && ( // never over the Charge bar or a Save button
+      {note?.text && !sheet && (screen.name === 'scan' || (!page && (tab === 'Menu' || tab === 'Settings' || first)) || (!!draft.payments?.length && ['tabs', 'review'].includes(screen.name))) && ( // never over the Charge bar or a Save button
         <div class="toast" role="status"><span class="clip">{note.text}</span>
           {note.undo && <button onClick={() => { note.undo!(); setNote(undefined) }}>{t('Undo')}</button>}</div>
       )}

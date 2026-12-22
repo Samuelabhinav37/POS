@@ -6,12 +6,14 @@ import { dayOf, type Draft } from './orders'
 import type { Row } from './print/receipts'
 import { t } from './i18n'
 
+export type Part = { amount: number; guest?: number } // one payment of a split bill
 // Everything except 'tabs' opens over the tabs: the whole screen on a phone, a box on anything larger
 export type Screen =
   | { name: 'tabs' }
   | { name: 'review' }
-  | { name: 'qr' }
-  | { name: 'cash'; at?: number }
+  | { name: 'qr'; part?: Part }
+  | { name: 'cash'; at?: number; part?: Part }
+  | { name: 'split'; order?: Order } // order = all paid, only the receipts are left
   | { name: 'printFail'; jobs: Row[][]; then: Screen; billNo?: string }
   | { name: 'bill'; order: Order }
   | { name: 'refund'; order: Order }

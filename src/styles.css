@@ -486,6 +486,8 @@ textarea:focus{box-shadow:inset 0 0 0 var(--edge-on) var(--ink)}
 .sheet.big .sheet-foot{flex:none;margin-top:16px}
 body:has(.cartbar.stay) .toast{bottom:104px}
 @media (max-width:759px){body:has(.cartbar.stay) .toast{bottom:164px}}
+body:has(.gridbox + .cartbar) .toast{bottom:104px}
+@media (max-width:759px){body:has(.gridbox + .cartbar) .toast{bottom:164px}}
 .pie{text-align:center;padding-top:16px}
 .pie svg{width:min(200px,42vw);height:auto}
 .pie b{font-weight:600}
@@ -526,4 +528,31 @@ select.pill option{color:#111;background:#fff}
   .set-list .r[aria-current]{background:var(--paper);box-shadow:inset 0 0 0 var(--edge) var(--tile-line);font-weight:500}
   .set-list .v,.set-list .v + svg{display:none}
   .pane{flex:0 1 640px;min-width:0;overflow-y:auto}
+}
+
+/* split a bill */
+.left{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.left b{font:600 28px/1.2 var(--sans);letter-spacing:-.02em}
+.prog{height:6px;border-radius:9px;background:var(--fill);overflow:hidden;margin-bottom:20px}
+.prog i{display:block;height:100%;background:var(--ink)}
+.guests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.guests button{min-height:72px;border-radius:16px;padding:8px 12px;background:var(--paper);box-shadow:inset 0 0 0 var(--edge) var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.35;text-align:left}
+.guests b{font-weight:600;font-size:18px}
+.guests [data-paid=true]{background:var(--busy);box-shadow:inset 0 0 0 var(--edge) var(--tile-line)}
+.guests [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.guests .more{align-items:center;background:none;color:var(--quiet)}
+.eat{flex:none;display:flex;gap:4px}
+.eat i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font:600 14px/1 var(--sans)}
+.eat i[data-on=true]{background:var(--ink);color:var(--on-ink)}
+.r .price{flex:none;min-width:56px;text-align:right}
+button.r:disabled{color:var(--quiet)}
+@media (min-width:760px){.over .screen.split{flex-basis:560px}}
+@media (max-width:400px){.links{gap:0 12px}}
+@media (max-width:759px) and (max-height:700px){
+  .split .left,.split .prog{margin-bottom:8px}
+  .split .guests{margin:8px 0}
+  .split .guests button{min-height:48px;padding:4px 12px}
+  .split .amount{margin:4px 0}.split .huge{font-size:32px}
+  .split .pad{gap:4px}.split .pad button{height:46px}
+  .split .choose button{min-height:46px}
 }

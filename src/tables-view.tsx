@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { db, type Floor, type Order, type Table } from './db'
 import { t } from './i18n'
 import { money } from './menu'
-import { draftOf, emptyDraft, priceLines } from './orders'
+import { draftOf, emptyDraft, leftOf } from './orders'
 import { PaidBar } from './pay'
 import { FLOOR, fits, floorsOf, joinOrders, moveOrder, newTable, reshape, SHAPES } from './tables'
 import { Icon, icons, Top, useApp, useKeys, useLive, useWide } from './ui'
@@ -101,7 +101,7 @@ export function Tables() {
       {tables.map((x) => {
         const tb = drag?.name === x.name ? drag : x, list = at(x.name), st = stateOf(list)
         const min = list.length ? Math.max(0, Math.floor((now - list[0].createdAt) / 60_000)) : 0
-        const total = list.reduce((s, o) => s + priceLines(o.lines, shop, o.discount).total, 0)
+        const total = list.reduce((s, o) => s + leftOf(o, shop), 0)
         const style = { left: pct(tb.x, FLOOR.w), top: pct(tb.y, FLOOR.h), width: pct(tb.w, FLOOR.w), height: pct(tb.h, FLOOR.h) }
         if (x.kind && !edit) return <div key={x.name} class="tb" data-kind={x.kind} style={style}>{x.kind === 'bar' && <b>{x.name}</b>}</div>
         return (

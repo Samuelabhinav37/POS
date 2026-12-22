@@ -1,9 +1,10 @@
 import { chosenOf } from './choices'
-import { db, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop } from './db'
+import { db, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
 import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; booking?: string
+  payments?: Payment[]; split?: SplitBy
   till?: true // the items are open though nothing is on the order yet, where the first screen is the tables or the calendar
 }
 // These start on a screen of their own: the tables, or the calendar
@@ -48,6 +49,11 @@ export function discountOf(lines: OrderLine[], d?: Discount) {
 }
 export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>, discount?: Discount) =>
   priceCart({ policy: US, billDiscount: discountOf(lines, discount), lines: lines.map((l) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate })) })
+
+// Paid so far on the bill itself, tips aside
+export const paidOf = (o: Pick<Order, 'payments'>) => (o.payments ?? []).reduce((s, p) => s + p.amount - (p.tip ?? 0), 0)
+export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) => priceLines(o.lines, shop, o.discount).total - paidOf(o)
+export const LOCKED = 'Undo the payments first'
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
 export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>
@@ -113,15 +119,18 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
   if (d.id) {
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
-    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, booking: d.booking }
-    if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) next.billAt = undefined // the bill on the table is out of date
+    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, booking: d.booking, split: d.split ?? o.split }
+    if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) {
+      if (o.payments?.length) throw new Error(LOCKED) // guests have paid for what was on it
+      next.billAt = undefined // the bill on the table is out of date
+    }
     await db.orders.put(next)
     await moveStock(o.lines, d.lines, now)
     return next
   }
   const day = dayOf(now)
   const tokens = (await db.orders.where('day').equals(day).toArray()).map((x) => x.token)
-  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, booking: d.booking, sent: {}, status: 'open', createdAt: now.getTime() }
+  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
   await moveStock([], d.lines, now)
   return o
@@ -137,21 +146,40 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
   })
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
-export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>, now = new Date()) =>
+// `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
+export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>, now = new Date(), part?: { guest?: number }) =>
   db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
     if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
-    if (payment.amount !== bill.total + tip) throw new Error('payment does not match the bill')
+    const base = payment.amount - tip, before = paidOf(o)
+    if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error('payment does not match the bill')
     if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
+    const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [payment]
+    if (part && before + base < bill.total) {
+      const order: Order = { ...o, payments }
+      await db.orders.put(order)
+      return { order, delta: [], newNote: false } // the kitchen gets its ticket with the last payment, like any order paid first
+    }
     const seq = (((await db.kv.get('bill'))?.value as number) ?? 0) + 1
     await db.kv.put({ key: 'bill', value: seq })
     const delta = kitchenDelta(o)
-    const paid: Order = { ...o, status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments: [payment], bill, tip: tip || undefined, sent: sentAll(o.lines), sentNote: o.note }
+    const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note }
     await db.orders.put(paid)
     if (o.booking) await db.bookings.update(o.booking, { status: 'paid', orderId: o.id })
     return { order: paid, delta, newNote: noteIsNew(o) }
+  })
+
+// A guest who paid by mistake, or changed their mind, before the bill is closed
+export const undoPart = (id: string, index: number, now = new Date()) =>
+  db.transaction('rw', db.orders, db.closes, async () => {
+    const o = await db.orders.get(id), p = o?.payments?.[index]
+    if (o?.status !== 'open' || !p) throw new Error('order is not open')
+    if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(dayOf(now))) throw new Error('That day is closed')
+    const order: Order = { ...o, payments: o.payments!.filter((_, i) => i !== index) }
+    await db.orders.put(order)
+    return order
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
@@ -161,11 +189,12 @@ export const deleteOpen = (id: string, now = new Date()) =>
   db.transaction('rw', db.orders, db.items, db.moves, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'open') return
+    if (o.payments?.length) throw new Error(LOCKED)
     await db.orders.delete(id)
     await moveStock(o.lines, [], now)
   })
 
-export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, booking: o.booking })
+export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, booking: o.booking, payments: o.payments, split: o.split })
 
 // Leaving an order for the tables or the calendar never loses it; one with nothing left on it is gone
 export const leaveOrder = async (d: Draft) => { if (d.lines.length) await holdOrder(d); else if (d.id) await deleteOpen(d.id) }

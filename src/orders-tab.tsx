@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'preact/hooks'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
 import { money } from './menu'
-import { dayOf, draftOf, holdOrder, priceLines, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
+import { dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
-import { billRows, rowsToText, where } from './print/receipts'
+import { billRows, how as paidHow, rowsToText, where } from './print/receipts'
 import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useWide } from './ui'
 
 export function OrdersTab() {
@@ -31,7 +31,7 @@ export function OrdersTab() {
   const list = q ? found ?? [] : paid
   const how = (o: Order) => [
     ...(q ? [new Date(o.paidAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] : []),
-    o.payments!.map((p) => (p.method === 'qr' ? 'QR' : t('Cash'))).join(' + '),
+    [...new Set(o.payments!.map(paidHow))].join(' + '),
     ...(refunded?.has(o.id) ? [t('Refunded')] : []),
   ].join(', ')
   const row = (o: Order, note: string, total: number, onClick: () => void) => (
@@ -48,7 +48,7 @@ export function OrdersTab() {
         <section>
           <h2 class="sec">{t('Not paid')}</h2>
           <div class="rows">
-            {open.map((o) => row(o, servesFood(shop) ? where(o) : o.who ?? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), priceLines(o.lines, shop, o.discount).total, () => resume(o)))}
+            {open.map((o) => row(o, o.payments?.length ? t('Part paid') : servesFood(shop) ? where(o) : o.who ?? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), leftOf(o, shop), () => resume(o)))}
             {!open.length && <p class="r quiet">{t('Nothing waiting')}</p>}
           </div>
         </section>
@@ -83,6 +83,7 @@ export function BillView({ order }: { order: Order }) {
           {shop.printer !== 'none' && <button class="btn soft" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print')}</button>}
           <button class="btn soft" onClick={() => share(rowsToText(rows))}><Icon d={icons.send} size={20} />{t('Send')}</button>
         </div>
+        {order.payments!.length > 1 && <button class="textbtn" onClick={() => go({ name: 'split', order })}>{t('Receipt for each guest')}</button>}
         {left && <button class="textbtn" onClick={() => go({ name: 'refund', order })}>{t('Refund')}</button>}
         {recent && <button class="textbtn" onClick={() => undoRefund(recent.id)}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>

@@ -22,7 +22,9 @@ export type Item = { id: string; name: string; price: number; taxFree?: boolean;
 
 export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[]; cost?: number } // itemId '' = an amount typed in at the till
 export type Discount = { kind: '%' | '$'; value: number } // percent, or cents off the order
-export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number } // amount includes the tip
+// amount = everything handed over for the bill, tip in. Split bills also keep who paid, when, and the tip of each.
+export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number; tip?: number; guest?: number; at?: number }
+export type SplitBy = { mode: 'even' | 'item' | 'amount'; guests: number; who: Record<string, number[]> } // who = guests of each thing on the order
 export type OrderType = 'here' | 'togo' | 'table'
 export type Order = {
   id: string
@@ -43,7 +45,8 @@ export type Order = {
   createdAt: number
   paidAt?: number
   billNo?: string
-  payments?: Payment[]
+  payments?: Payment[] // on an open order: the guests who have paid so far
+  split?: SplitBy
   bill?: Priced // frozen at payment; paid orders never change
 }
 // Paid orders never change: a refund is a record of its own that points at the order

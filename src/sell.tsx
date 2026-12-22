@@ -4,7 +4,7 @@ import { db, type Item, type Option } from './db'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, LOW, priceLines, sendToKitchen, servesFood, setQty } from './orders'
+import { addLine, countOf, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, sendToKitchen, servesFood, setQty } from './orders'
 import { paidLine } from './pay'
 import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
 import { AmountSheet, DiscountSheet, NoteSheet } from './order-sheets'
@@ -148,7 +148,7 @@ export function Sell() {
   useEffect(() => setPage(0), [q, group])
 
   const count = countOf(draft.lines)
-  const { total } = priceLines(draft.lines, shop, draft.discount)
+  const total = leftOf(draft, shop), part = !!draft.payments?.length
   // A saved order already took its stock
   const saved = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.lines) || [], [draft.id]) ?? []
   const qtyOf = (lines: typeof draft.lines, i: Item) => lines.reduce((s, l) => s + (l.itemId === i.id ? l.qty : 0), 0)
@@ -172,7 +172,7 @@ export function Sell() {
       const first = q && shown.find((i) => !isOut(i, taken(i)) && !((left(i) ?? 1) <= 0))
       if (/^\d{8,14}$/.test(q)) { scanned(q); closeSearch() }
       // preventDefault, or the same Enter would press Add on the sheet that opens
-      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ name: e.shiftKey && shop.qr ? 'qr' : 'cash' }) }
+      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ name: part ? 'split' : e.shiftKey && shop.qr ? 'qr' : 'cash' }) }
     } else if (!typing && /^\S$/.test(e.key)) search.current?.focus()
   })
 
@@ -219,8 +219,9 @@ export function Sell() {
             <button class="btn" onClick={() => go({ name: 'bill', order: last })}>{t('Receipt')}</button>
           </> : <>
             <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} disabled={!count} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
-            {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr' })}>QR</button>}
-            <button class="btn" disabled={!count} onClick={() => go({ name: 'cash' })}>{t('Cash')}</button>
+            {part ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}</button> : <>
+              {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr' })}>QR</button>}
+              <button class="btn" disabled={!count} onClick={() => go({ name: 'cash' })}>{t('Cash')}</button></>}
           </>}
         </div>
       </main>
@@ -237,7 +238,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const [more, setMore] = useState(false)
   const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount)
   const off = discountOf(draft.lines, draft.discount)
-  const none = !draft.lines.length
+  const none = !draft.lines.length, paid = paidOf(draft)
   const food = servesFood(shop), seated = shop.kind === 'restaurant' // the tables screen already asked where
   useKeys((e) => { if (more && e.key === 'Escape') setMore(false) })
 
@@ -267,7 +268,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
         <div class="away" onClick={() => setMore(false)} />
         <div class="pop">
           {!none && <button onClick={hold}>{t('Save for later')}</button>}
-          <button class="danger" onClick={async () => { if (draft.id) await deleteOpen(draft.id); fresh() }}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>
+          {!paid && <button class="danger" onClick={async () => { if (draft.id) await deleteOpen(draft.id); fresh() }}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>}
         </div>
       </>}
       {food && !seated && (
@@ -286,10 +287,10 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           return (
             <div class="line" key={l.key}>
               {item ? <button class="name" aria-label={`${t('Options for')} ${l.name}`} onClick={() => setOptions({ item, line: l })}>{name}</button> : <span class="name">{name}</span>}
-              <Stepper qty={l.qty} label={l.name} onChange={(n) => {
+              {paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
                 const lines = setQty(draft.lines, l.key, n)
                 setDraft(lines.length ? { ...draft, lines } : { ...emptyDraft(), id: draft.id, type: draft.type, table: draft.table, till: true, who: draft.who, booking: draft.booking }) // a discount must not wait for the next customer
-              }} />
+              }} />}
               <span class="num">{money(l.price * l.qty)}</span>
             </div>
           )
@@ -298,22 +299,25 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
       {draft.note && !none && <button class="note" onClick={() => setSheet(<NoteSheet />)}>{draft.note}</button>}
       <div class="totals num">
         <div class="links">
-          <button disabled={none} onClick={() => setSheet(<DiscountSheet />)}>{t('Discount')}</button>
+          <button disabled={none || paid > 0} onClick={() => setSheet(<DiscountSheet />)}>{t('Discount')}</button>
           <button disabled={none} onClick={() => setSheet(<NoteSheet />)}>{t('Note')}</button>
-          <button onClick={() => setSheet(<AmountSheet />)}>{t('Custom amount')}</button>
+          <button disabled={paid > 0} onClick={() => setSheet(<AmountSheet />)}>{t('Custom amount')}</button>
+          <button disabled={!total} onClick={() => go({ name: 'split' })}>{t('Split')}</button>
           {seated && <button disabled={none} onClick={pickTable}>{t(draft.type === 'table' ? 'Move table' : 'Pick a table')}</button>}
           {seated && draft.type === 'table' && <button disabled={none} onClick={bill}>{t(shop.printer === 'none' ? 'Bill given' : 'Print bill')}</button>}
         </div>
         {(off > 0 || tax > 0) && <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(priced.reduce((s, l) => s + l.gross, 0))}</span></div>}
         {off > 0 && <div class="between"><span>{t('Discount')}</span><span>{money(-off)}</span></div>}
         {tax > 0 && <div class="between quiet"><span>{t('Tax')}</span><span>{money(tax)}</span></div>}
-        <div class="between total"><span>{t('Total')}</span><span>{money(total)}</span></div>
+        {paid > 0 && <div class="between"><span>{t('Paid')}</span><span>{money(-paid)}</span></div>}
+        <div class="between total"><span>{t(paid ? 'Left' : 'Total')}</span><span>{money(total - paid)}</span></div>
       </div>
       <div class="foot">
         {seated && shop.kitchen && <button class="btn wide soft" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Send to kitchen')}</button>}
         <div class="ways">
-          {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr' })}><Icon d={icons.qr} size={20} />QR</button>}
-          <button class="btn" disabled={none} onClick={() => go({ name: 'cash' })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && <Kbd>Enter</Kbd>}</button>
+          {paid ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}{!onBack && <Kbd>Enter</Kbd>}</button> : <>
+            {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr' })}><Icon d={icons.qr} size={20} />QR</button>}
+            <button class="btn" disabled={none} onClick={() => go({ name: 'cash' })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && <Kbd>Enter</Kbd>}</button></>}
         </div>
         {seated && shop.kitchen ? null : shop.kitchen
           ? <button class="textbtn" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Kitchen first, pay later')}</button>

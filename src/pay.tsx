@@ -3,35 +3,36 @@ import { renderSVG } from 'uqr'
 import type { Order, Payment } from './db'
 import { t } from './i18n'
 import { money, quickCash, toCents } from './menu'
-import { emptyDraft, payOrder, priceLines, tipChoices } from './orders'
+import { draftOf, emptyDraft, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
-import { billRows, kitchenRows, rowsToText, type Row } from './print/receipts'
-import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Screen } from './ui'
+import { billRows, kitchenRows, partRows, rowsToText, type Row } from './print/receipts'
+import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Part, type Screen } from './ui'
 
-function usePay() {
+function usePay(part?: Part) {
   const { shop, draft, setDraft, printJobs, go, setLast } = useApp()
   const bill = priceLines(draft.lines, shop, draft.discount)
-  const total = bill.total + (draft.tip ?? 0)
+  const due = part?.amount ?? bill.total, total = due + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const pay = async (p: Payment) => {
     if (busy) return
     setBusy(true)
     try {
-      const { order, delta, newNote } = await payOrder(draft, p, shop)
-      setDraft(emptyDraft())
-      setLast(order)
-      const jobs = [billRows(order, shop)]
+      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, part)
+      const done = order.status === 'paid'
+      setDraft(done ? emptyDraft() : draftOf(order))
+      if (done) setLast(order)
+      const jobs = [part ? partRows(order, order.payments!.length - 1, shop) : billRows(order, shop)]
       if (shop.kitchen && (delta.length || newNote)) jobs.push(kitchenRows(order, delta))
-      await printJobs(jobs, { name: 'tabs' }, order.billNo) // straight back to the items; the change shows there
+      await printJobs(jobs, part ? { name: 'split', order: done ? order : undefined } : { name: 'tabs' }, order.billNo) // straight back to the items; the change shows there
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e)) // the order stays as it was; nothing is half saved
     } finally {
       setBusy(false)
     }
   }
-  const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: 'tabs' }) }
-  return { total, base: bill.taxable, pay, busy, err, back }
+  const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: part ? 'split' : 'tabs' }) }
+  return { total, base: part ? Math.round((due * bill.taxable) / bill.total) : bill.taxable, pay, busy, err, back }
 }
 
 function Tips({ base }: { base: number }) {
@@ -55,9 +56,9 @@ function Tips({ base }: { base: number }) {
 }
 
 // The customer types the amount in their own app; the cashier checks it arrived
-export function Qr() {
+export function Qr({ part }: { part?: Part }) {
   const { shop } = useApp()
-  const { total, base, pay, busy, err, back } = usePay()
+  const { total, base, pay, busy, err, back } = usePay(part)
   const svg = useMemo(() => renderSVG(shop.qr, { border: 1 }), [shop.qr])
   return (
     <div class="screen">
@@ -75,8 +76,8 @@ export function Qr() {
 }
 
 // One tap on the note the customer hands over finishes the sale; the keypad is for anything else
-export function Cash() {
-  const { total, base, pay, busy, err, back } = usePay()
+export function Cash({ part }: { part?: Part }) {
+  const { total, base, pay, busy, err, back } = usePay(part)
   const [given, setGiven] = useState('')
   const cents = given ? toCents(given) ?? 0 : total
   const change = cents - total
@@ -84,7 +85,7 @@ export function Cash() {
   const take = (n: number) => { if (!busy && n >= total) pay({ method: 'cash', amount: total, given: n }) }
   return (
     <div class="screen two">
-      <Top onBack={back} title={`${t('Cash')} ${money(total)}`} />
+      <Top onBack={back} title={`${part?.guest === undefined ? t('Cash') : t('Guest {n}', { n: part.guest + 1 })} ${money(total)}`} />
       <main class="body">
         <div>
           <Tips base={base} />
@@ -104,7 +105,7 @@ export function Cash() {
 
 // What the cashier needs right after a sale, beside the items until the next one is tapped
 export const paidLine = (o: Order) => {
-  const p = o.payments![0]
+  const p = o.payments!.at(-1)!
   return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : { label: t('Paid by QR'), amount: p.amount }
 }
 

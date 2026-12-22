@@ -12,12 +12,16 @@ const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const load = async (days: string[]) => {
-  const [paid, refunds, waste] = await Promise.all([
-    db.orders.where('day').anyOf(days).filter((o) => o.status === 'paid').toArray(),
+  const [since, refunds, waste, open] = await Promise.all([
+    db.orders.where('day').aboveOrEqual(days[0]).filter((o) => o.status === 'paid').toArray(),
     db.refunds.where('day').anyOf(days).toArray(),
     db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
+    db.orders.where('status').equals('open').toArray(),
   ])
-  return { paid, refunds, waste, s: dayStats(paid, refunds) }
+  const paid = since.filter((o) => days.includes(o.day))
+  // A part paid on one day counts there, also when the rest of the bill came in on another
+  const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
+  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken) }
 }
 
 export function TodayTab() {
@@ -27,7 +31,7 @@ export function TodayTab() {
   const data = useLive(() => load(days), [span, days[span - 1]])
   const cash = useLive(() => drawer(dayOf()))
   const closed = useLive(() => db.closes.get(dayOf()))
-  const { paid, refunds, waste, s } = data ?? { paid: [], refunds: [], waste: [], s: dayStats([]) }
+  const { paid, refunds, waste, taken, s } = data ?? { paid: [], refunds: [], waste: [], taken: [], s: dayStats([]) }
   // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
   const from = Math.min(7, ...sold), to = Math.max(22, ...sold)
@@ -44,7 +48,7 @@ export function TodayTab() {
     <main class="page">
       <Top title={t('Today')} right={<>
         {any && <button class="btn sm soft" onClick={() => saveFile(new File(['\ufeff' + dayCsv(paid, refunds)], `receipts-${span > 1 ? `${days[0]}-to-` : ''}${dayOf()}.csv`, { type: 'text/csv' })).catch(() => {})}>{t('Download CSV')}</button>}
-        {!closed && span === 1 && <button class="btn sm" disabled={!any} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
+        {!closed && span === 1 && <button class="btn sm" disabled={!any && !taken.length} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
       </>} />
       <div class="pills groups">{[1, 7, 30].map((n) => <button class="pill" aria-pressed={span === n} onClick={() => setSpan(n)}>{n === 1 ? t('Today') : t('{n} days', { n })}</button>)}</div>
       <div class="body halves">

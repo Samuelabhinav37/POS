@@ -1,9 +1,10 @@
 // Receipts as plain rows. render.ts draws them for the printer and the screen; rowsToText is for sharing.
-import type { CashMove, DayClose, Order, OrderLine, Refund, Shop } from '../db'
+import type { CashMove, DayClose, Order, OrderLine, Payment, Refund, Shop } from '../db'
 import type { Priced } from '../../shared/money/price'
 import { t } from '../i18n'
 import { money } from '../menu'
-import { priceLines, servesFood } from '../orders'
+import { paidOf, priceLines, servesFood } from '../orders'
+import { partOf } from '../split'
 
 export type Row =
   | { text: string; qty?: number; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
@@ -29,22 +30,52 @@ const sumRows = (o: Pick<Order, 'discount'>, b: Priced, tip = 0): Row[] => {
   ]
 }
 
+const headRows = (o: Order, shop: Shop, at: number): Row[] => [
+  { text: shop.name, center: true, bold: true, size: 2 },
+  ...(shop.address ? [{ text: shop.address, center: true }] : []),
+  { rule: true },
+  { text: o.billNo ? `${t('Receipt')} ${o.billNo}` : t('Receipt'), right: `${date(at)} ${time(at)}` },
+  { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
+  { rule: true },
+]
+export const how = (p: Payment) => (p.method === 'qr' ? 'QR' : t('Cash'))
+
+// The receipt of one guest: their own things when the bill was split by item, else the whole bill and their part of it
+export function partRows(o: Order, index: number, shop: Shop): Row[] {
+  const p = o.payments![index], b = o.bill ?? priceLines(o.lines, shop, o.discount), base = p.amount - (p.tip ?? 0)
+  const mine = partOf(o, p), name = p.guest === undefined ? t('Your part') : t('Guest {n}', { n: p.guest + 1 })
+  const rows = headRows(o, shop, p.at ?? o.paidAt!)
+  if (mine?.length) {
+    const cut = (of: 'gross' | 'net' | 'tax') => mine.map((m) => (b.lines[m.line][of] / o.lines[m.line].qty) * (m.qty / m.of))
+    const sum = (n: number[]) => n.reduce((s, x) => s + x, 0)
+    const gross = cut('gross').map(Math.round), off = Math.round(sum(cut('gross')) - sum(cut('net')))
+    // Rounding cents go to the tax, or to the biggest line where there is none, so the receipt adds up
+    let tax = base - sum(gross) + off
+    if (sum(cut('tax')) < 1) { gross[gross.indexOf(Math.max(...gross))] += tax; tax = 0 }
+    mine.forEach((m, i) => rows.push({ qty: m.of > 1 ? undefined : m.qty, text: m.of > 1 ? `   ${m.name}, ${m.qty}/${m.of}` : m.name, right: plain(gross[i]) }, ...m.picks.map((x) => ({ text: `   ${t(x)}` }))))
+    rows.push({ rule: true })
+    if (off || tax || p.tip) rows.push({ text: t('Subtotal'), right: plain(sum(gross)) })
+    if (off) rows.push({ text: t('Discount'), right: plain(-off) })
+    if (tax) rows.push({ text: t('Tax'), right: plain(tax) })
+  } else rows.push(...itemRows(o.lines, b), { rule: true }, ...sumRows(o, b), { text: t('Bill'), right: plain(b.total) }, { rule: true }, { text: o.split?.mode === 'even' ? `${name} ${t('of {n}', { n: o.split.guests })}` : name, right: plain(base) })
+  if (p.tip) rows.push({ text: t('Tip'), right: plain(p.tip) })
+  rows.push({ text: t('Total'), right: money(p.amount), bold: true, size: 2 }, { rule: true }, { text: p.method === 'qr' ? t('Paid by QR') : t('Cash'), right: plain(p.given ?? p.amount) })
+  if (p.method === 'cash') rows.push({ text: t('Change'), right: plain((p.given ?? p.amount) - p.amount) })
+  rows.push({ rule: true }, { text: t('Thank you, come again'), center: true })
+  return rows
+}
+
 export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
   const b = o.bill
   if (!b || !o.billNo || !o.paidAt) throw new Error('order is not paid')
-  const rows: Row[] = [{ text: shop.name, center: true, bold: true, size: 2 }]
-  if (shop.address) rows.push({ text: shop.address, center: true })
-  rows.push(
-    { rule: true },
-    { text: `${t('Receipt')} ${o.billNo}`, right: `${date(o.paidAt)} ${time(o.paidAt)}` },
-    { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
-    { rule: true },
-  )
+  const rows = headRows(o, shop, o.paidAt)
   rows.push(...itemRows(o.lines, b), { rule: true })
   const total = b.total + (o.tip ?? 0)
   rows.push(...sumRows(o, b, o.tip), { text: t('Total'), right: money(total), bold: true, size: 2 }, { rule: true })
+  const split = (o.payments?.length ?? 0) > 1
   for (const p of o.payments ?? []) {
-    if (p.method === 'qr') rows.push({ text: t('Paid by QR'), right: plain(p.amount) })
+    if (split) rows.push({ text: `${p.guest === undefined ? '' : `${t('Guest {n}', { n: p.guest + 1 })}, `}${how(p)}`, right: plain(p.amount) })
+    else if (p.method === 'qr') rows.push({ text: t('Paid by QR'), right: plain(p.amount) })
     else rows.push({ text: t('Cash'), right: plain(p.given ?? p.amount) }, { text: t('Change'), right: plain((p.given ?? p.amount) - p.amount) })
   }
   for (const r of refunds) {
@@ -70,7 +101,8 @@ export function checkRows(o: Order, shop: Shop): Row[] {
     ...itemRows(o.lines, b),
     { rule: true },
     ...sumRows(o, b),
-    { text: t('To pay'), right: money(b.total), bold: true, size: 2 },
+    ...(paidOf(o) ? [{ text: t('Paid'), right: plain(-paidOf(o)) }] : []),
+    { text: t('To pay'), right: money(b.total - paidOf(o)), bold: true, size: 2 },
   ]
 }
 
@@ -96,8 +128,9 @@ export type DayStats = {
 }
 export const discounted = (o: Order) => o.bill!.lines.reduce((s, l) => s + l.gross - l.net, 0)
 
-export function dayStats(paid: Order[], refunds: Refund[] = []): DayStats {
-  const sum = (m: 'qr' | 'cash') => paid.flatMap((o) => o.payments ?? []).filter((p) => p.method === m).reduce((s, p) => s + p.amount, 0)
+// `taken` = the money that came in on these days, also from tables that have paid only a part
+export function dayStats(paid: Order[], refunds: Refund[] = [], taken = paid.flatMap((o) => o.payments ?? [])): DayStats {
+  const sum = (m: 'qr' | 'cash') => taken.filter((p) => p.method === m).reduce((s, p) => s + p.amount, 0)
     - refunds.filter((r) => r.method === m).reduce((s, r) => s + r.amount, 0)
   const counts = new Map<string, number>()
   paid.forEach((o) => o.lines.forEach((l) => counts.set(l.name, (counts.get(l.name) ?? 0) + l.qty)))
@@ -153,7 +186,7 @@ export function dayCsv(paid: Order[], refunds: Refund[] = []): string {
   const items = (lines: { qty: number; name: string }[]) => lines.map((l) => `${l.qty} ${l.name}`).join('; ')
   const rows = paid.map((o) => {
     const b = o.bill!
-    return [o.billNo!, o.day, time(o.paidAt!), o.token, items(o.lines), discounted(o) / 100, b.taxable / 100, b.tax / 100, b.total / 100, (o.tip ?? 0) / 100, (o.payments ?? []).map((p) => p.method.toUpperCase()).join('+')]
+    return [o.billNo!, o.day, time(o.paidAt!), o.token, items(o.lines), discounted(o) / 100, b.taxable / 100, b.tax / 100, b.total / 100, (o.tip ?? 0) / 100, [...new Set(o.payments?.map((p) => p.method.toUpperCase()))].join('+')]
   })
   const back = refunds.map((r) => {
     const net = r.lines.reduce((s, l) => s + l.net, 0), tax = r.lines.reduce((s, l) => s + l.tax, 0)

@@ -46,7 +46,7 @@ const RATE_BASE = 1_000_000
 const rateUnits = (rate: number) => Math.round(rate * 10_000)
 
 // Split `total` across weights so the shares add up exactly (largest remainder, ties to the earlier one).
-function shareOut(total: number, weights: number[]): number[] {
+export function shareOut(total: number, weights: number[]): number[] {
   const sum = weights.reduce((s, w) => s + w, 0)
   if (sum === 0) return weights.map(() => 0)
   const shares = weights.map((w, i) => ({ i, q: Math.floor((total * w) / sum), r: (total * w) % sum }))

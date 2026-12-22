@@ -1,3 +1,4 @@
+import { LOCKED } from './orders'
 import { db, type Floor, type Order, type OrderLine, type Shop, type Table } from './db'
 
 export const FLOOR = { w: 14, h: 10 }
@@ -51,6 +52,7 @@ export const moveOrder = async (id: string, table: string) => {
 export const joinOrders = (fromId: string, intoId: string) => db.transaction('rw', db.orders, async () => {
   const [from, into] = await db.orders.bulkGet([fromId, intoId])
   if (fromId === intoId || from?.status !== 'open' || into?.status !== 'open') throw new Error('order is not open')
+  if (from.payments?.length || into.payments?.length) throw new Error(LOCKED)
   if (from.discount || into.discount) throw new Error('Take the discount off first') // it was meant for one of the two
   const lines: OrderLine[] = into.lines.map((l) => ({ ...l })), sent = { ...into.sent }
   for (const l of from.lines) {
