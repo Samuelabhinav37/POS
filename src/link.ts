@@ -1,18 +1,16 @@
 import { liveQuery } from 'dexie'
-import { apply, diff, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Row, type ToRoom } from '../shared/ticket'
+import { apply, bodyOf, diff, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Row, type ToRoom } from '../shared/ticket'
 import { db, type Link, type Synced, type Ticket } from './db'
 import { KEEP, RECENT } from './kitchen'
-import { nextBatch, took, takeRows, type Batch } from './rows'
+import { quiet } from './outbox'
+import { markOf, nextBatch, took, takeRows, type Batch } from './rows'
 
 export const screensOf = (me?: Pick<Link, 'devices'> | null) => me?.devices.filter((d) => d.role === 'kitchen') ?? []
 
-// Only what the kitchen needs leaves this device: no prices, no payments, no customers
-export const bodyOf = (k: Ticket) => JSON.stringify({
-  token: k.token, type: k.type, table: k.table, note: k.note, noteFresh: k.noteFresh, at: k.at,
-  items: k.items.map((i) => ({ id: i.id, name: i.name, picks: i.picks, qty: i.qty, fresh: i.fresh, gone: i.gone })),
-} satisfies Body)
+export { bodyOf }
+export const tillsOf = (me?: Pick<Link, 'devices'> | null) => me?.devices.filter((d) => d.role === 'till' && d.name).sort((a, b) => (a.name! < b.name! ? -1 : 1)) ?? []
 
-const theirs = (s: Synced) => s.out.reduce((m, o) => mend(m, o.patch), s.mark) // the mark, once the room has heard everything we told it
+const theirs = markOf
 let n = Date.now() // numbers our marks; only ever goes up
 
 // Compares what is here with what the room has. Nothing to remember when an order changes, so nothing can be forgotten.
@@ -20,11 +18,12 @@ let n = Date.now() // numbers our marks; only ever goes up
 export const toSend = (flying: Map<string, string>) => db.transaction('rw', db.tickets, db.synced, db.link, async () => {
   const me = await db.link.get('me'), out: ToRoom[] = []
   if (!me || (me.role === 'till' && !screensOf(me).length)) return out
+  const own = me.role === 'till' && !me.email // signed in, the tickets are part of the online copy, and the server tells the kitchen
   const rows = await db.tickets.toArray(), known = new Map((await db.synced.toArray()).map((s) => [s.id, s]))
   const fly = (id: string, body: string, m: ToRoom) => { if (flying.get(id) !== body) { flying.set(id, body); out.push(m) } }
   for (const k of rows) {
     const s = known.get(k.id)
-    if (me.role === 'till' && (s || (!k.doneAt && k.at > Date.now() - RECENT))) {
+    if (own && (s || (!k.doneAt && k.at > Date.now() - RECENT))) {
       const body = bodyOf(k)
       if (s?.body !== body) fly(k.id, body, { t: 'put', id: k.id, body })
     }
@@ -34,14 +33,15 @@ export const toSend = (flying: Map<string, string>) => db.transaction('rw', db.t
     await db.synced.put(s)
     out.push({ t: 'mark', id: k.id, n, patch })
   }
-  if (me.role === 'till') for (const s of known.values()) if (!rows.some((k) => k.id === s.id)) fly(s.id, '', { t: 'drop', id: s.id })
+  if (own) for (const s of known.values()) if (!rows.some((k) => k.id === s.id)) fly(s.id, '', { t: 'drop', id: s.id })
   return out
 })
 
 export const receive = (r: Row, now = Date.now()) => db.transaction('rw', db.tickets, db.synced, db.link, async () => {
+  quiet() // every till hears it from the server itself
   const me = await db.link.get('me'), s = await db.synced.get(r.id), k = await db.tickets.get(r.id)
   if (!me || (me.role === 'till' && !screensOf(me).length)) return
-  if (me.role === 'till' && !k && !s) return // a device that is still fetching the shop; its tickets come with it
+  if (me.role === 'till' && !k && !s && !me.email) return
   const here = k && s && diff(k, theirs(s)) // changed here since, and not sent yet
   const out = s?.out.filter((o) => o.n !== r.n) ?? []
   const next: Synced = { id: r.id, body: r.body, mark: r.mark, b: r.b, got: s?.b === r.b ? s.got : now, out }
@@ -70,6 +70,7 @@ const heard = (devices: Device[]) => db.transaction('rw', db.synced, db.link, as
 // on = this device reaches the room; offAt = since when the other side cannot be reached, one way or another
 const note = (on: boolean) => db.link.where('id').equals('me').modify((me) => {
   me.on = on
+  if (on) delete me.lostAt; else me.lostAt ??= Date.now()
   const far = me.role === 'till' ? screensOf(me) : me.devices.filter((d) => d.role === 'till')
   if (on && far.some((d) => d.on)) delete me.offAt
   else me.offAt ??= Date.now()
@@ -95,34 +96,42 @@ export async function ask<T>(path: string, key?: string, body?: object): Promise
   if (!r.ok) throw new Refused(r.status)
   return r.json()
 }
+// Money on a gift card can be spent once, whichever till asks first. Alone, a till knows by itself.
+export async function withCard<T>(card: string, n: number, run: () => Promise<T>): Promise<T> {
+  const me = await db.link.get('me')
+  if (me?.email && tillsOf(me).length > 1) try { await ask(`shop/${me.shop}/hold`, me.key, { card, n }) } catch (e) { throw new Error(e instanceof Refused && e.status === 409 ? 'Not enough on the gift card' : 'Gift cards need internet') }
+  return run()
+}
 const start = (role: Link['role'], got: { shop: string; key: string }) => db.transaction('rw', db.link, db.synced, async () => {
   await db.synced.clear()
   await db.link.put({ id: 'me', role, ...got, seq: 0, devices: [], on: false, offAt: Date.now() })
 })
 export const forget = () => db.transaction('rw', db.link, db.synced, async () => { await db.link.clear(); await db.synced.clear() })
 
-export async function newCode(): Promise<{ code: string; ms: number }> {
+// `till` = for another till, which gets the whole shop; else for a kitchen screen
+export async function newCode(till = false): Promise<{ code: string; ms: number }> {
   if (!await db.link.get('me')) await start('till', await ask('shop'))
   const me = (await db.link.get('me'))!
   try {
-    const r = await ask<{ code: string; ms: number }>(`shop/${me.shop}/code`, me.key)
+    const r = await ask<{ code: string; ms: number }>(`shop/${me.shop}/code`, me.key, till ? { till: me.email } : undefined)
     await db.link.update('me', { until: Date.now() + r.ms })
     return r
   } catch (e) {
     if (!(e instanceof Refused) || e.status !== 401) throw e
     if (me.email) { await db.link.update('me', { removed: true, key: '' }); throw e }
     await forget() // the server does not know this shop any more: begin again
-    return newCode()
+    return newCode(till)
   }
 }
-export async function removeScreen(id: string) {
+export async function removeDevice(id: string) {
   const me = (await db.link.get('me'))!
   await heard((await ask<{ list: Device[] }>(`shop/${me.shop}/remove?device=${id}`, me.key)).list)
 }
 export async function join(code: string) {
-  const got = await ask<{ shop: string; key: string }>(`join?code=${code}`)
+  const got = await ask<{ shop: string; key?: string }>(`join?code=${code}`)
+  if (!got.key) throw new Refused(404) // a code for a till
   await db.tickets.clear()
-  await start('kitchen', got)
+  await start('kitchen', { shop: got.shop, key: got.key })
 }
 
 // ---- staying connected
@@ -156,7 +165,7 @@ function session(me: Link) {
         await takeRows(m.rows, m.seq, !!m.page && !m.more)
         if (m.page) { caught = !m.more; if (m.more) await pull() }
       }
-      if (m.t === 'took' && m.n === sent?.n) { const b = sent; await took(b, m.not, m.seq); sent = undefined }
+      if (m.t === 'took' && m.n === sent?.n) { const b = sent; await took(b, m.not, m.seq, m.ok); sent = undefined }
       if (m.t === 'ready') {
         for (const s of await db.synced.toArray()) for (const o of s.out) send({ t: 'mark', id: s.id, ...o })
         ready = true

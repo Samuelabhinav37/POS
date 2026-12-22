@@ -15,7 +15,7 @@ const child = (p: Item, pick: string, old?: Item): Item => ({
 export const saveItem = (item: Item) => db.transaction('rw', db.items, async () => {
   const old = await db.items.where('of').equals(item.id).toArray()
   const picks = item.sizes ? picksOf(item.sizes) : []
-  await db.items.put(item.sizes ? { ...item, stock: undefined, code: undefined } : item)
+  await db.items.put(item.sizes ? { ...item, stock: undefined, code: undefined } : { ...item, stock: (await db.items.get(item.id))?.stock }) // what was sold while it was being edited stays sold
   await db.items.bulkDelete(old.filter((i) => !picks.includes(i.pick!)).map((i) => i.id))
   await db.items.bulkPut(picks.map((pick) => child(item, pick, old.find((i) => i.pick === pick))))
 })

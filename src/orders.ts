@@ -6,15 +6,16 @@ import { tellKitchen } from './kitchen'
 import { t } from './i18n'
 import { money } from './menu'
 import { newId } from './outbox'
+import { here, mine, tillOf } from './till'
 import { US, priceCart, shareOut } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
   payments?: Payment[]; split?: SplitBy
-  till?: true // the items are open though nothing is on the order yet, where the first screen is the tables or the calendar
+  started?: true // the items are open though nothing is on the order yet, where the first screen is the tables or the calendar
 }
 // These start on a screen of their own: the tables, or the calendar
 export const hasHome = (shop: Pick<Shop, 'kind'>) => shop.kind === 'restaurant' || shop.kind === 'salon'
-export const atHome = (shop: Pick<Shop, 'kind'>, d: Draft) => hasHome(shop) && !d.till && !d.id && !d.lines.length
+export const atHome = (shop: Pick<Shop, 'kind'>, d: Draft) => hasHome(shop) && !d.started && !d.id && !d.lines.length
 // Cafes and restaurants ask Here, To go or Table; shops and salons do not
 export const servesFood = (shop: Pick<Shop, 'kind'>) => shop.kind !== 'shop' && shop.kind !== 'salon'
 export const emptyDraft = (): Draft => ({ lines: [], type: 'here' })
@@ -83,7 +84,7 @@ const sentAll = (lines: OrderLine[]) => Object.fromEntries(lines.filter((l) => !
 
 // Stock leaves when an order is saved, comes back when it is changed or deleted, and may go below zero:
 // a miscounted shelf must never stop a sale. Runs inside the caller's transaction.
-async function moveStock(before: OrderLine[], after: OrderLine[], now: Date) {
+export async function moveStock(before: OrderLine[], after: OrderLine[], now: Date) {
   const sold = new Map<string, number>()
   for (const l of after) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) + l.qty)
   for (const l of before) sold.set(l.itemId, (sold.get(l.itemId) ?? 0) - l.qty)
@@ -99,14 +100,17 @@ async function changeStock(id: string, kind: Move['kind'], n: number, now: Date,
   return db.moves.add({ id: newId(), itemId: id, name: i.name, day: dayOf(now), at: now.getTime(), kind, n, stock, why, cost: i.cost })
 }
 
+export const sumOf = async (id: string) => { let n = 0; await db.moves.where('itemId').equals(id).each((m) => { n += m.n }); return n }
 const stockTx = <T,>(run: () => Promise<T>) => db.transaction('rw', db.items, db.moves, run)
 
 // Counting an item sets its stock and starts the count; undefined stops it
 export const countStock = (id: string, stock: number | undefined, now = new Date()) => stockTx(async () => {
   const i = await db.items.get(id)
   if (!i || i.stock === stock) return
-  if (i.stock === undefined || stock === undefined) await db.items.update(id, { stock: stock === undefined ? undefined : 0 })
-  if (stock !== undefined) await changeStock(id, 'count', stock - (i.stock ?? 0), now)
+  if (stock === undefined) return void await db.items.put({ ...i, stock }) // put: starting and stopping is a change of the item, for the other tills too
+  const had = i.stock ?? await sumOf(id)
+  if (i.stock === undefined) await db.items.put({ ...i, stock: had })
+  await changeStock(id, 'count', stock - had, now)
 })
 
 export const wasteStock = (id: string, n: number, why: string, now = new Date()) => stockTx(async () => {
@@ -120,23 +124,28 @@ export async function receiveStock(list: { id: string; n: number }[], now = new 
     const ids: (string | number)[] = []
     for (const { id, n } of list) {
       if (n <= 0) continue
-      await db.items.where('id').equals(id).modify((i) => { i.stock ??= 0; i.reorder = n })
+      const i = await db.items.get(id)
+      if (i) await db.items.put({ ...i, stock: i.stock ?? await sumOf(id), reorder: n })
       ids.push((await changeStock(id, 'delivery', n, now))!)
     }
     return ids
   })
   return () => stockTx(async () => {
-    for (const m of await db.moves.bulkGet(moves)) if (m) await db.items.where('id').equals(m.itemId).modify((i) => { if (i.stock !== undefined) i.stock -= m.n })
+    for (const m of await db.moves.bulkGet(moves)) {
+      const stock = m && (await db.items.get(m.itemId))?.stock
+      if (stock !== undefined) await db.items.update(m!.itemId, { stock: stock - m!.n })
+    }
     await db.moves.bulkDelete(moves)
   })
 }
 
-async function upsertOpen(d: Draft, now: Date): Promise<Order> {
+// `stay` = it is still on the screen after this, so it stays with this till
+async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Order> {
   if (!d.lines.length) throw new Error('empty order')
   if (d.id) {
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
-    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split ?? o.split }
+    const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split ?? o.split, ...(!stay && { on: undefined, onBy: undefined }) }
     if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) {
       if (o.payments?.length) throw new Error(LOCKED) // guests have paid for what was on it
       next.billAt = undefined // the bill on the table is out of date
@@ -147,12 +156,14 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
     return next
   }
   const day = dayOf(now)
-  const tokens = (await db.orders.where('day').equals(day).toArray()).map((x) => x.token)
-  const o: Order = { id: crypto.randomUUID(), day, token: Math.max(0, ...tokens) + 1, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
+  const o: Order = { id: crypto.randomUUID(), day, token: await nextToken(day), till: mine(), on: stay && here.many ? here.till : undefined, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
   await moveStock([], d.lines, now)
   return o
 }
+
+// The next number of the day on this till
+export const nextToken = async (day: string) => Math.max(0, ...(await db.orders.where('day').equals(day).toArray()).filter((x) => tillOf(x) === here.till).map((x) => x.token)) + 1
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
@@ -168,7 +179,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
   db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves], async () => {
-    const o = await upsertOpen(d, now)
+    const o = await upsertOpen(d, now, true)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
     if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
@@ -181,6 +192,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
       if (tip || giftOf(o.lines)) throw new Error('A gift card cannot pay for that')
       payment = { ...payment, left: await moveCard(payment.card!, 'used', -base, dayOf(now), now, { orderId: o.id, by }) }
     }
+    payment = { ...payment, till: mine() }
     const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [payment]
     if (part && before + base < bill.total) {
       const order: Order = { ...o, payments }
@@ -192,7 +204,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const delta = kitchenDelta(o)
     const lines = o.lines.map((l) => (l.gift ? { ...l, card: l.card ?? newCard() } : l))
     for (const l of lines) if (l.gift) await issueCard(l.card!, l.price * l.qty, dayOf(now), now, { orderId: o.id, by })
-    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
+    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: `${mine() ?? ''}${seq}`, on: undefined, onBy: undefined, clash: undefined, less: undefined, payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.customer) await db.customers.update(o.customer, { seen: now.getTime() })
@@ -205,7 +217,7 @@ export const undoPart = (id: string, index: number, now = new Date()) =>
   db.transaction('rw', db.orders, db.closes, db.cards, db.cardMoves, async () => {
     const o = await db.orders.get(id), p = o?.payments?.[index]
     if (o?.status !== 'open' || !p) throw new Error('order is not open')
-    if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(dayOf(now))) throw new Error('That day is closed')
+    if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(closeId(dayOf(now), tillOf(p)))) throw new Error('That day is closed')
     if (p.method === 'gift') await moveCard(p.card!, 'used', p.amount, dayOf(now), now, { orderId: id })
     const order: Order = { ...o, payments: o.payments!.filter((_, i) => i !== index) }
     await db.orders.put(order)
@@ -265,7 +277,7 @@ export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: 
     // shortcut: paid with two gift cards, it all goes back on the first; ask which one if shops need it
     const card = r.method === 'gift' ? o.payments!.find((p) => p.method === 'gift')?.card : undefined
     if (r.method === 'gift') await moveCard(card ?? '', 'refund', amount, dayOf(now), now, who)
-    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount, method: r.method, card, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by }
+    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount, method: r.method, card, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by, till: mine() }
     await db.refunds.add(row)
     if (r.restock) for (const l of lines) await changeStock(l.itemId, 'refund', l.qty, now)
     return row
@@ -276,7 +288,7 @@ export const undoRefund = (id: string, now = new Date()) =>
   db.transaction('rw', [db.refunds, db.closes, db.items, db.moves, db.cards, db.cardMoves], async () => {
     const r = await db.refunds.get(id)
     if (!r) return
-    if (r.day !== dayOf(now) || await db.closes.get(r.day)) throw new Error('that day is closed')
+    if (r.day !== dayOf(now) || await db.closes.get(closeId(r.day, tillOf(r)))) throw new Error('that day is closed')
     if (r.card) await moveCard(r.card, 'refund', -r.amount, dayOf(now), now, { orderId: r.orderId })
     for (const l of r.lines) if (l.gift) await moveCard(l.gift, 'void', l.net, dayOf(now), now, { orderId: r.orderId })
     await db.refunds.delete(id)
@@ -286,13 +298,15 @@ export const undoRefund = (id: string, now = new Date()) =>
 // Days from `back` days ago to today, oldest first
 export const lastDays = (n: number, now = new Date()) => Array.from({ length: n }, (_, i) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i))))
 
-export async function drawer(day: string) {
-  const start = (await db.cash.where('day').belowOrEqual(day).filter((c) => !!c.start).last())?.amount ?? 0
-  const moves = await db.cash.where('day').equals(day).filter((c) => !c.start).sortBy('at')
+// Every till has its own drawer, and closes its own day
+export const closeId = (day: string, till = here.till) => (till === 'A' ? day : `${day} ${till}`)
+export async function drawer(day: string, till = here.till) {
+  const start = (await db.cash.where('day').belowOrEqual(day).filter((c) => !!c.start && tillOf(c) === till).last())?.amount ?? 0
+  const moves = await db.cash.where('day').equals(day).filter((c) => !c.start && tillOf(c) === till).sortBy('at')
   return { start, moves, sum: moves.reduce((s, m) => s + m.amount, start) }
 }
-export const setStart = (amount: number, now = new Date()) => db.cash.put({ id: `start:${dayOf(now)}`, day: dayOf(now), at: now.getTime(), amount, what: '', start: true })
-export const addCash = (amount: number, what: string, now = new Date(), who: Pick<CashMove, 'by' | 'ok'> = {}) => db.cash.add({ ...who, id: crypto.randomUUID(), day: dayOf(now), at: now.getTime(), amount, what })
+export const setStart = (amount: number, now = new Date()) => db.cash.put({ id: `start:${closeId(dayOf(now))}`, till: mine(), day: dayOf(now), at: now.getTime(), amount, what: '', start: true })
+export const addCash = (amount: number, what: string, now = new Date(), who: Pick<CashMove, 'by' | 'ok'> = {}) => db.cash.add({ ...who, till: mine(), id: crypto.randomUUID(), day: dayOf(now), at: now.getTime(), amount, what })
 
 // Optional: paying without a tip takes no extra tap. Small bills get whole dollars, a percent of $4 means little.
 export const tipChoices = (base: number) => (base < 1000 ? [100, 200, 300].map((n) => ({ n, label: money(n).replace('.00', '') })) : [15, 18, 20].map((p) => ({ n: Math.round((base * p) / 100), label: `${p}%` })))

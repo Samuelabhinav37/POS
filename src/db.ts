@@ -2,7 +2,7 @@ import { Dexie, type EntityTable, type Table as Rows } from 'dexie'
 import type { Priced } from '../shared/money/price'
 import type { Device, Mark, Patch } from '../shared/ticket'
 import { fromLibrary, LIBRARY, slug } from './library'
-import { outbox, type Out } from './outbox'
+import { newId, outbox, type Out } from './outbox'
 
 export type Choice = { name: string; price: number } // price in cents, added to the item
 export type Option = { name: string; choices: Choice[]; multi?: boolean; usual?: string // usual = what you get without asking; not printed
@@ -27,13 +27,18 @@ export type OrderLine = { key: string; itemId: string; name: string; price: numb
 } // itemId '' = an amount typed in at the till, or a gift card
 export type Discount = { kind: '%' | '$'; value: number; ok?: string; coupon?: string; code?: string } // percent, or cents off the order; ok = the owner who allowed it; or the coupon it came from
 // amount = everything handed over for the bill, tip in. Split bills also keep who paid, when, and the tip of each.
-export type Payment = { method: 'qr' | 'cash' | 'gift'; card?: string; left?: number; amount: number; given?: number; tip?: number; guest?: number; at?: number }
+export type Payment = { method: 'qr' | 'cash' | 'gift'; card?: string; left?: number; amount: number; given?: number; tip?: number; guest?: number; at?: number; till?: string }
 export type SplitBy = { mode: 'even' | 'item' | 'amount'; guests: number; who: Record<string, number[]> } // who = guests of each thing on the order
 export type OrderType = 'here' | 'togo' | 'table'
 export type Order = {
   id: string
   day: string // shop day, YYYY-MM-DD local
   token: number
+  till?: string // the letter of the till it was made on; missing = the first, everywhere
+  on?: string; onBy?: string // on the screen of this till now, and of whom
+  clash?: string; less?: OrderLine[] // made because this other order was changed on two tills, see settle.ts; less = what was taken off there
+  twice?: true // money was taken for the same things on another till too
+  roots?: string[] // orders it was joined with or split from: their kitchen tickets are its tickets
   type: OrderType
   table?: string
   lines: OrderLine[]
@@ -57,15 +62,16 @@ export type Order = {
 }
 // What the kitchen screen shows. An order gets another ticket when more is sent after the first was finished.
 export type TicketItem = { id: string; key: string; name: string; picks: string[]; qty: number; done?: boolean; fresh?: boolean; gone?: boolean } // fresh = added later, gone = taken off the order
-export type Ticket = { id: string; orderId: string; token: number; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
+export type Ticket = { id: string; orderId: string; token: number | string; till?: string; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
 // Paid orders never change: a refund is a record of its own that points at the order
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number; gift?: string } // gift = the card that was given back
-export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash' | 'gift'; card?: string; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string } // who did it, the owner who allowed it, and whose sale it was
+export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash' | 'gift'; card?: string; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string; till?: string } // who did it, the owner who allowed it, and whose sale it was
 // Every change of a counted item: n is the change, stock what was left after it
 export type Move = { id: string | number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
 // Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
-export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean; by?: string; ok?: string }
-export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number; by?: string }
+export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean; by?: string; ok?: string; till?: string }
+export type DayClose = { day: string; till?: string; // day has the till behind it, but for the first: "2026-12-22 B"
+  expected: number; counted: number; total: number; orders: number; closedAt: number; by?: string }
 // at = minutes after midnight
 export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; customer?: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
 // okAt = when they said yes to messages from the shop; missing = never. seen = their last sale
@@ -95,6 +101,7 @@ export type Shop = {
   recovery?: string // scrambled code for an owner who forgot their PIN
   hours?: [number, number] // open and close, minutes after midnight
   autoBackup?: boolean // missing = on
+  tills?: Record<string, string> // names of the tills, by letter
   tips?: boolean // missing = asked everywhere but in a shop
 }
 // This device's place among the shop's devices, once there is a kitchen screen
@@ -103,9 +110,13 @@ export type Link = { id: 'me'; role: Device['role']; shop: string; key: string; 
   removed?: boolean
   email?: string // the owner is signed in: this till keeps the online copy
   data?: number; sale?: number // how far it has the online copy; when the last sale in it was paid
+  till?: string // the letter of this one
+  lostAt?: number // since when the server cannot be reached
   filling?: number // a new device still fetching the shop, with this many orders
 }
 export type Synced = { id: string; body: string; mark: Mark; b: number; got: number; out: { n: number; patch: Patch }[] } // a ticket as the server has it; out = marks not confirmed yet
+// An order as the server has it: what a change here was made from. past = the versions that are in it; tries = sent, and not answered yet
+export type Base = { id: string; seq: number; past?: string[]; body?: Order; tries?: { v: string; body?: Order }[] }
 type Kv = { key: string; value: unknown }
 
 export const db = new Dexie('pos') as Dexie & {
@@ -125,6 +136,7 @@ export const db = new Dexie('pos') as Dexie & {
   link: EntityTable<Link, 'id'>
   synced: EntityTable<Synced, 'id'>
   outbox: Rows<Out, [string, string | number]>
+  bases: EntityTable<Base, 'id'>
 }
 
 db.version(1).stores({
@@ -151,6 +163,15 @@ db.version(8).stores({ customers: 'id', orders: 'id, day, status, billNo, custom
 db.version(9).stores({ coupons: 'id, code', orders: 'id, day, status, billNo, customer, discount.coupon' })
 db.version(10).stores({ cards: 'id', cardMoves: '++id, card, day' })
 db.version(11).stores({ outbox: '[t+k], n' })
+// Stock is the sum of its history from here on. Items counted from the day they were made had no first entry.
+export async function firstCounts(of: { table: (name: string) => Rows }) {
+  const items = of.table('items') as Rows<Item, string>, moves = of.table('moves') as Rows<Move, string | number>
+  const sums = new Map<string, number>(), now = new Date()
+  await moves.each((m) => { sums.set(m.itemId, (sums.get(m.itemId) ?? 0) + m.n) })
+  const first = (await items.toArray()).flatMap((i): Move[] => { const n = (i.stock ?? 0) - (sums.get(i.id) ?? 0); return i.stock === undefined || !n ? [] : [{ id: newId(), itemId: i.id, name: i.name, day: now.toLocaleDateString('en-CA'), at: now.getTime(), kind: 'count', n, stock: i.stock, cost: i.cost }] })
+  await moves.bulkAdd(first)
+}
+db.version(12).stores({ bases: 'id', orders: 'id, day, status, billNo, customer, discount.coupon, *roots' }).upgrade((tx) => firstCounts(tx))
 db.use(outbox)
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }

@@ -12,7 +12,7 @@ export class Desk extends DurableObject<Env> {
   sql = this.ctx.storage.sql
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
-    this.sql.exec('CREATE TABLE IF NOT EXISTS code (code TEXT PRIMARY KEY, shop TEXT, until INTEGER)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS code (code TEXT PRIMARY KEY, shop TEXT, until INTEGER, email TEXT)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, n INTEGER, until INTEGER)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS mail (who TEXT PRIMARY KEY, code TEXT, lives INTEGER, until INTEGER)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS pass (pass TEXT PRIMARY KEY, who TEXT, until INTEGER)')
@@ -20,22 +20,33 @@ export class Desk extends DurableObject<Env> {
     this.sql.exec('CREATE INDEX IF NOT EXISTS by_shop ON owner (shop)')
   }
 
-  async newCode(shop: string) {
+  // `email` = the code is for a till, and this is who is signed in there; kept only as long as the code
+  async newCode(shop: string, email = '') {
     await this.sweep()
     this.sql.exec('DELETE FROM code WHERE shop = ?', shop)
     for (;;) {
       const code = six()
-      if (this.sql.exec('INSERT OR IGNORE INTO code VALUES (?, ?, ?)', code, shop, Date.now() + TEN).rowsWritten) return { code, ms: TEN }
+      if (this.sql.exec('INSERT OR IGNORE INTO code VALUES (?, ?, ?, ?)', code, shop, Date.now() + TEN, email).rowsWritten) return { code, ms: TEN }
     }
   }
 
   // The shop, undefined for a wrong code, null after too many wrong ones
-  async take(code: string, who: string, most: number): Promise<string | undefined | null> {
+  async take(code: string, who: string, most: number): Promise<{ shop: string; email: string } | undefined | null> {
     await this.sweep()
     if (this.count(who) >= most) return null
-    const row = this.sql.exec<{ shop: string }>('DELETE FROM code WHERE code = ? RETURNING shop', code).toArray()[0]
+    const row = this.sql.exec<{ shop: string; email: string }>('DELETE FROM code WHERE code = ? RETURNING shop, email', code).toArray()[0]
     if (!row) this.add(who)
-    return row?.shop
+    return row
+  }
+  // What a code for a till opens: the same as signing in
+  passFor(shop: string) {
+    const who = this.sql.exec<{ who: string }>('SELECT who FROM owner WHERE shop = ?', shop).toArray()[0]?.who
+    return who && this.pass(who)
+  }
+  private pass(who: string) {
+    const pass = crypto.randomUUID()
+    this.sql.exec('INSERT INTO pass VALUES (?, ?, ?)', pass, who, Date.now() + TEN)
+    return pass
   }
 
   async allow(who: string, most: number) {
@@ -62,9 +73,7 @@ export class Desk extends DurableObject<Env> {
     const row = this.sql.exec<{ code: string; lives: number }>('UPDATE mail SET lives = lives - 1 WHERE who = ? RETURNING code, lives', who).toArray()[0]
     if (!row || row.lives < 0 || row.code !== code) { this.add(ip); return row && row.lives <= 0 ? null : undefined }
     this.sql.exec('DELETE FROM mail WHERE who = ?', who)
-    const pass = crypto.randomUUID()
-    this.sql.exec('INSERT INTO pass VALUES (?, ?, ?)', pass, who, Date.now() + TEN)
-    return { pass, shop: this.shopOf(who) }
+    return { pass: this.pass(who), shop: this.shopOf(who) }
   }
   async usePass(pass: string): Promise<{ who: string; shop?: string } | undefined> {
     await this.sweep()

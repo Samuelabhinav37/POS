@@ -1,5 +1,6 @@
-import { tellKitchen } from './kitchen'
-import { LOCKED } from './orders'
+import { idsOf, tellKitchen } from './kitchen'
+import { LOCKED, moveStock } from './orders'
+import { beyond, plus } from './settle'
 import { db, type Floor, type Order, type OrderLine, type Shop, type Table } from './db'
 
 export const FLOOR = { w: 14, h: 10 }
@@ -73,19 +74,37 @@ export const joinOrders = (fromId: string, intoId: string) => db.transaction('rw
   }
   const note = [into.note, from.note].filter(Boolean).join(', ') || undefined
   const told = (o: Order) => (o.note ?? '') === (o.sentNote ?? '')
-  const next: Order = { ...into, lines, sent, note, who: into.who ?? from.who, customer: into.customer ?? (into.who ? undefined : from.customer), sentNote: told(from) && told(into) ? note : into.sentNote, createdAt: Math.min(from.createdAt, into.createdAt), billAt: undefined }
+  const next: Order = { ...into, lines, sent, note, who: into.who ?? from.who, customer: into.customer ?? (into.who ? undefined : from.customer), sentNote: told(from) && told(into) ? note : into.sentNote, roots: [...new Set([...into.roots ?? [], ...idsOf(from)])], createdAt: Math.min(from.createdAt, into.createdAt), billAt: undefined }
   await db.orders.put(next)
   await db.orders.delete(from.id)
-  // Its tickets go along, and come back with it
   const taken = await db.tickets.where('orderId').equals(from.id).primaryKeys()
-  const give = (orderId: string, names: Map<string, string>) => db.tickets.where('id').anyOf(taken).modify((k) => { k.orderId = orderId; k.items.forEach((i) => { i.key = names.get(i.key) ?? i.key }) })
-  await give(into.id, renamed)
+  const rename = (names: Map<string, string>) => db.tickets.where('id').anyOf(taken).modify((k) => k.items.forEach((i) => { i.key = names.get(i.key) ?? i.key }))
+  if (renamed.size) await rename(renamed)
   await tellKitchen(next, new Date())
   // The way back, unless the joined order was changed or paid since
   return () => db.transaction('rw', db.orders, db.tickets, async () => {
     if (JSON.stringify(await db.orders.get(into.id)) !== JSON.stringify(next)) return
     await db.orders.bulkPut([from, into])
-    await give(from.id, new Map([...renamed].map(([a, b]) => [b, a])))
+    if (renamed.size) await rename(new Map([...renamed].map(([a, b]) => [b, a])))
     for (const o of [from, into]) await tellKitchen(o, new Date())
   })
 })
+
+// ---- an order that was changed on two tills
+
+// What the other till added goes on the one bill, and what it took off comes off
+export const putTogether = (id: string, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
+  const extra = await db.orders.get(id), o = extra?.clash ? await db.orders.get(extra.clash) : undefined
+  if (extra?.status !== 'open' || o?.status !== 'open') throw new Error('order is not open')
+  if (o.payments?.length || extra.payments?.length) throw new Error(LOCKED)
+  const all = plus(o.lines, extra.lines), lines = beyond(all, extra.less), sent = { ...o.sent }
+  for (const [k, n] of Object.entries(extra.sent)) sent[k] = (sent[k] ?? 0) + n
+  for (const k of Object.keys(sent)) sent[k] = Math.min(sent[k], lines.find((l) => l.key === k)?.qty ?? 0)
+  const next: Order = { ...o, lines, sent, billAt: undefined, roots: [...new Set([...o.roots ?? [], ...idsOf(extra)])] }
+  await db.orders.delete(id)
+  await db.orders.put(next)
+  await moveStock(all, lines, now)
+  await tellKitchen(next, now)
+  return next
+})
+export const keepBoth = (id: string) => db.orders.update(id, { clash: undefined, less: undefined })

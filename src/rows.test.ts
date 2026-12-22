@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import type { Got } from '../shared/rows'
 import { makeBackup } from './backup'
-import { db, getShop, saveShop, type Item, type Shop } from './db'
+import { db, firstCounts, getShop, saveShop, type Item, type Shop } from './db'
 import { giftLine } from './gift-cards'
 import { countStock, deleteOpen, holdOrder, payOrder, receiveStock, refundOrder, type Draft } from './orders'
 import { begin, nextBatch, took, takeRows } from './rows'
@@ -11,7 +11,7 @@ const soup: Item = { id: 'soup', name: 'Soup', price: 800, group: 'Food', sort: 
 const shop: Shop = { kind: 'shop', name: 'Corner', address: '', qr: '', taxRate: 0, paper: 58, kitchen: false, printer: 'bluetooth' }
 const draft = (qty = 1): Draft => ({ type: 'here', lines: [{ key: 'soup', itemId: 'soup', name: 'Soup', price: 800, qty, picks: [] }] })
 const cash = (d: Draft) => payOrder(d, { method: 'cash', amount: d.lines.reduce((s, l) => s + l.price * l.qty, 0), given: 99_999 }, shop)
-const got = { shop: 's', key: 'k', email: 'a@b.co', orders: 0 }
+const got = { shop: 's', key: 'k', email: 'a@b.co', orders: 0, name: 'A', bill: 0 }
 
 // What the server keeps, without its rule for two tills
 let copy: Map<string, Got>, seq: number
@@ -26,7 +26,7 @@ const left = () => db.outbox.count()
 beforeEach(async () => {
   copy = new Map(); seq = 0
   await db.delete(); await db.open()
-  await db.items.add(soup); await saveShop(shop)
+  await db.items.add(soup); await firstCounts(db); await saveShop(shop)
 })
 
 test('a new device gets back everything, and counts on from the last receipt', async () => {
@@ -43,7 +43,7 @@ test('a new device gets back everything, and counts on from the last receipt', a
   const before = (await makeBackup()).tables
 
   await db.delete(); await db.open()
-  await begin({ ...got, orders: 4, fresh: false })
+  await begin({ ...got, orders: 4, bill: 3, fresh: false })
   expect((await db.link.get('me'))!.filling).toBe(5)
   const rows = [...copy.values()]
   for (let i = 0; i < rows.length; i += 3) await takeRows(rows.slice(i, i + 3), i + 3, i + 3 >= rows.length)
@@ -62,7 +62,7 @@ test('a sale that fails leaves nothing to send; one that works leaves all of it'
   await expect(payOrder(draft(), { method: 'cash', amount: 1, given: 1 }, shop)).rejects.toThrow()
   expect(await left()).toBe(0)
   await cash(draft())
-  expect((await db.outbox.toArray()).map((o) => o.t).sort()).toEqual(['items', 'moves', 'orders'])
+  expect((await db.outbox.toArray()).map((o) => o.t).sort()).toEqual(['moves', 'orders']) // not the item: a sale must not undo a new price
   const undo = await receiveStock([{ id: 'soup', n: 5 }])
   await push()
   await undo()
@@ -71,11 +71,11 @@ test('a sale that fails leaves nothing to send; one that works leaves all of it'
 
 test('changed again while on its way: it goes once more', async () => {
   await db.outbox.clear()
-  await countStock('soup', 4)
+  await db.items.update('soup', { price: 850 })
   const b = (await nextBatch())!
-  await countStock('soup', 3)
+  await db.items.update('soup', { price: 875 })
   await took(b, [], 1)
-  expect((await nextBatch())!.rows.filter((r) => r[0] === 'items').map((r) => JSON.parse(r[2]).stock)).toEqual([3])
+  expect((await nextBatch())!.rows.map((r) => JSON.parse(r[2]).price)).toEqual([875])
 })
 
 test('a change made here is not lost to an older one from outside, unless the server says so', async () => {
@@ -107,5 +107,5 @@ test('signing in again at the same shop sends only what changed meanwhile', asyn
   await cash(draft())
   await begin({ ...got, fresh: false })
   expect(await db.orders.count()).toBe(1)
-  expect((await nextBatch())!.rows.map((r) => r[0]).sort()).toEqual(['items', 'moves', 'orders'])
+  expect((await nextBatch())!.rows.map((r) => r[0]).sort()).toEqual(['moves', 'orders'])
 })

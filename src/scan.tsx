@@ -3,7 +3,7 @@ import { cleanCode, lookup, type Product } from './barcode'
 import { db, type Item } from './db'
 import { t } from './i18n'
 import { money, toCents, toStock } from './menu'
-import { addLine, receiveStock } from './orders'
+import { addLine, countStock, receiveStock } from './orders'
 import { Field } from './setup'
 import { setPrice as savePrice } from './sizes'
 import { Icon, icons, Top, useApp, useLive } from './ui'
@@ -141,8 +141,9 @@ function ScanForm({ found: { code, item, product, offline }, onDone }: { found: 
       row = { ...item, price: cents }
     } else {
       const sort = ((await db.items.orderBy('sort').last())?.sort ?? -1) + 1
-      row = { id: crypto.randomUUID(), code, name: name.trim(), price: cents, group: group.trim(), sort, stock: n, cal: product?.cal, ingredients: product?.ingredients, allergens: product?.allergens, typical: product ? true : undefined }
+      row = { id: crypto.randomUUID(), code, name: name.trim(), price: cents, group: group.trim(), sort, cal: product?.cal, ingredients: product?.ingredients, allergens: product?.allergens, typical: product ? true : undefined }
       await db.items.add(row)
+      await countStock(row.id, n)
     }
     if (selling) setDraft((d) => ({ ...d, lines: addLine(d.lines, row) }))
     onDone(row.name, more)

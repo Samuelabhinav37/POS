@@ -3,7 +3,7 @@ import { renderSVG } from 'uqr'
 import { db } from './db'
 import { t } from './i18n'
 import { Kitchen } from './kitchen-view'
-import { forget, isOff, join, newCode, Refused, removeScreen, screensOf } from './link'
+import { forget, isOff, join, newCode, Refused, removeDevice, screensOf } from './link'
 import { Icon, icons, Sheet, Top, useApp, useKeys, useLive, useNow, useOnline } from './ui'
 
 const useMe = () => useLive(async () => (await db.link.get('me')) ?? null)
@@ -45,7 +45,7 @@ export function DevicesPane() {
   const { setSheet, toast } = useApp()
   const me = useMe(), online = useOnline()
   const [err, setErr] = useState('')
-  const remove = (id: string, name: string) => { setErr(''); removeScreen(id).then(() => toast(t('{name} removed', { name })), () => setErr(t('No connection'))) }
+  const remove = (id: string, name: string) => { setErr(''); removeDevice(id).then(() => toast(t('{name} removed', { name })), () => setErr(t('No connection'))) }
   return <>
     <div class="rows">
       <div class="r dev"><Icon d={icons.sell} size={20} /><span class="grow">{t('This till')}</span></div>

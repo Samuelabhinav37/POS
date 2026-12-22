@@ -149,7 +149,7 @@ test('a shop already on the last version keeps everything', async () => {
   await old.table('orders').add({ id: 'x', day: '2026-12-20', status: 'open', lines: [], sent: {}, token: 1, type: 'here', createdAt: 0 })
   old.close()
   await db.open()
-  expect([await db.items.count(), await db.orders.count(), await db.refunds.count(), await db.moves.count()]).toEqual([1, 1, 0, 0])
+  expect([await db.items.count(), await db.orders.count(), await db.refunds.count(), await db.moves.count()]).toEqual([1, 1, 0, 1]) // the one move is the first count of the item
 })
 
 test('a refund by mistake is taken back, stock and drawer with it, until the day is closed', async () => {

@@ -3,7 +3,12 @@ import type { FromRows, ToRows } from './rows'
 // What travels between the till and a kitchen screen, and how the two halves of a ticket fit together.
 // The till owns what is on it (Body), the kitchen what has been made (Mark): neither ever writes the other's half.
 export type BodyItem = { id: string; name: string; picks: string[]; qty: number; fresh?: boolean; gone?: boolean }
-export type Body = { token: number; type: string; table?: string; note?: string; noteFresh?: boolean; at: number; items: BodyItem[] }
+export type Body = { token: number | string; type: string; table?: string; note?: string; noteFresh?: boolean; at: number; items: BodyItem[] }
+// Only what the kitchen needs: no prices, no payments, no customers
+export const bodyOf = (k: Body) => JSON.stringify({
+  token: k.token, type: k.type, table: k.table, note: k.note, noteFresh: k.noteFresh, at: k.at,
+  items: k.items.map((i) => ({ id: i.id, name: i.name, picks: i.picks, qty: i.qty, fresh: i.fresh, gone: i.gone })),
+} satisfies Body)
 export type End = { at: number; seen: string[]; note?: string } // Done was pressed, looking at these items and this note
 export type Mark = { done: Record<string, boolean>; end?: End }
 export type Patch = { done?: Record<string, boolean>; end?: End | null } // null = brought back
@@ -34,7 +39,7 @@ export function diff(k: Marked, m: Mark): Patch | undefined {
   return { ...(done.length && { done: Object.fromEntries(done) }), ...(turned && { end: k.doneAt ? { at: k.doneAt, seen: live.map((i) => i.id), note: k.note } : null }) }
 }
 
-export type Device = { id: string; role: 'till' | 'kitchen'; on: boolean; have: number } // have = the last change it has stored
+export type Device = { id: string; role: 'till' | 'kitchen'; on: boolean; have: number; name?: string } // have = the last change it has stored; name = the letter of a signed-in till
 export type Row = { t: 'row'; id: string; seq: number; b: number; body: string; mark: Mark; n?: number } // b = seq of the last change to the body; n = answers this message of yours
 export type FromRoom = Row | { t: 'gone'; id: string; seq?: number } | { t: 'devices'; list: Device[] } | { t: 'ready' } | FromRows
 export type ToRoom = { t: 'put'; id: string; body: string } | { t: 'drop'; id: string } | { t: 'mark'; id: string; n: number; patch: Patch } | { t: 'have'; seq: number } | { t: 'check' } | ToRows

@@ -133,7 +133,7 @@ export function CustomerPage({ id }: { id: string }) {
   const check = (p: Partial<Customer>) => t(problem(list, { ...c, ...p }))
   const start = async () => {
     if (draft.lines.length) await holdOrder(draft) // never lose the order that was on screen
-    setDraft({ ...emptyDraft(), customer: id, who: c.name, till: true })
+    setDraft({ ...emptyDraft(), customer: id, who: c.name, started: true })
     setTab('Sell')
     go({ name: wide ? 'tabs' : 'review' })
   }

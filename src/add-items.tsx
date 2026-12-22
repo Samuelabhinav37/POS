@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { db } from './db'
+import { countStock } from './orders'
 import { t } from './i18n'
 import { fromLibrary, LIBRARY } from './library'
 import { money, toCents, toStock } from './menu'
@@ -28,11 +29,13 @@ export function AddItems() {
   }
   const set = (name: string, p: { price?: string; stock?: string }) => setPicked({ ...picked, [name]: { ...picked[name], ...p } })
   const save = async (then: Screen) => {
-    await db.transaction('rw', db.items, async () => {
+    await db.transaction('rw', db.items, db.moves, async () => {
       let sort = (await db.items.orderBy('sort').last())?.sort ?? -1
-      await db.items.bulkAdd(LIBRARY.filter((r) => picked[r.name]).map((r) => ({
-        ...fromLibrary(r), id: crypto.randomUUID(), sort: ++sort, price: toCents(picked[r.name].price)!, stock: toStock(picked[r.name].stock) ?? undefined,
-      })))
+      for (const r of LIBRARY) if (picked[r.name]) {
+        const id = crypto.randomUUID()
+        await db.items.add({ ...fromLibrary(r), id, sort: ++sort, price: toCents(picked[r.name].price)! })
+        await countStock(id, toStock(picked[r.name].stock) ?? undefined)
+      }
     })
     if (names.length) toast(t(names.length === 1 ? '1 item added' : '{n} items added', { n: names.length }))
     go(then)

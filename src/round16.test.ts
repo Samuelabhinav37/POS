@@ -87,7 +87,7 @@ test('a new shape stays in the room and never lands on a neighbour', () => {
   expect(reshape(t, { w: 4, h: 2 }, [{ name: '2', x: 9, y: 0, w: 2, h: 2 }])).toBeUndefined()
 })
 test('the first screen: tables until an order is open, and back after it is left or paid', async () => {
-  expect([atHome(shop, emptyDraft()), atHome({ kind: 'cafe' }, emptyDraft()), atHome(shop, { ...emptyDraft(), till: true }), atHome(shop, at('1'))]).toEqual([true, false, false, false])
+  expect([atHome(shop, emptyDraft()), atHome({ kind: 'cafe' }, emptyDraft()), atHome(shop, { ...emptyDraft(), started: true }), atHome(shop, at('1'))]).toEqual([true, false, false, false])
   await leaveOrder(at('4'))
   const o = (await db.orders.toArray())[0]
   expect([o.table, o.status]).toEqual(['4', 'open'])

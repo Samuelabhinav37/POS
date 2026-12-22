@@ -1,9 +1,9 @@
-import { db, nameItems, type Shop, type Ticket } from './db'
+import { db, firstCounts, nameItems, type Shop, type Ticket } from './db'
 import { validQr } from './menu'
 
 type Tables = Record<string, Record<string, unknown>[]>
 export type Backup = { app: 'pos'; format: 1; version: number; at: number; tables: Tables }
-const saved = () => db.tables.filter((t) => !['link', 'synced', 'outbox'].includes(t.name)) // a device's key to the server stays on that device
+const saved = () => db.tables.filter((t) => !['link', 'synced', 'outbox', 'bases'].includes(t.name)) // a device's key to the server stays on that device
 const SAVED = 'backup' // when this device last saved one
 const HERE = [SAVED, 'base'] // not part of the backup
 
@@ -19,7 +19,7 @@ export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction(
 const shopIn = (b: Backup) => b.tables.kv.find((r) => r.key === 'shop')?.value as Shop | undefined
 export const about = (b: Backup) => ({ name: shopIn(b)!.name, at: b.at, items: b.tables.items.filter((i) => !i.of).length, orders: b.tables.orders.length })
 
-const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'], tickets: ['token', 'at'], customers: ['at'], coupons: ['value', 'at'], cards: ['amount', 'balance', 'at'], cardMoves: ['n', 'left', 'at'] }
+const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'], tickets: ['at'], customers: ['at'], coupons: ['value', 'at'], cards: ['amount', 'balance', 'at'], cardMoves: ['n', 'left', 'at'] }
 
 // Every row is checked before anything on this device is touched
 export function readBackup(text: string): Backup {
@@ -57,4 +57,5 @@ export const restoreBackup = (b: Backup) => db.transaction('rw', saved(), async 
     await t.clear()
     await t.bulkPut(b.tables[t.name])
   }
+  if (b.version < 12) await firstCounts(db)
 })

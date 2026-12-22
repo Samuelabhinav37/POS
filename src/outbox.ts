@@ -9,10 +9,12 @@ export const tick = () => (last = Math.max(last + 1, Date.now() * 1000))
 // Ids that no two tills can both make, in the order they were made
 export const newId = () => `${tick().toString(36)}-${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`
 
+// Added up from the history on every till, so a sale does not count as a change of the item, and never undoes a new price
+const SUMS: Record<string, string> = { items: 'stock', cards: 'balance', customers: 'seen' }
 const shared = (name: string) => name === 'kv' || TABLES.includes(name)
-type Quiet = DBCoreTransaction & { quiet?: true; mode?: string }
+type Quiet = DBCoreTransaction & { quiet?: boolean; mode?: string }
 // What comes from the online copy does not go back to it
-export const quiet = () => { (Dexie.currentTransaction as unknown as { idbtrans: Quiet }).idbtrans.quiet = true }
+export const quiet = (on = true) => { (Dexie.currentTransaction as unknown as { idbtrans: Quiet }).idbtrans.quiet = on }
 
 export const outbox: Middleware<DBCore> = {
   stack: 'dbcore', name: 'outbox',
@@ -29,6 +31,7 @@ const noted = (down: DBCore, table: DBCoreTable): DBCoreTable => ({
   mutate: (req) => {
     const trans = req.trans as Quiet
     if (trans.quiet || trans.mode === 'versionchange') return table.mutate(req)
+    if (req.type === 'put' && req.changeSpec && Object.keys(req.changeSpec).join() === SUMS[table.name]) return table.mutate(req)
     const run = (keys: readonly (string | number)[]) => table.mutate(req).then((res) => {
       const values: Out[] = keys.filter((k) => table.name !== 'kv' || k === 'shop').map((k) => ({ t: table.name === 'kv' ? 'shop' : table.name, k, n: tick() }))
       return values.length ? down.table('outbox').mutate({ type: 'put', trans, values }).then(() => res) : res

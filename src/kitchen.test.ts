@@ -100,7 +100,7 @@ test('joined tables: both tickets keep their food under the new table, undo give
 
 test('ready when every ticket is done, for a while', async () => {
   const { order } = await sendToKitchen(at('4')), id = (await tickets())[0].id, now = Date.now()
-  const ready = async (when: number) => readyOrders(await tickets(), when).has(order.id)
+  const ready = async (when: number) => readyOrders(await tickets(), when, [order]).has(order.id)
   expect(await ready(now)).toBe(false)
   await finish(id, now)
   expect([await ready(now), await ready(now + 16 * 60_000)]).toEqual([true, false])

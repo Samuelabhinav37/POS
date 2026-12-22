@@ -52,7 +52,7 @@ export function Calendar() {
   return (
     <main class="page">
       <Top title={nice(day)} right={<>
-        <button class="btn sm soft" onClick={() => setDraft({ ...emptyDraft(), till: true })}>{t('Sell')}</button>
+        <button class="btn sm soft" onClick={() => setDraft({ ...emptyDraft(), started: true })}>{t('Sell')}</button>
         <button class="btn sm" disabled={!services.length || !working.length} onClick={walkIn}>{t('Walk-in')}</button>
         <LockBtn />
       </>} />
@@ -100,7 +100,7 @@ function BookingSheet({ id, services }: { id: string; services: Item[] }) {
     const open = await db.orders.where('status').equals('open').filter((o) => o.booking === b.id).first() // kept for later before
     const service = await db.items.get(b.itemId) // asked now: a quick tap comes before `item` has loaded
     if (!open && !service) return change() // the service is no longer on the menu
-    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, customer: b.customer, booking: b.id, till: true })
+    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, customer: b.customer, booking: b.id, started: true })
     close()
     if (!wide) go({ name: 'review' })
   }

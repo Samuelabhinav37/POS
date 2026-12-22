@@ -305,7 +305,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
               {l.gift && !paid ? <button class="iconbtn quiet" aria-label={`${t('Remove')} ${l.name} ${money(l.price)}`} onClick={() => setDraft((d) => ({ ...d, lines: setQty(d.lines, l.key, 0) }))}><Icon d={icons.x} size={18} /></button> : paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
                 const set = () => setDraft((d) => {
                   const lines = setQty(d.lines, l.key, n)
-                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, till: true, who: d.who, customer: d.customer, booking: d.booking } // a discount must not wait for the next customer
+                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, started: true, who: d.who, customer: d.customer, booking: d.booking } // a discount must not wait for the next customer
                 })
                 if (n < l.qty && n < (sent[l.key] ?? 0)) approve(t('Owner PIN to take off {name}', { name: l.name }), set); else set()
               }} />}

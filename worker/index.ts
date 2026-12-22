@@ -35,7 +35,11 @@ export default {
       if (act === 'live') return request.headers.get('upgrade') === 'websocket' ? room.fetch(request) : no(426)
       if (request.method !== 'POST') return no(404)
       const key = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
-      if (act === 'code') return await room.isTill(key) ? say(await desk.newCode(id)) : no(401)
+      if (act === 'code') {
+        const email = word((await said(request)).till)
+        return await (email ? room.signedIn(key) : room.isTill(key)) ? say(await desk.newCode(id, email)) : no(401)
+      }
+      if (act === 'hold') { const b = await said(request), ok = await room.hold(key, word(b.card), Number(b.n)); return ok === undefined ? no(401) : ok ? say({}) : no(409) }
       if (act === 'signout') return await room.signOut(key) ? say({}) : no(401)
       if (act === 'wipe') { if (!await room.wipe(key)) return no(401); await desk.disown(id); return say({}) }
       if (act === 'remove') { const list = await room.remove(key, url.searchParams.get('device') ?? ''); return list ? say({ list }) : no(401) }
@@ -49,9 +53,11 @@ export default {
       return say({ shop: shop.toString(), key })
     }
     if (a === 'join') {
-      const code = url.searchParams.get('code') ?? ''
-      const shop = await desk.take(code, `code ${from(request)}`, Number(env.WRONG_CODES))
-      if (!shop) return no(shop === null ? 429 : 404)
+      const code = url.searchParams.get('code') ?? word((await said(request)).code)
+      const got = await desk.take(code, `code ${from(request)}`, Number(env.WRONG_CODES))
+      if (!got) return no(got === null ? 429 : 404)
+      const { shop, email } = got
+      if (email) { const pass = await desk.passFor(shop); return pass ? say({ pass, shop, email, about: await env.ROOM.get(env.ROOM.idFromString(shop)).about() }) : no(404) }
       const key = newKey()
       return await env.ROOM.get(env.ROOM.idFromString(shop)).join(key) ? say({ shop, key }) : no(409)
     }
@@ -63,7 +69,7 @@ export default {
       const at = (id: string) => { try { return env.ROOM.get(env.ROOM.idFromString(id)) } catch { return } }
       const mine = word(body.shop), old = mine && (!p.shop || p.shop === mine) ? at(mine) : undefined
       // The till that asks may already be one of this shop's, for its kitchen screen or from before it signed out
-      if (old && await old.isTill(word(body.key)) && await desk.own(p.who, mine)) return say({ shop: mine, key: word(body.key), fresh: !p.shop, ...await old.share(word(body.key)) })
+      if (old && await old.isTill(word(body.key)) && await desk.own(p.who, mine)) return say({ shop: mine, key: word(body.key), fresh: !p.shop, ...await old.share(word(body.key), word(body.till, 1)) })
       if (p.shop) { const got = await at(p.shop)!.enter(key, word(body.as) || undefined); return got ? say({ shop: p.shop, key, fresh: false, ...got }) : no(409) }
       if (!body.start) return no(404) // nothing here to begin a shop with
       if (!await desk.allow(`new ${ip}`, Number(env.NEW_SHOPS))) return no(429)

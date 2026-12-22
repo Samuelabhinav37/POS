@@ -128,10 +128,10 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
     const sort = item?.sort ?? ((await db.items.orderBy('sort').last())?.sort ?? -1) + 1
     const id = item?.id ?? crypto.randomUUID()
     await saveItem({
-      ...item, id, cost: paid, name: name.trim(), price: cents, group: group.trim(), taxFree, soldOut, hidden, sort, stock: item ? item.stock : count,
+      ...item, id, cost: paid, name: name.trim(), price: cents, group: group.trim(), taxFree, soldOut, hidden, sort,
       options: options.length ? options : undefined, cal: kcal, ingredients: ingredients.trim() || undefined, allergens, typical, sizes, mins: time,
     })
-    if (item && !sizes) await countStock(id, count) // through the history
+    if (!sizes && count !== item?.stock) await countStock(id, count) // through the history
     back()
     if (sizes && JSON.stringify(sizes) !== JSON.stringify(item?.sizes)) setSheet(<SizesSheet id={id} />) // new sizes still need a count
   }

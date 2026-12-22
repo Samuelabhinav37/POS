@@ -76,7 +76,7 @@ export function Tables() {
     } else if (list.length) {
       setDraft(draftOf(list[0]))
       if (!wide) go({ name: 'review' })
-    } else setDraft({ ...emptyDraft(), type: 'table', table: tb.name, till: true })
+    } else setDraft({ ...emptyDraft(), type: 'table', table: tb.name, started: true })
   }
   const down = (e: PointerEvent, tb: Table) => {
     if (!edit) return
@@ -125,7 +125,7 @@ export function Tables() {
           <button class="iconbtn paper" aria-label={t('Undo')} disabled={!past.length} onClick={undo}><Icon d={icons.undo} /></button>
           <button class="iconbtn paper" aria-label={t('Redo')} disabled={!next.length} onClick={redo}><Icon d={icons.redo} /></button>
           <button class="btn sm" onClick={done}>{t('Done')}</button></>
-        : <><button class="btn sm soft" onClick={() => approve(t('Owner PIN to change the tables'), () => setEdit(true))}>{t('Edit')}</button><button class="btn sm" onClick={() => setDraft({ ...emptyDraft(), type: 'togo', till: true })}>{t('To go')}</button><LockBtn /></>} />
+        : <><button class="btn sm soft" onClick={() => approve(t('Owner PIN to change the tables'), () => setEdit(true))}>{t('Edit')}</button><button class="btn sm" onClick={() => setDraft({ ...emptyDraft(), type: 'togo', started: true })}>{t('To go')}</button><LockBtn /></>} />
       <div class="floors">
         {(floors.length > 1 || edit) && <div class="pills">
           {!edit && <button class="pill" aria-pressed={f < 0} onClick={() => setFloor(-1)}>{t('All')}</button>}
