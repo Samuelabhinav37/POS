@@ -18,7 +18,7 @@ Ours was tried live. Toast and Square were not tried: their side comes from thei
 |---|---|---|---|
 | Per month | nothing set yet | $0, $49 or $149 a location | from $0 or $69, more by quote |
 | Card in person | Stripe: 2.7% + 5¢, pretend Stripe only so far | 2.6%, 2.5% or 2.4% + 15¢ | 2.49% + 15¢, or 3.09% + 15¢ with no money up front |
-| Contract | none | none | two years |
+| Contract | none | none | two to three years |
 | Devices | any with a browser | iPad, phone or their own | their own only |
 | Kitchen screen | included | $30 or $20 a device, not in Free | own product, price not published |
 | Cards without internet | no | yes, up to 24 h | yes, swiped only |
