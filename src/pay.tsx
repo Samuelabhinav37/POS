@@ -2,10 +2,11 @@ import { useMemo, useState } from 'preact/hooks'
 import { renderSVG } from 'uqr'
 import { tipBase } from './cards'
 import type { Order, Payment, Shop } from './db'
+import { report } from './faults'
 import { t } from './i18n'
 import { holdCard } from './link'
 import { money, quickCash, toCents } from './menu'
-import { draftOf, emptyDraft, payOrder, priceLines, tipChoices } from './orders'
+import { draftOf, emptyDraft, MISMATCH, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
 import { startSplit } from './split'
 import { billRows, cardRows, kitchenRows, partRows, rowsToText, type Row } from './print/receipts'
@@ -45,6 +46,7 @@ export function usePay(part?: Part) {
       await after(await payOrder(draft, p, shop, undefined, as, me?.id), as)
       return true
     } catch (e) {
+      if (!(e instanceof Error) || e.name !== 'Error' || e.message === MISMATCH) report(e) // the others are answers, like a gift card without enough on it
       setErr(e instanceof Error ? e.message : String(e)) // the order stays as it was; nothing is half saved
       return false
     } finally {

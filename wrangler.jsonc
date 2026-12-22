@@ -7,6 +7,7 @@
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "DESK", "class_name": "Desk" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Desk"] }],
+  "observability": { "issues": { "enabled": true } }, // what breaks on the server is also listed in the Cloudflare dashboard
   // Sign-in codes only ever come from this one address; Cloudflare Email Service may send for its domain
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["pos@samuelabhinav.com"] }],
   // From one internet address in 10 minutes

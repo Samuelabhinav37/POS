@@ -2,6 +2,7 @@ import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useErrorBoundary, useRef, useState } from 'preact/hooks'
 import { liveQuery } from 'dexie'
 import { db, type Item, type Order, type OrderLine, type Shop } from './db'
+import { report } from './faults'
 import type { Device } from '../shared/ticket'
 import { dayOf, nextToken, type Draft } from './orders'
 import { mine, noOf } from './till'
@@ -74,7 +75,7 @@ export const useApp = () => useContext(AppCtx)
 export function useLive<T>(query: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [value, setValue] = useState<T>()
   useEffect(() => {
-    const sub = liveQuery(query).subscribe({ next: setValue, error: console.error })
+    const sub = liveQuery(query).subscribe({ next: setValue, error: report })
     return () => sub.unsubscribe()
   }, deps)
   return value
@@ -182,10 +183,11 @@ export const BackBtn = ({ onClick }: { onClick: () => void }) => (
 )
 export const pressBack = () => [...document.querySelectorAll<HTMLElement>('[data-back]')].filter((b) => b.closest('.over, .sheet')).pop()?.click()
 
-// A window that breaks still has a way out
-export function Safe({ children, onBack }: { children: ComponentChildren; onBack: () => void }) {
-  const [err] = useErrorBoundary((e) => console.error(e))
+// A window that breaks still has a way out. whole = there is nothing behind it to go back to
+export function Safe({ children, onBack, whole }: { children: ComponentChildren; onBack: () => void; whole?: boolean }) {
+  const [err] = useErrorBoundary(report)
   if (!err) return <>{children}</>
+  if (whole) return <main class="mid-screen"><h1 class="h">{t('Something went wrong')}</h1><button class="btn" data-focus onClick={onBack}>{t('Reload')}</button></main>
   return (
     <div class="screen">
       <main class="body middle center-text"><h1 class="h">{t('This did not open')}</h1></main>

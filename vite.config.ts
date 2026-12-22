@@ -1,8 +1,13 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import preact from '@preact/preset-vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const version = () => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return '' } }
+
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(version()) }, // told along with what breaks
+  build: { sourcemap: 'hidden' }, // for tools/where.mjs
   server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } }, // npm run server
   plugins: [
     preact(),

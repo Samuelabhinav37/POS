@@ -76,6 +76,7 @@ export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments' | 'type'
 // After a gift card paid a part: what is left, for one more payment. Undefined when guests are splitting the bill
 export const restOf = (d: Pick<Order, 'lines' | 'discount' | 'payments' | 'type'>, shop: Taxed) =>
   d.payments?.length && d.payments.every((p) => p.method === 'gift' && p.guest === undefined) ? { amount: leftOf(d, shop), rest: true as const } : undefined
+export const MISMATCH = 'payment does not match the bill'
 export const LOCKED = 'Undo the payments first', BUSY = 'The card is not finished yet'
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
@@ -208,7 +209,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Taxed & Partial<Pick<
     const base = payment.amount - tip, before = paidOf(o)
     const wrong = o.discount?.coupon && !before && !payment.charge && await couponProblem(await db.coupons.get(o.discount.coupon), o, dayOf(now))
     if (wrong) throw new Error(wrong)
-    if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error('payment does not match the bill')
+    if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error(MISMATCH)
     if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
     if (payment.method === 'gift') {
       if (tip || giftOf(o.lines)) throw new Error('A gift card cannot pay for that')

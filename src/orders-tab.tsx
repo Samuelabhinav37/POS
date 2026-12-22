@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { cardLeft, cardName, refundToCard } from './cards'
 import { CustomerList } from './customers-view'
 import { db, type Order, type Refund } from './db'
+import { report } from './faults'
 import { t } from './i18n'
 import { readyOrders, RECENT } from './kitchen'
 import { holdCard, waiting } from './link'
@@ -31,7 +32,7 @@ export function OrdersTab() {
   const [found, setFound] = useState<{ q: string; list: Order[]; all: boolean }>()
   useEffect(() => {
     let on = true
-    if (q) findPaid(q, (list, all) => { if (on) setFound({ q, list, all }); return on }).catch(console.error)
+    if (q) findPaid(q, (list, all) => { if (on) setFound({ q, list, all }); return on }).catch(report)
     return () => { on = false }
   }, [q])
   const refunded = useLive(async () => (await db.refunds.toArray()).reduce((m, r) => m.set(r.orderId, (m.get(r.orderId) ?? 0) + r.amount), new Map<string, number>()))

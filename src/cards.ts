@@ -1,6 +1,7 @@
 import type { CardState, CardsInfo } from '../shared/cards'
 import { couponProblem } from './coupons'
 import { db, type Charge, type Order, type Payment, type Shop } from './db'
+import { report } from './faults'
 import { ask, isLost, Refused } from './link'
 import { money } from './menu'
 import { BUSY, checkPart, customLine, dayOf, draftOf, giftOf, leftOf, payOrder, payTables, priceLines, refundOrder, undoPart, upsertOpen, type Draft } from './orders'
@@ -92,7 +93,7 @@ export async function chargeDone(c: Charge, done: Extract<CardState, { state: 'd
       return payOrder({ ...draftOf(o), tip: tip || undefined }, card, shop, now, whole ? undefined : { guest: c.part?.guest }, c.by)
     })
   } catch (e) {
-    console.error(e)
+    report(e)
     return write(async (o) => {
       if (o?.charge?.id === c.id) await db.orders.put({ ...o, charge: undefined })
       const got = await payOrder({ type: 'here', lines: [{ ...customLine(t('Card payment'), c.amount), taxFree: true }], tip: tip || undefined }, card, { taxRate: 0 }, now, undefined, c.by)
@@ -138,7 +139,7 @@ export function watchCharges(shop: () => Shop, paid: (p: Paid) => void) {
       const rest = new Promise<void>((go) => { wake = () => { woken = true; go() } })
       await adoptOld()
       const rows = await db.charges.toArray()
-      await Promise.all(rows.map((c) => stepCharge(c, shop()).then((p) => p && paid(p), console.error)))
+      await Promise.all(rows.map((c) => stepCharge(c, shop()).then((p) => p && paid(p), report)))
       if (woken) continue
       const quick = rows.some((c) => !c.lostAt && (!c.state || c.state === 'wait' || c.state === 'check'))
       await Promise.race([rest, new Promise((go) => setTimeout(go, !rows.length ? 30_000 : quick ? 1000 : 3000))])

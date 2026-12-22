@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { bodyOf, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Mark, type Patch, type Row, type ToRoom } from '../shared/ticket'
 import { MOST_ROW, MOST_ROWS, MOST_TEXT, TABLES, wins, type About, type Got, type Sent } from '../shared/rows'
 import { Cards } from './cards'
+import { fault } from './fault'
 import type { Env } from './index'
 
 const KEEP = 48 * 3600_000
@@ -202,6 +203,9 @@ export class Room extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    try { await this.heard(ws, raw) } catch (e) { await fault(this.env, e, this.ctx.id.toString()); ws.close(1011, 'failed') }
+  }
+  private async heard(ws: WebSocket, raw: string | ArrayBuffer) {
     if (typeof raw !== 'string' || raw.length > (seat(ws).role === 'till' ? MOST.rows : MOST.message)) return ws.close(1009, 'too big')
     let m: ToRoom
     try { m = JSON.parse(raw) } catch { return ws.close(1003, 'not json') }

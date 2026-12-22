@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie'
 import { apply, bodyOf, diff, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Row, type ToRoom } from '../shared/ticket'
 import { db, type Link, type Synced, type Ticket } from './db'
+import { report } from './faults'
 import { KEEP, RECENT } from './kitchen'
 import { quiet } from './outbox'
 import { markOf, nextBatch, took, takeRows, type Batch } from './rows'
@@ -149,7 +150,7 @@ function session(me: Link) {
     let ready = false, last = Date.now(), line = Promise.resolve(), closed = false
     const send = (m: ToRoom) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)) }
     // One thing at a time, in the order it came
-    const next = (f: () => Promise<unknown>) => { line = line.then(async () => { if (!closed) await f() }).catch((e) => { console.error(e); end() }) }
+    const next = (f: () => Promise<unknown>) => { line = line.then(async () => { if (!closed) await f() }).catch((e) => { report(e); end() }) }
     const push = async () => {
       if (ready) (await toSend(flying)).forEach(send)
       if (!caught || sent) return
@@ -177,7 +178,7 @@ function session(me: Link) {
       await push()
     }
     ws.onmessage = (e) => { last = Date.now(); if (e.data !== 'pong') next(() => hear(JSON.parse(e.data))) }
-    const changes = liveQuery(() => Promise.all([db.tickets.toArray(), db.synced.count(), db.link.get('me'), db.outbox.count()])).subscribe({ next: ([, , now]) => (now?.email === me.email ? next(push) : end()), error: console.error })
+    const changes = liveQuery(() => Promise.all([db.tickets.toArray(), db.synced.count(), db.link.get('me'), db.outbox.count()])).subscribe({ next: ([, , now]) => (now?.email === me.email ? next(push) : end()), error: report })
 
     let beats = 0
     const beat = setInterval(async () => {

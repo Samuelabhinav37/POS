@@ -102,6 +102,8 @@ function useIdle(on: boolean, lock: () => void) {
 
 export function App() {
   const [shop, setShopState] = useState<Shop | null>()
+  const [broke, setBroke] = useState<{ e: unknown }>()
+  if (broke) throw broke.e // nothing can be read: better a way to reload than an empty page
   const [tab, setTab] = useState<Tab>('Sell')
   const [group, setGroup] = useState<string | null>(null)
   const [screen, go] = useState<Screen>({ name: 'tabs' })
@@ -142,7 +144,7 @@ export function App() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
-    db.link.get('me').then((me) => (me?.filling ? undefined : getShop())).then((s) => setShopState(s ?? null))
+    db.link.get('me').then((me) => (me?.filling ? undefined : getShop())).then((s) => setShopState(s ?? null)).catch((e) => setBroke({ e }))
     navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
   }, [])
 
@@ -243,7 +245,7 @@ export function App() {
 
   if (shop === undefined || link === undefined) return null
   if (link?.role === 'kitchen') return link.removed ? <Removed onAgain={() => setJoining(true)} />
-    : <Safe onBack={() => location.reload()}><KitchenTablet update={needRefresh ? () => updateServiceWorker(true) : undefined} /></Safe>
+    : <Safe whole onBack={() => location.reload()}><KitchenTablet update={needRefresh ? () => updateServiceWorker(true) : undefined} /></Safe>
   if (link?.filling || wasFilling.current) return <Bringing of={(link?.filling ?? 1) - 1} />
   if (link?.removed) return <><Moved onSign={() => setSigning(true)} />{signing && <SignIn title={t('Sign in')} onClose={() => setSigning(false)} onUp={() => setSigning(false)} />}</>
   if (joining) return <Join code={scannedCode} own={!!shop} onBack={() => setJoining(false)} />
@@ -281,9 +283,9 @@ export function App() {
     history.replaceState(null, '', location.pathname)
     setKitchen(false)
   }
-  if (kitchen) return <Safe onBack={() => location.reload()}><Kitchen onClose={closeKitchen} /></Safe>
+  if (kitchen) return <Safe whole onBack={() => location.reload()}><Kitchen onClose={closeKitchen} /></Safe>
 
-  if (pins && !me) return <Safe onBack={() => location.reload()}><Lock shop={shop} setShop={setShop} onIn={enter} /></Safe>
+  if (pins && !me) return <Safe whole onBack={() => location.reload()}><Lock shop={shop} setShop={setShop} onIn={enter} /></Safe>
 
   const page = (() => {
     switch (screen.name) {

@@ -124,3 +124,21 @@ test('server: a gift card is spent once, a till code opens the shop once, and a 
   expect(await talk(other.key)).toBe(4001)
   expect(await hold(other.key, 100)).toBe(401)
 })
+
+test('server: a fault is emailed once, cleaned again, and nobody can flood the inbox', async ({ request }) => {
+  const id = () => crypto.randomUUID().replace(/[\d-]/g, '')
+  const tell = (data: unknown, ip: string) => request.post('/api/fault', { headers: { 'cf-connecting-ip': ip }, data: data as object })
+  expect((await tell({}, '10.0.0.30')).status()).toBe(400)
+  expect((await tell({ text: id(), at: 'x'.repeat(5000) }, '10.0.0.30')).status()).toBe(400)
+  const f = { text: `Error: ${id()} for maria@example.com\nBcc: x`, at: ['index.js:1:2', 'see http://bad.example', 7], version: 'a b', device: 'Tablet', shop: 'the-shop' }
+  const { mail } = await (await tell(f, '10.0.0.31')).json()
+  expect(mail.subject).not.toMatch(/\n|maria/)
+  expect(mail.text).toContain('Times: 1\nShops: 1\nDevice: Tablet\n\nWhere:\nindex.js:1:2')
+  expect(mail.text).not.toMatch(/maria|bad\.example|the-shop|Version/)
+  expect(await (await tell(f, '10.0.0.32')).json()).toEqual({})
+  const seen: number[] = []
+  let mails = 0
+  for (let i = 0; i < 25; i++) { const r = await tell({ text: id() }, `10.0.0.${i < 21 ? 33 : 34}`); seen.push(r.status()); if (r.ok() && (await r.json()).mail) mails++ }
+  expect(seen.slice(0, 21)).toEqual([...Array(20).fill(200), 429])
+  expect(mails).toBeLessThan(20)
+})

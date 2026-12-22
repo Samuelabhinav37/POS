@@ -1,4 +1,5 @@
 import { LEAST_CARD, type Address, type CardsInfo, type CardState } from '../shared/cards'
+import { fault } from './fault'
 import type { Env } from './index'
 
 class StripeError extends Error { constructor(public status: number, public code: string, public type: string) { super(`stripe ${status} ${code || type}`) } }
@@ -43,8 +44,10 @@ export class Cards {
       if (act === 'refund') return await this.refund(id, text(b.charge), b.amount)
       return no(404)
     } catch (e) {
-      if (!(e instanceof StripeError)) { console.error(e); return no(502) } // not reached, or no answer: nobody knows
-      console.error(e.message)
+      if (!(e instanceof StripeError)) { await fault(this.env, e, this.room); return no(502) } // not reached, or no answer: nobody knows
+      // A card that is declined or a reader that is off is part of the day; Stripe being down, or not understanding us, is not
+      if (e.status >= 500 || [401, 403, 429].includes(e.status) || (e.type === 'invalid_request_error' && (!e.code || e.code.startsWith('parameter_')))) await fault(this.env, e, this.room)
+      else console.warn(e.message)
       return say({ error: e.status, code: e.code }, e.status >= 500 || e.status === 429 || e.status === 401 ? 502 : 422)
     }
   }
