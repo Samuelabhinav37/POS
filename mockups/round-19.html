@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 19 split a bill</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+
+.over .screen{flex-basis:560px}
+.left{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 16px}
+.left b{font:600 28px/1.2 var(--sans);letter-spacing:-.02em}
+.prog{height:6px;border-radius:9px;background:var(--fill);overflow:hidden;margin:0 0 20px}
+.prog i{display:block;height:100%;background:var(--ink);transition:width .2s}
+.gs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 16px}
+.g{min-height:72px;border-radius:16px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 14px;text-align:left;line-height:1.35;min-width:0}
+.g b{font-weight:600;font-size:18px}
+.g small{color:var(--quiet)}
+.g[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.g[data-paid=true]{background:var(--busy);box-shadow:none}
+.g[data-paid=true][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.g.add{align-items:center;color:var(--quiet);background:none;border:0;box-shadow:inset 0 0 0 1px var(--line)}
+.r .who{border:0;padding:0;min-height:0;box-shadow:none;text-decoration:none;display:flex;gap:4px;flex:none}
+.r .who i{font-style:normal;font-weight:600;font-size:14px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill)}
+.r .who i.on{background:var(--ink);color:var(--on-ink)}
+.r .num{flex:none;min-width:56px;text-align:right}
+.r:disabled{opacity:.5}
+.people{display:flex;align-items:center;justify-content:space-between}
+.over .foot{border-top:0}
+@media (max-width:759px){.gs{gap:6px}.g{padding:8px 12px}}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),s0=q.get('s')
+const P={shop:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',back:'M15 5l-7 7 7 7',x:'M6 6l12 12M18 6L6 18',undo:'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2',redo:'M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10h2',bin:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',copy:'M9 9h11v11H9zM5 15H4V4h11v1',send:'M4 12a8 8 0 1 1 3.5 6.6L4 20l1.2-3.6A8 8 0 0 1 4 12z',print:'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',minus:'M6 12h12',plus:'M12 6v12M6 12h12'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const VIEWS={start:'Order',even:'Evenly',item:'By item',amount:'Amount',cash:'One guest pays',done:'All paid'}
+if(!s0){
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Split a bill</h1><div class="ctl">${Object.entries(VIEWS).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const h=Math.min(innerHeight-180,(innerWidth-90)/(1440/900+390/844));for(const [id,w,H] of [['pc',1440,900],['ph',390,844]]){const e=document.getElementById(id),z=Math.max(.3,h/H);e.style.cssText=`width:${w*z}px;height:${H*z}px`;e.firstChild.style.transform=`scale(${z})`}}
+  onresize=fit;fit();document.onclick=e=>{const b=e.target.closest('[data-k]');if(b)show(b.dataset.k)}
+  show(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'start')
+}else{
+const c=n=>'$'+(n/100).toFixed(2)
+const O=[['Burger',2,1450],['Caesar salad',1,1100],['Fries',1,600],['Lemonade',3,390]],SUB=5770,TAX=512,ALL=SUB+TAX
+const U=O.flatMap(([n,k,p],i)=>Array.from({length:k},(_,j)=>({n,p,who:[]})))
+let scr=s0==='start'?'':'split',mode=s0==='item'?'item':s0==='amount'?'amount':'even',n=s0==='item'?3:4,sel=0,paid=[],typed='',tip=0,given=''
+if(s0==='item'){U[0].who=[0];U[1].who=[1];U[2].who=[2];U[3].who=[0,1,2];U[4].who=[0]}
+if(s0==='even'){paid[0]={a:1571,tip:300,m:'Cash'};sel=1}
+if(s0==='cash')scr='cash'
+if(s0==='done'){[1571,1571,1570,1570].forEach((a,i)=>paid[i]={a,tip:[300,0,250,0][i],m:i%2?'QR':'Cash'})}
+const cut=(total,w)=>{const s=w.reduce((a,b)=>a+b,0);if(!s)return w.map(()=>0);const r=w.map((x,i)=>({i,q:Math.floor(total*x/s+1e-9),f:(total*x/s)%1}));let l=total-r.reduce((a,x)=>a+x.q,0);[...r].sort((a,b)=>b.f-a.f||a.i-b.i).forEach(x=>{if(l>0){x.q++;l--}});return r.map(x=>x.q)}
+const shares=()=>mode==='even'?cut(ALL,Array(n).fill(1)):mode==='item'?cut(ALL,[...Array.from({length:n},(_,g)=>U.reduce((s,u)=>s+(u.who.includes(g)?u.p/u.who.length:0),0)),U.reduce((s,u)=>s+(u.who.length?0:u.p),0)]).slice(0,n):[]
+const got=()=>paid.reduce((s,p)=>s+(p?p.a:0),0),left=()=>ALL-got()
+const cents=v=>/^\d+(\.\d{0,2})?$/.test(v)?Math.round(v*100):0
+const due=()=>mode==='amount'?Math.min(cents(typed),left()):paid[sel]?0:shares()[sel]||0
+const head=(t,r='')=>`<header class="top"><button class="iconbtn back" data-a="close" aria-label="Back">${ic('back',24)}${ic('x',24)}</button><h1 class="h">${t}</h1>${r}</header>`
+const pad=`<div class="pad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button data-a="key" data-k="${k}">${k}</button>`).join('')}</div>`
+const guests=()=>{const s=shares();return`<div class="gs">${Array.from({length:n},(_,i)=>`<button class="g" data-a="guest" data-i="${i}" data-paid="${!!paid[i]}" aria-pressed="${sel===i}"><small>${paid[i]?'Paid':'Guest '+(i+1)}</small><b class="num">${c(paid[i]?paid[i].a:s[i])}</b></button>`).join('')}${mode==='item'&&n<9?`<button class="g add" data-a="more" aria-label="Add guest">${ic('plus')}</button>`:''}</div>`}
+const split=()=>{const l=left(),any=paid.some(Boolean),p=paid[sel],d=due(),fin=l===0
+ const body=mode==='even'?`<div class="rows"><div class="r"><span>Guests</span><span class="stepper"><button data-a="less" aria-label="Fewer" ${any?'disabled':''}>${ic('minus',18)}</button><span class="num" style="min-width:32px">${n}</span><button data-a="more" aria-label="More" ${any?'disabled':''}>${ic('plus',18)}</button></span></div></div>${guests()}`
+ :mode==='item'?`${guests()}<div class="rows">${U.map((u,i)=>`<button class="r" data-a="item" data-i="${i}" ${u.who.some(g=>paid[g])||p?'disabled':''}><span>${u.n}</span><span class="who">${u.who.map(g=>`<i class="${g===sel?'on':''}">${g+1}</i>`).join('')}</span><span class="num">${c(u.p)}</span></button>`).join('')}</div>`
+ :`${any?`<div class="gs">${paid.map((x,i)=>x?`<button class="g" data-a="guest" data-i="${i}" data-paid="true" aria-pressed="${sel===i}"><small>Paid</small><b class="num">${c(x.a)}</b></button>`:'').join('')}</div>`:''}<div class="amount"><div class="huge">${typed?'$'+typed:'$0'}</div></div><div class="choose three" style="margin-bottom:14px">${[['Half',Math.round(l/2)],['A third',Math.round(l/3)],['The rest',l]].map(([t,v])=>`<button data-a="set" data-v="${v}">${t}</button>`).join('')}</div>${pad}`
+ return`<div class="screen">${head('Split '+c(ALL))}<main class="body"><div class="left"><span>${fin?'All paid':'Left to pay'}</span><b class="num">${c(fin?ALL:l)}</b></div><div class="prog"><i style="width:${got()/ALL*100}%"></i></div>
+ ${fin?'':`<div class="choose three" style="margin-bottom:16px">${[['even','Evenly'],['item','By item'],['amount','Amount']].map(([k,t])=>`<button data-a="mode" data-k="${k}" aria-pressed="${mode===k}" ${any&&mode!==k?'disabled style="opacity:.4"':''}>${t}</button>`).join('')}</div>`}
+ ${fin?`<div class="rows">${paid.map((x,i)=>`<div class="r"><span>Guest ${i+1}<small>${x.m}${x.tip?', tip '+c(x.tip):''}</small></span><span class="num">${c(x.a+x.tip)}</span><button class="btn sm soft" style="flex:none">Receipt</button></div>`).join('')}</div>`:body}</main>
+ <div class="foot">${fin?`<button class="btn wide" data-a="finish">Done</button><button class="textbtn">One receipt for all</button>`:p?`<div class="ways"><button class="btn soft">Receipt</button><button class="btn soft" data-a="unpay">Undo payment</button></div>`:`<div class="ways"><button class="btn soft" data-a="qr" ${d?'':'disabled'}>QR</button><button class="btn" data-a="cash" ${d?'':'disabled'}>Cash ${d?c(d):''}</button></div>`}</div></div>`}
+const cash=()=>{const d=due(),t=d+tip,gv=cents(given),notes=[...new Set([500,1000,2000].map(k=>Math.ceil(t/k)*k))].filter(v=>v>t),ch=gv-t
+ return`<div class="screen two">${head((mode==='amount'?'Cash ':`Guest ${sel+1} `)+c(t))}<main class="body"><div><div class="tips">${[15,18,20].map(k=>{const v=Math.round(d*k/(100+8.875));return`<button data-a="tip" data-v="${v}" aria-pressed="${tip===v}">${k}%<small>${c(v)}</small></button>`}).join('')}<button>Other tip</button></div><div class="amount"><div class="huge ${given&&ch<0?'danger':''}">${c(given?Math.abs(ch):t)}</div><p class="quiet">${!given?'Total':ch<0?'Still to pay':'Change'}</p></div><div class="notes">${notes.map(v=>`<button class="btn soft" data-a="pay">${c(v).replace('.00','')}</button>`).join('')}</div></div>${pad}</main><div class="foot"><button class="btn wide" data-a="pay" ${given&&ch<0?'disabled':''}>${given?'Done':'Exact '+c(t)}</button></div></div>`}
+const panel=()=>`<section class="order"><header class="top"><h2 class="h">Table 4</h2><span class="token num">#12</span></header><div class="lines">${O.map(([t,k,p])=>`<div class="line"><span class="name">${t}</span><span class="stepper"><button aria-label="Less">${ic('minus',18)}</button><span class="num">${k}</span><button aria-label="More">${ic('plus',18)}</button></span><span class="num">${c(k*p)}</span></div>`).join('')}</div><div class="totals num"><div class="links"><button>Discount</button><button>Note</button><button>Move table</button><button data-a="open" style="color:var(--ink);font-weight:600">Split</button></div><div class="between quiet"><span>Subtotal</span><span>${c(SUB)}</span></div><div class="between quiet"><span>Tax</span><span>${c(TAX)}</span></div>${got()?`<div class="between"><span>Paid</span><span>-${c(got())}</span></div>`:''}<div class="between total"><span>${got()?'Left':'Total'}</span><span>${c(left())}</span></div></div><div class="foot"><div class="ways"><button class="btn soft">QR</button><button class="btn">${got()?'<span data-a="open">Go on</span>':'Cash'}</button></div></div></section>`
+const draw=()=>{const y=document.querySelector('.over .body')?.scrollTop||0,wide=innerWidth>=1080
+ const tiles=['Burger','Caesar salad','Fries','Lemonade','Pizza','Pasta','Soup','Steak'].map((t,i)=>`<button class="tile" style="background:var(--tint${i%4});border-radius:16px;min-height:120px;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end">${t}<small>${c([1450,1100,600,390,1600,1500,800,2400][i])}</small></button>`).join('')
+ const nav=`<nav class="nav">${[['shop','Tables'],['orders','Orders'],['today','Today'],['menu','Menu']].map(([i,t],k)=>`<button class="tab" ${k?'':'aria-current="page"'}>${ic(i,22)}<span>${t}</span></button>`).join('')}</nav>`
+ document.body.innerHTML=`<div class="app">${nav}<main class="page"><header class="top"><h1 class="h">Table 4</h1></header><div class="body" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start">${tiles}</div></main>${wide?`<aside class="side-order">${panel()}</aside>`:''}</div>${scr?`<div class="over">${scr==='cash'?cash():split()}</div>`:wide?'':`<div class="over"><div class="screen">${panel()}</div></div>`}`
+ const b=document.querySelector('.over .body');if(b)b.scrollTop=y}
+const next=()=>{if(mode==='amount'){sel=-1;typed='';return}const i=Array.from({length:n},(_,i)=>i).find(i=>!paid[i]);if(i!==undefined)sel=i}
+const pay=m=>{const a=due();if(mode==='amount'){paid.push({a,tip,m})}else paid[sel]={a,tip,m};tip=0;given='';scr='split';next()}
+if(mode==='amount')sel=-1
+const A={open(){scr='split'},close(){if(scr==='cash'){scr='split';tip=0;given=''}else scr=''},finish(){scr='';paid=[];U.forEach(u=>u.who=[]);sel=0},
+ mode(b){mode=b.dataset.k;sel=mode==='amount'?-1:0;typed='';if(mode==='item')n=Math.min(n,4)},guest(b){sel=+b.dataset.i},more(){n=Math.min(9,n+1)},less(){n=Math.max(2,n-1);sel=Math.min(sel,n-1)},
+ item(b){const u=U[b.dataset.i];u.who=u.who.includes(sel)?u.who.filter(g=>g!==sel):[...u.who,sel].sort()},set(b){typed=(b.dataset.v/100).toFixed(2)},
+ key(b){const k=b.dataset.k,v=scr==='cash'?given:typed,w=k==='⌫'?v.slice(0,-1):v+k;if(w===''||/^\d{1,5}(\.\d{0,2})?$/.test(w)){if(scr==='cash')given=w;else{typed=w;sel=-1}}},
+ cash(){scr='cash'},qr(){pay('QR')},pay(){pay('Cash')},tip(b){tip=tip===+b.dataset.v?0:+b.dataset.v},unpay(){if(mode==='amount'){paid.splice(sel,1);sel=-1}else delete paid[sel]}}
+document.onclick=e=>{const a=e.target.closest('[data-a]');if(a&&!a.disabled)A[a.dataset.a](a);else if(e.target.classList.contains('over')&&scr)A.close();else return;draw()}
+document.onkeydown=e=>{if(e.key==='Escape'&&scr){A.close();draw()}}
+draw()}
+</script>
+</body>
+</html>
