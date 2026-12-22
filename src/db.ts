@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable, type Table as Rows } from 'dexie'
 import type { Priced } from '../shared/money/price'
+import type { CardsInfo, CardState } from '../shared/cards'
 import type { Device, Mark, Patch } from '../shared/ticket'
 import { fromLibrary, LIBRARY, slug } from './library'
 import { newId, outbox, type Out } from './outbox'
@@ -27,7 +28,12 @@ export type OrderLine = { key: string; itemId: string; name: string; price: numb
 } // itemId '' = an amount typed in at the till, or a gift card
 export type Discount = { kind: '%' | '$'; value: number; ok?: string; coupon?: string; code?: string } // percent, or cents off the order; ok = the owner who allowed it; or the coupon it came from
 // amount = everything handed over for the bill, tip in. Split bills also keep who paid, when, and the tip of each.
-export type Payment = { method: 'qr' | 'cash' | 'gift'; card?: string; left?: number; amount: number; given?: number; tip?: number; guest?: number; at?: number; till?: string }
+export type Method = 'qr' | 'cash' | 'gift' | 'card'
+// card = the code of a gift card. charge and what follows = a bank card: our number of the payment at Stripe, and what a receipt has to say about it
+export type Payment = { method: Method; charge?: string; brand?: string; last4?: string; app?: string; aid?: string; card?: string; left?: number; amount: number; given?: number; tip?: number; guest?: number; at?: number; till?: string }
+// A card payment on its way. On the order, for every till to see; and by itself on the till that looks after it, with how it stands.
+export type Charge = { id: string; orderId: string; amount: number; tip: number; reader: string; name: string; part?: { guest?: number; rest?: true }; by?: string; at: number // tip = the amount the reader counts a tip on, 0 = it does not ask
+  want?: 'charge' | 'cancel'; state?: CardState['state']; since?: number; lostAt?: number } // want = what the server still has to be told; lostAt = since when it does not answer
 export type SplitBy = { mode: 'even' | 'item' | 'amount'; guests: number; who: Record<string, number[]> } // who = guests of each thing on the order
 export type OrderType = 'here' | 'togo' | 'table'
 export type Order = {
@@ -58,6 +64,7 @@ export type Order = {
   billNo?: string
   payments?: Payment[] // on an open order: the guests who have paid so far
   split?: SplitBy
+  charge?: Charge // a card is being asked: until that is over nothing on it changes
   by?: string // who took the payment, once staff have PINs
   bill?: Priced // frozen at payment; paid orders never change
 }
@@ -66,7 +73,7 @@ export type TicketItem = { id: string; key: string; name: string; picks: string[
 export type Ticket = { id: string; orderId: string; token: number | string; till?: string; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
 // Paid orders never change: a refund is a record of its own that points at the order
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number; gift?: string } // gift = the card that was given back
-export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash' | 'gift'; card?: string; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string; till?: string } // who did it, the owner who allowed it, and whose sale it was
+export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: Method; card?: string; charge?: string; reason: string; restocked: boolean; by?: string; ok?: string; soldBy?: string; till?: string } // who did it, the owner who allowed it, and whose sale it was
 // Every change of a counted item: n is the change, stock what was left after it
 export type Move = { id: string | number; itemId: string; name: string; day: string; at: number; kind: 'sale' | 'refund' | 'delivery' | 'waste' | 'count'; n: number; stock: number; why?: string; cost?: number }
 // Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
@@ -103,6 +110,7 @@ export type Shop = {
   hours?: [number, number] // open and close, minutes after midnight
   autoBackup?: boolean // missing = on
   tills?: Record<string, string> // names of the tills, by letter
+  cards?: CardsInfo // as Stripe last had it, so a till knows its reader
   tips?: boolean // missing = asked everywhere but in a shop
 }
 // This device's place among the shop's devices, once there is a kitchen screen
@@ -138,6 +146,7 @@ export const db = new Dexie('pos') as Dexie & {
   synced: EntityTable<Synced, 'id'>
   outbox: Rows<Out, [string, string | number]>
   bases: EntityTable<Base, 'id'>
+  charges: EntityTable<Charge, 'id'>
 }
 
 db.version(1).stores({
@@ -173,6 +182,7 @@ export async function firstCounts(of: { table: (name: string) => Rows }) {
   await moves.bulkAdd(first)
 }
 db.version(12).stores({ bases: 'id', orders: 'id, day, status, billNo, customer, discount.coupon, *roots' }).upgrade((tx) => firstCounts(tx))
+db.version(13).stores({ charges: 'id' })
 db.use(outbox)
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }

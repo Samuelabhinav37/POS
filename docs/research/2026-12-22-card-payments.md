@@ -30,3 +30,26 @@ Checked 2026-12-22. Decided on 2026-12-20: Stripe smart readers, run by our serv
 7. Test with a pretend Stripe in our own tests, then Stripe's pretend reader, then a real reader.
 
 Left out: tap to pay on the phone itself, cards without internet, typing card numbers, tabs with a card held, our own cut of each payment.
+
+## How it works now (built, on this computer only)
+- `worker/cards.ts` talks to Stripe; `src/cards.ts` holds the rules on the till; `src/cards-view.tsx` the screens. The key is only on the server.
+- Card writes the payment on the order first, then tells the server. Until the server says paid or cancelled nobody can change, pay or delete that order.
+- The till asks once a second. No answer for 5 seconds: "Did the card go through?" and Next customer. The till goes on asking, also after a restart. After two minutes any other till finishes it.
+- Money for an order that was meanwhile paid, made smaller or deleted elsewhere becomes an order of its own, "Card payment", so it can be given back.
+- A card written down by two tills that could not see each other counts once (`cardsOnce` in `src/rows.ts`).
+- A refund goes to the card at Stripe first, then on the till. Asked twice it is one refund. It cannot be undone.
+
+## Try it without a Stripe account
+`npm run stripe` (pretend reader on http://localhost:4198), `npm run server:cards` and `npm run dev`. Reader code: `pretend-card-reader`.
+
+## With Stripe's own test reader
+Put `STRIPE_KEY=sk_test_...` in a file `.dev.vars` in the project folder (git leaves it out), then `npm run server` and `npm run dev`. Connect has to be turned on in that Stripe account. Reader code: `simulated-wpe`.
+
+## Known limits
+- Tested against our pretend Stripe only. The real one may want small changes, above all when a shop signs up.
+- Stripe does not say whether the customer is still choosing a tip, so the till shows one text for both.
+- The address of the first reader is kept for all of them; a shop that moves changes it at Stripe.
+- Deleting the online copy also forgets the shop's Stripe account here: old card payments are then refunded at Stripe.
+- With PINs on and the till locked, the receipt and paper kitchen ticket of a card that comes through late are printed after somebody unlocks it.
+- Seen once in 330 random rounds, also without cards: bills joined on one till without internet while another takes the payment can leave an item marked as removed on the kitchen screen.
+- Not there: cards without internet, tapping on the phone itself, typed card numbers, tabs with a held card.

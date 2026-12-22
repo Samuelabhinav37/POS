@@ -4,6 +4,8 @@ export { Desk, Room }
 
 export type Env = { ROOM: DurableObjectNamespace<Room>; DESK: DurableObjectNamespace<Desk>; WRONG_CODES: string; NEW_SHOPS: string; MAILS: string
   EMAIL?: SendEmail; MAIL_FROM?: string
+  STRIPE_KEY?: string // a secret; without it nobody can turn on cards
+  STRIPE_URL?: string // only for a pretend Stripe on a computer of our own
   SHOW_CODES?: string // only on a computer of our own: nothing is emailed, the code comes back in the answer
 }
 
@@ -27,7 +29,7 @@ async function send(env: Env, to: string, code: string) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url), [, , a, id, act] = url.pathname.split('/')
+    const url = new URL(request.url), [, , a, id, act, more] = url.pathname.split('/')
     const desk = env.DESK.getByName('desk')
     if (a === 'shop' && id) {
       let room
@@ -40,6 +42,7 @@ export default {
         return await (email ? room.signedIn(key) : room.isTill(key)) ? say(await desk.newCode(id, email)) : no(401)
       }
       if (act === 'hold') { const b = await said(request), ok = await room.hold(key, word(b.card), Number(b.n)); return ok === undefined ? no(401) : ok ? say({}) : no(409) }
+      if (act === 'cards') { const r = await room.cardsOf(key, more ?? '', await said(request), request.headers.get('origin') ?? url.origin); return r ? say(JSON.parse(r.json), r.status) : no(401) }
       if (act === 'signout') return await room.signOut(key) ? say({}) : no(401)
       if (act === 'wipe') { if (!await room.wipe(key)) return no(401); await desk.disown(id); return say({}) }
       if (act === 'remove') { const list = await room.remove(key, url.searchParams.get('device') ?? ''); return list ? say({ list }) : no(401) }

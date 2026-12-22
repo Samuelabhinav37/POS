@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { bodyOf, mend, PING, REMOVED, type Body, type Device, type FromRoom, type Mark, type Patch, type Row, type ToRoom } from '../shared/ticket'
 import { MOST_ROW, MOST_ROWS, MOST_TEXT, TABLES, wins, type About, type Got, type Sent } from '../shared/rows'
+import { Cards } from './cards'
 import type { Env } from './index'
 
 const KEEP = 48 * 3600_000
@@ -33,6 +34,7 @@ const goodRow = (r: Sent) => Array.isArray(r) && TABLES.includes(r[0]) && text(r
 // shortcut: a shop that stops using it leaves its empty room behind; sweep those when there are thousands
 export class Room extends DurableObject<Env> {
   sql = this.ctx.storage.sql
+  private cards = new Cards(this.sql, this.env, this.ctx.id.toString())
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     this.sql.exec('CREATE TABLE IF NOT EXISTS device (id TEXT PRIMARY KEY, hash TEXT UNIQUE, role TEXT, have INTEGER, made INTEGER)')
@@ -99,6 +101,12 @@ export class Room extends DurableObject<Env> {
     if (on - held < n) return false
     this.sql.exec('INSERT INTO hold VALUES (?, ?, ?, ?)', card, d.id, n, Date.now() + 600_000)
     return true
+  }
+  // Card payments are for signed-in tills; undefined for anybody else
+  async cardsOf(key: string, act: string, body: Record<string, unknown>, origin: string): Promise<{ status: number; json: string } | undefined> {
+    if (!await this.signedIn(key)) return
+    const { status, body: said } = await this.cards.run(act, body, origin)
+    return { status, json: JSON.stringify(said) }
   }
   async signedIn(key: string) { const d = await this.who(key); return !!d && this.shares(d.id) }
   async signOut(key: string) {

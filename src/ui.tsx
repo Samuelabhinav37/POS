@@ -130,6 +130,9 @@ export const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
 export const icons = {
+  card: 'M3 6h18v12H3zM3 10h18M7 14.5h3',
+  reader: 'M7 3h10v18H7zM10 6.5h4M10 17.5h4',
+  noWifi: 'M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.4a3 3 0 0 1 4 0M12 19.5h.01M4 4l16 16',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   sell: 'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',
@@ -251,13 +254,13 @@ export function Over({ children, inert, typed }: { children: ComponentChildren; 
   )
 }
 
-export function Sheet({ onClose, children, label, big }: { onClose: () => void; children: ComponentChildren; label: string; big?: boolean }) {
-  useKeys((e) => { if (e.key === 'Escape') onClose() })
+export function Sheet({ onClose, children, label, big }: { onClose?: () => void; children: ComponentChildren; label: string; big?: boolean }) { // without onClose there is only the way out it offers
+  useKeys((e) => { if (e.key === 'Escape') onClose?.() })
   return (
     <>
       <div class="scrim" onClick={onClose} />
       <div class={big ? 'sheet big' : 'sheet'} role="dialog" aria-modal="true" aria-label={label} ref={useFocusIn()} tabIndex={-1}>
-        <button class="iconbtn x" data-back aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
+        {onClose && <button class="iconbtn x" data-back aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>}
         {children}
       </div>
     </>

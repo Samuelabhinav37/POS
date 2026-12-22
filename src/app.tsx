@@ -5,6 +5,7 @@ import { Calendar } from './calendar'
 import { Split } from './split-view'
 import { Tables } from './tables-view'
 import { cleanCode } from './barcode'
+import { CardWatch } from './cards-view'
 import { CustomerPage } from './customers-view'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { changeShop, db, getShop, type Order, type Shop } from './db'
@@ -79,7 +80,8 @@ function Nav() {
 // ?kitchen opens the kitchen screen of this till, ?kitchen=123456 is the code a new tablet scanned
 const scannedCode = /[?&]kitchen=(\d{6})(&|$)/.exec(location.search)?.[1]
 const tillCode = /[?&]till=(\d{6})(&|$)/.exec(location.search)?.[1] // from the screen of another till
-if (scannedCode || tillCode) history.replaceState(null, '', location.pathname) // it works once, so it must not come back on a reload
+const fromStripe = /[?&]stripe(&|$)/.test(location.search) // back from filling in the shop's details there
+if (scannedCode || tillCode || fromStripe) history.replaceState(null, '', location.pathname) // it works once, so it must not come back on a reload
 const kitchenUrl = () => new URLSearchParams(location.search).has('kitchen')
 
 // Locks after five minutes without a touch. A tablet that slept counts the time it slept, also when the waking touch comes first.
@@ -118,6 +120,7 @@ export function App() {
   const [section, setSection] = useState<Section>()
   const [layout, setLayout] = useState(false)
   const [floor, setFloor] = useState(0)
+  const backFrom = useRef(false)
   const latest = useRef<Shop>(null!)
   const [note, setNote] = useState<{ text: string; undo?: () => void; gone?: true }>() // gone = the order that was on screen left it, so there is no Charge bar to cover
   const [kitchen, setKitchen] = useState(kitchenUrl)
@@ -141,6 +144,9 @@ export function App() {
     db.link.get('me').then((me) => (me?.filling ? undefined : getShop())).then((s) => setShopState(s ?? null))
     navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
   }, [])
+
+  const in0 = !!shop && (!pins || !!me)
+  useEffect(() => { if (fromStripe && in0 && !backFrom.current) { backFrom.current = true; openTab('Settings'); setSection('pay') } }, [in0])
 
   // Settings changed on another till. While a change made here is being written, that goes first.
   const saving = useRef(0), stored = useLive(() => db.kv.get('shop'))
@@ -188,8 +194,10 @@ export function App() {
   }, [live, many])
 
   // The browser's or phone's own Back closes the window on top instead of leaving the shop
-  const covered = screen.name !== 'tabs' || !!box || !!options
-  useEffect(() => { if (covered && !history.state?.open) history.pushState({ open: true }, '') }, [screen, box, options])
+  const waits = useLive(async () => (draft.id ? await db.charges.where('id').above('').filter((c) => c.orderId === draft.id).first() : undefined), [draft.id])
+  const charge = waits?.orderId === draft.id ? waits : undefined // the order on screen waits for its card
+  const covered = screen.name !== 'tabs' || !!box || !!options || !!charge
+  useEffect(() => { if (covered && !history.state?.open) history.pushState({ open: true }, '') }, [screen, box, options, !!charge])
   useEffect(() => {
     const back = () => { setKitchen(kitchenUrl()); pressBack() }
     addEventListener('popstate', back)
@@ -222,7 +230,7 @@ export function App() {
   const scanned = async (raw: string) => {
     if (kitchen || (pins && !me)) return
     if (screen.name === 'cash') return go({ ...screen, at: Date.now() }) // a scan here is not an amount
-    if (!shop || box || options || !['tabs', 'scan', 'review'].includes(screen.name)) return
+    if (!shop || box || options || charge || !['tabs', 'scan', 'review'].includes(screen.name)) return
     if (screen.name !== 'scan' && (tab !== 'Menu' || !may('Menu'))) { // anywhere but the menu, a scan is a sale
       openTab('Sell')
       const item = await db.items.where('code').equals(cleanCode(raw) ?? '').first()
@@ -294,7 +302,7 @@ export function App() {
       case 'customer': return <CustomerPage id={screen.id} />
     }
   })()
-  const sheet = !!box || !!options || !!joinTill
+  const sheet = !!box || !!options || !!joinTill || !!charge
   const first = tab === 'Sell' && atHome(shop, draft)
 
   return (
@@ -313,6 +321,7 @@ export function App() {
       {options && <Options {...options} />}
       {joinTill}
       {box}
+      <CardWatch waits={charge} />
       {note?.text && !sheet && ((note.gone && !draft.lines.length && !page) || screen.name === 'scan' || (!page && (tab === 'Menu' || tab === 'Settings' || first)) || (!!draft.payments?.length && ['tabs', 'review'].includes(screen.name))) && ( // never over the Charge bar or a Save button
         <div class="toast" role="status"><span class="clip">{note.text}</span>
           {note.undo && <button onClick={() => { note.undo!(); setNote(undefined) }}>{t('Undo')}</button>}</div>

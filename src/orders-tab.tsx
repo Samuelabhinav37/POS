@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useMemo, useRef, useState } from 'preact/hooks'
+import { cardLeft, cardName, refundToCard } from './cards'
 import { CustomerList } from './customers-view'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
@@ -46,10 +47,11 @@ export function OrdersTab() {
   const state = (o: Order) => pairOf(o, open) ? <b class="danger">{t('Changed on two tills')}</b>
     : twice.has(o.id) ? <b class="danger">{t('Paid on two tills')}</b>
     : tills.length && o.status === 'open' && o.on && o.on !== here.till ? <b class="ready">{t('Open on {till}', { till: tillName(shop, o.on) })}</b>
+    : o.charge ? <b class="danger">{t('Checking the card')}</b>
     : far.orders.has(o.id) ? <b class="danger">{t('Not in the kitchen yet')}</b> : ready.has(o.id) ? <b class="ready">{t('Ready')}</b> : undefined
   const how = (o: Order) => [
     ...(q ? [new Date(o.paidAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })] : []),
-    [...new Set(o.payments!.map(paidHow))].join(' + '),
+    [...new Set(o.payments!.map((p) => (p.last4 ? `${t('Card')}, ${paidHow(p)}` : paidHow(p))))].join(' + '),
     ...(personName(shop, o.by) ? [personName(shop, o.by)!] : []),
     ...(o.who ? [o.who] : []),
     ...(refunded?.has(o.id) ? [t('Refunded')] : []),
@@ -94,7 +96,7 @@ export function BillView({ order }: { order: Order }) {
   const refunds = useRefunds(order)
   const rows = useMemo(() => billRows(order, shop, refunds), [order, shop, refunds])
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
-  const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && tillOf(r) === here.till && !(await db.closes.get(closeId(r.day))) ? r : undefined }, [refunds])
+  const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && tillOf(r) === here.till && !r.charge && !(await db.closes.get(closeId(r.day))) ? r : undefined }, [refunds])
   const body = useRef<HTMLElement>(null)
   const [err, setErr] = useState('')
   const img = useMemo(() => renderRows(rows, 384).toDataURL(), [rows])
@@ -129,7 +131,8 @@ export function RefundView({ order }: { order: Order }) {
   const [pick, setPick] = useState<Record<string, number>>({})
   const [tip, setTip] = useState(false)
   const [reason, setReason] = useState('')
-  const [method, setMethod] = useState<Refund['method']>(order.payments?.[0]?.method ?? 'cash')
+  const paidBy = order.payments?.[0]
+  const [way, setWay] = useState<string>(paidBy?.charge ?? paidBy?.method ?? 'cash') // a card is picked by its payment
   const [restock, setRestock] = useState(false) // food that left the counter is not sold again
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -138,14 +141,17 @@ export function RefundView({ order }: { order: Order }) {
   const spent = (l: Order['lines'][number]) => !!l.card && cards.find((c) => c.id === l.card)?.balance !== l.price
   const open = refundLeft(order, done), tips = tipLeft(order, done)
   const left = Object.fromEntries(order.lines.map((l) => [l.key, spent(l) ? 0 : open[l.key]]))
-  const ways = (['cash', 'qr', 'gift'] as const).filter((m) => m !== 'gift' || order.payments!.some((p) => p.method === 'gift'))
+  const byCard = order.payments!.filter((p) => p.charge), onCard = byCard.find((p) => p.charge === way)
+  const ways: [string, string][] = [...byCard.map((p): [string, string] => [p.charge!, cardName(p)]), ['cash', t('Cash')], ['qr', 'QR'], ...(order.payments!.some((p) => p.method === 'gift') ? [['gift', t('Gift card')] as [string, string]] : [])]
   const lines = refundLines(order, done, pick), total = refundSum(lines, tip ? tips : 0)
+  const most = onCard ? cardLeft(order, done, way) : total
   const back = () => go({ name: 'bill', order })
   const save = async (ok?: string) => {
     setBusy(true)
     try {
       for (const l of lines) if (l.gift) await holdCard(l.gift, l.net) // nobody can spend it meanwhile
-      await refundOrder(order.id, { pick, tip, method, reason, restock, by: me?.id, ok })
+      const r = { pick, tip, reason, restock, by: me?.id, ok }
+      if (onCard) await refundToCard(order, way, total, r); else await refundOrder(order.id, { ...r, method: way as Refund['method'] })
       back()
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -167,7 +173,7 @@ export function RefundView({ order }: { order: Order }) {
           {tips > 0 && <div class="r"><span>{t('Tip')}<small>{money(tips)}</small></span><Switch on={tip} label={t('Tip')} onChange={setTip} /></div>}
         </div>
         <h2 class="sec">{t('Pay back by')}</h2>
-        <div class={ways.length > 2 ? 'choose three' : 'choose'}>{ways.map((m) => <button aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'qr' ? 'QR' : t(m === 'gift' ? 'Gift card' : 'Cash')}</button>)}</div>
+        <div class={ways.length === 3 ? 'choose three' : 'choose'}>{ways.map(([k, name]) => <button aria-pressed={way === k} onClick={() => { setWay(k); setErr('') }}>{name}</button>)}</div>
         <h2 class="sec">{t('Why')}</h2>
         <div class="choose">{why.map((w) => <button aria-pressed={reason === w} onClick={() => setReason(reason === w ? '' : w)}>{t(w)}</button>)}</div>
         {counted && <div class="rows" style="margin-top:16px"><div class="r"><span>{t('Put back in stock')}</span><Switch on={restock} label={t('Put back in stock')} onChange={setRestock} /></div></div>}
@@ -177,9 +183,9 @@ export function RefundView({ order }: { order: Order }) {
           {tip && <div class="r"><span>{t('Tip')}</span><span>{money(tips)}</span></div>}
           <div class="r give"><span>{t('Give back')}</span><span>{money(total)}</span></div>
         </div>
-        {err && <p class="err" role="alert">{err}</p>}
+        {(err || total > most) && <p class="err" role="alert">{err || t('Only {n} can go back to {card}', { n: money(most), card: cardName(onCard!) })}</p>}
       </main>
-      <div class="foot"><button class="btn wide" disabled={!total || busy} onClick={() => approve(t('Owner PIN to refund {n}', { n: money(total) }), save)}>{t('Refund')}{total > 0 && ` ${money(total)}`}</button></div>
+      <div class="foot"><button class="btn wide" disabled={!total || busy || total > most} onClick={() => approve(t('Owner PIN to refund {n}', { n: money(total) }), save)}>{t('Refund')}{total > 0 && ` ${money(total)}`}</button></div>
     </div>
   )
 }

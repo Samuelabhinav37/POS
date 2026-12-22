@@ -13,16 +13,18 @@ export const plus = (a: OrderLine[], b: OrderLine[]) => b.reduce((all, l) => (al
 const has = (list: Payment[] = [], p: Payment) => list.some((x) => same(x, p))
 const news = (a: Order, base?: Order) => (a.payments ?? []).filter((p) => !has(base?.payments, p))
 const sentOf = (lines: OrderLine[], n: (key: string) => number) => Object.fromEntries(lines.map((l) => [l.key, Math.max(0, Math.min(l.qty, n(l.key)))]).filter(([, q]) => q))
-const FIELDS = ['type', 'table', 'discount', 'note', 'sentNote', 'who', 'customer', 'booking', 'split', 'on', 'onBy', 'billAt'] as const
+const FIELDS = ['type', 'table', 'discount', 'note', 'sentNote', 'who', 'customer', 'booking', 'split', 'on', 'onBy', 'billAt', 'charge'] as const
 
+// Not paid after all: a part of the money on it belongs elsewhere
+export const REOPENED = { status: 'open' as const, billNo: undefined, bill: undefined, paidAt: undefined, tip: undefined }
 // Only what this one till added to it, as an order that still has to be paid
 const added = (o: Order, base: Order | undefined, id: string): Order => {
   const lines = beyond(o.lines, base?.lines)
-  return { ...o, id, lines, roots: [...o.roots ?? [], o.id], payments: undefined, discount: undefined, split: undefined, billAt: undefined, on: undefined, onBy: undefined, sent: sentOf(lines, (k) => (o.sent[k] ?? 0) - (base?.sent[k] ?? 0)) }
+  return { ...o, id, lines, roots: [...o.roots ?? [], o.id], payments: undefined, charge: undefined, discount: undefined, split: undefined, billAt: undefined, on: undefined, onBy: undefined, sent: sentOf(lines, (k) => (o.sent[k] ?? 0) - (base?.sent[k] ?? 0)) }
 }
 // Money was taken for it here as well. What guests paid before is on the other one; then this one can only be open again.
-const again = (o: Order, base: Order | undefined, id: string): Order => ({ ...o, id, twice: true, roots: undefined, on: undefined, onBy: undefined,
-  ...(base?.payments?.length && { status: 'open' as const, clash: undefined, billNo: undefined, bill: undefined, paidAt: undefined, tip: undefined, payments: news(o, base) }) })
+const again = (o: Order, base: Order | undefined, id: string): Order => ({ ...o, id, twice: true, charge: undefined, roots: undefined, on: undefined, onBy: undefined,
+  ...(base?.payments?.length && { ...REOPENED, clash: undefined, payments: news(o, base) }) })
 function together(base: Order | undefined, mine: Order, theirs: Order): Order {
   const lines = beyond(plus(theirs.lines, beyond(mine.lines, base?.lines)), beyond(base?.lines, mine.lines))
   const next: Order = { ...theirs, lines, sent: sentOf(lines, (k) => (theirs.sent[k] ?? 0) + (mine.sent[k] ?? 0) - (base?.sent[k] ?? 0)) }
@@ -31,14 +33,21 @@ function together(base: Order | undefined, mine: Order, theirs: Order): Order {
   const roots = [...new Set([...theirs.roots ?? [], ...mine.roots ?? []])]
   if (roots.length) next.roots = roots
   next.payments = payments.length ? payments : undefined
+  if (payments.some((p) => p.charge && p.charge === next.charge?.id)) next.charge = undefined
   if (!same(lines, theirs.lines)) next.billAt = undefined
   return next
 }
 
 export function settle(base: Order | undefined, mine: Order | undefined, theirs: Order | undefined, id: string): Settled {
+  // The same card payment, written down by the till that began it and the one that took the order over: it counts once
+  const both = mine?.payments?.filter((p) => p.charge && theirs?.payments?.some((x) => x.charge === p.charge) && !has(base?.payments, p))
+  if (both?.length) {
+    const payments = mine!.payments!.filter((p) => !both.includes(p))
+    mine = { ...mine!, ...REOPENED, payments: payments.length ? payments : undefined }
+  }
   if (!mine || !theirs) {
     const left = mine ?? theirs
-    if (!left || left.status === 'paid' || news(left, base).length) return { keep: left } // money came in: it stays whole
+    if (!left || left.status === 'paid' || left.charge || news(left, base).length) return { keep: left } // money came in: it stays whole
     const rest = added(left, base, left.id)
     return { keep: rest.lines.length ? { ...rest, roots: left.roots } : undefined }
   }
@@ -52,8 +61,8 @@ export function settle(base: Order | undefined, mine: Order | undefined, theirs:
     return { keep: a, extra: more.lines.length ? more : undefined }
   }
   const more = added(mine, base, id), less = beyond(base?.lines, mine.lines)
-  const both = more.lines.length > 0 && !same(theirs.lines, base?.lines)
+  const clash = more.lines.length > 0 && !same(theirs.lines, base?.lines)
   // Guests who paid tie the order together, so then nobody is asked
-  if (!both || news(mine, base).length || news(theirs, base).length) return { keep: together(base, mine, theirs) }
+  if (!clash || news(mine, base).length || news(theirs, base).length) return { keep: together(base, mine, theirs) }
   return { keep: together(base, { ...mine, lines: base?.lines ?? [], sent: base?.sent ?? {} }, theirs), extra: { ...more, clash: theirs.id, less: less.length ? less : undefined } }
 }

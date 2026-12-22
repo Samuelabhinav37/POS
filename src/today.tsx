@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { saveBackup } from './backup-view'
+import { readerOf } from './cards'
 import { db } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
@@ -105,8 +106,8 @@ export function TodayTab() {
           </>}
           <h2 class={sellers.some(([id]) => id) ? 'sec' : 'sec first'}>{t('Money')}</h2>
           <div class="rows">
-            {row('Cash', s.cash)}{row('QR', s.qr)}{s.gift !== 0 && row('Gift cards used', s.gift)}
-            {s.tips > 0 && row('Tips', s.tips)}{s.discounts > 0 && row('Discounts', s.discounts)}{s.refunds > 0 && row('Refunds', s.refunds)}
+            {(s.card !== 0 || !!readerOf(shop)) && row('Card', s.card)}{row('Cash', s.cash)}{row('QR', s.qr)}{s.gift !== 0 && row('Gift cards used', s.gift)}
+            {s.tips > 0 && s.tips !== s.cardTips && row('Tips', s.tips)}{s.cardTips > 0 && row('Tips on cards', s.cardTips)}{s.discounts > 0 && row('Discounts', s.discounts)}{s.refunds > 0 && row('Refunds', s.refunds)}
           </div>
           {cards && <>
             <h2 class="sec">{t('Gift cards')}</h2>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { undoPaid } from './cards'
+import { useCardPay } from './cards-view'
 import { CustomerRow } from './customers-view'
 import { choicesOf, chosenOf, isOn, onSide, openOptions, SIDES } from './choices'
 import { db, type Item, type Option } from './db'
@@ -6,7 +8,7 @@ import { PayCard, SellCard, useCards } from './gift-view'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, discountName, discountOf, deleteOpen, emptyDraft, giftOf, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, restOf, sendToKitchen, servesFood, setQty, undoPart } from './orders'
+import { addLine, countOf, discountName, discountOf, deleteOpen, emptyDraft, giftOf, hasHome, holdOrder, isOut, leaveOrder, leftOf, LOW, paidOf, priceLines, restOf, sendToKitchen, servesFood, setQty, } from './orders'
 import { paidLine } from './pay'
 import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
 import { LockBtn } from './people-view'
@@ -154,6 +156,7 @@ export function Sell() {
 
   const count = countOf(draft.lines)
   const total = leftOf(draft, shop), rest = restOf(draft, shop), part = !!draft.payments?.length && !rest
+  const card = useCardPay(part ? 0 : total, rest)
   // A saved order already took its stock
   const saved = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.lines) || [], [draft.id]) ?? []
   const qtyOf = (lines: typeof draft.lines, i: Item) => lines.reduce((s, l) => s + (l.itemId === i.id ? l.qty : 0), 0)
@@ -177,7 +180,7 @@ export function Sell() {
       const first = q && shown.find((i) => !isOut(i, taken(i)) && !((left(i) ?? 1) <= 0))
       if (/^\d{8,14}$/.test(q)) { scanned(q); closeSearch() }
       // preventDefault, or the same Enter would press Add on the sheet that opens
-      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ ...(part ? { name: 'split' } : { name: e.shiftKey && shop.qr ? 'qr' : 'cash', part: rest }) }) }
+      else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); if (card && !part && !e.shiftKey) return void card.start(); go({ ...(part ? { name: 'split' } : { name: e.shiftKey && shop.qr ? 'qr' : 'cash', part: rest }) }) }
     } else if (!typing && /^\S$/.test(e.key)) search.current?.focus()
   })
 
@@ -198,7 +201,7 @@ export function Sell() {
           <LockBtn />
           {token && <span class="token num phone-only">#{token}</span>}
         </header>
-        {tills.length ? <TillLine /> : !online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
+        {tills.length || card ? <TillLine /> : !online && <div class="banner" role="status"><Icon d={icons.off} size={18} /> {t('Offline, orders are saved')}</div>}
         {groups.length > 1 && (
           <div class="pills groups phone-only">
             {[null, ...groups].map((g) => <button class="pill" aria-pressed={group === g} onClick={() => setGroup(g)}>{t(g ?? 'All')}</button>)}
@@ -226,8 +229,9 @@ export function Sell() {
           </> : <>
             <button class="view" aria-label={`${t('View order')}, ${itemsLabel(count)}, ${money(total)}`} onClick={() => go({ name: 'review' })}><u class="num"><b>{money(total)}</b></u><span class="num">{itemsLabel(count)}</span></button>
             {part ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}</button> : <>
-              {shop.qr && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr', part: rest })}>QR</button>}
-              <button class="btn" disabled={!count} onClick={() => go({ name: 'cash', part: rest })}>{t('Cash')}</button></>}
+              {shop.qr && !card && <button class="btn" disabled={!count} onClick={() => go({ name: 'qr', part: rest })}>QR</button>}
+              <button class="btn" disabled={!count} onClick={() => go({ name: 'cash', part: rest })}>{t('Cash')}</button>
+              {card && <button class="btn" disabled={!count || card.off} onClick={card.start}>{t('Card')}</button>}</>}
           </>}
         </div>
       </main>
@@ -250,7 +254,8 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const food = servesFood(shop), seated = shop.kind === 'restaurant' // the tables screen already asked where
   useKeys((e) => { if (more && e.key === 'Escape') setMore(false) })
 
-  const undoCard = async () => { try { const { payments } = await undoPart(draft.id!, draft.payments!.length - 1); setDraft((d) => ({ ...d, payments, split: undefined })) } catch { go({ name: 'split' }) } } // Split says why it cannot
+  const card = useCardPay(paid && !rest ? 0 : total - paid, rest)
+  const undoCard = async () => { try { const { payments } = await undoPaid(draft.id!, draft.payments!.length - 1); setDraft((d) => ({ ...d, payments, split: undefined })) } catch { go({ name: 'split' }) } } // Split says why it cannot
   const fresh = () => { setMore(false); setDraft(emptyDraft()); onBack?.() }
   const remove = async () => {
     const go = async () => { if (draft.id) await deleteOpen(draft.id); fresh() }
@@ -338,11 +343,12 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
       </div>
       <div class="foot">
         {seated && shop.kitchen && <button class="btn wide soft" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Send to kitchen')}</button>}
+        {card && !(paid && !rest) && <button class="btn wide" disabled={none || card.off} onClick={card.start}><Icon d={icons.card} size={20} />{t('Card')}{!onBack && <Kbd>Enter</Kbd>}</button>}
         <div class="ways">
           {paid && !rest ? <button class="btn" onClick={() => go({ name: 'split' })}>{t('Next payment')}{!onBack && <Kbd>Enter</Kbd>}</button> : <>
-            {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr', part: rest })}>{!cards && <Icon d={icons.qr} size={20} />}QR</button>}
+            {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr', part: rest })}>{!cards && !card && <Icon d={icons.qr} size={20} />}QR</button>}
             {cards && <button class="btn soft" onClick={() => setSheet(<PayCard />)}>{t('Gift card')}</button>}
-            <button class="btn" disabled={none} onClick={() => go({ name: 'cash', part: rest })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && !cards && <Kbd>Enter</Kbd>}</button></>}
+            <button class={card ? 'btn soft' : 'btn'} disabled={none} onClick={() => go({ name: 'cash', part: rest })}>{!card && <Icon d={icons.cash} size={20} />}{t('Cash')}{!onBack && !cards && !card && <Kbd>Enter</Kbd>}</button></>}
         </div>
         {seated && shop.kitchen ? null : shop.kitchen
           ? <button class="textbtn" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Kitchen first, pay later')}</button>

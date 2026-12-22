@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "server": "wrangler dev --port 8787 --var SHOW_CODES:1",
+    "stripe": "node e2e/fake-stripe.mjs",
+    "server:cards": "wrangler dev --port 8787 --var SHOW_CODES:1 --var STRIPE_KEY:sk_test_pretend --var STRIPE_URL:http://localhost:4198",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run src shared",

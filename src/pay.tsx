@@ -1,17 +1,38 @@
 import { useMemo, useState } from 'preact/hooks'
 import { renderSVG } from 'uqr'
-import type { Order, Payment } from './db'
+import { tipBase } from './cards'
+import type { Order, Payment, Shop } from './db'
 import { t } from './i18n'
 import { holdCard } from './link'
 import { money, quickCash, toCents } from './menu'
-import { draftOf, emptyDraft, giftOf, payOrder, priceLines, tipChoices } from './orders'
+import { draftOf, emptyDraft, payOrder, priceLines, tipChoices } from './orders'
 import { connectPrinter } from './print/run'
 import { startSplit } from './split'
 import { billRows, cardRows, kitchenRows, partRows, rowsToText, type Row } from './print/receipts'
 import { dropMouseFocus, Icon, icons, Kbd, Keypad, Top, share, useApp, type Part, type Screen } from './ui'
 
+type Paid = Pick<Awaited<ReturnType<typeof payOrder>>, 'order' | 'delta' | 'newNote'>
+// What is printed after a payment
+export function jobsOf({ order, delta, newNote }: Paid, shop: Shop, as?: Part): Row[][] {
+  const done = order.status === 'paid', jobs = as && !as.rest ? [partRows(order, order.payments!.length - 1, shop)] : done ? [billRows(order, shop)] : []
+  if (shop.kitchen && (delta.length || newNote)) jobs.push(kitchenRows(order, delta))
+  return [...jobs, ...(done ? order.lines.filter((l) => l.card).map((l) => cardRows(l, shop)) : [])]
+}
+// From the payment to the next customer, or the next guest
+export function useAfterPay() {
+  const { shop, setDraft, printJobs, go, setLast } = useApp()
+  return async (paid: Paid, as?: Part) => {
+    const { order } = paid, done = order.status === 'paid', split = as && !as.rest
+    setDraft(done ? emptyDraft() : { ...draftOf(order), split: order.split ?? (as?.rest && { ...startSplit, mode: 'amount' }) }) // by amount, a gift card's part can be undone
+    if (done) setLast(order)
+    const then: Screen = split ? { name: 'split', order: done ? order : undefined } : { name: 'tabs' } // straight back to the items; the change shows there
+    if (!done && as?.rest) return
+    await printJobs(jobsOf(paid, shop, as), done && order.lines.some((l) => l.card) ? { name: 'gift', order, then } : then, order.billNo)
+  }
+}
+
 export function usePay(part?: Part) {
-  const { shop, draft, setDraft, printJobs, go, setLast, me } = useApp()
+  const { shop, draft, setDraft, go, me } = useApp(), after = useAfterPay()
   const bill = priceLines(draft.lines, shop, draft.discount)
   const due = part?.amount ?? bill.total, total = due + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
@@ -21,17 +42,7 @@ export function usePay(part?: Part) {
     setBusy(true)
     try {
       if (p.method === 'gift') await holdCard(p.card!, p.amount)
-      const { order, delta, newNote } = await payOrder(draft, p, shop, undefined, as, me?.id)
-      const done = order.status === 'paid'
-      setDraft(done ? emptyDraft() : { ...draftOf(order), split: order.split ?? (as?.rest && { ...startSplit, mode: 'amount' }) }) // by amount, a gift card's part can be undone
-      if (done) setLast(order)
-      if (!done && as?.rest) return true
-      const split = as && !as.rest, cards = done ? order.lines.filter((l) => l.card) : []
-      const jobs = [split ? partRows(order, order.payments!.length - 1, shop) : billRows(order, shop)]
-      if (shop.kitchen && (delta.length || newNote)) jobs.push(kitchenRows(order, delta))
-      jobs.push(...cards.map((l) => cardRows(l, shop)))
-      const then: Screen = split ? { name: 'split', order: done ? order : undefined } : { name: 'tabs' } // straight back to the items; the change shows there
-      await printJobs(jobs, cards.length ? { name: 'gift', order, then } : then, order.billNo)
+      await after(await payOrder(draft, p, shop, undefined, as, me?.id), as)
       return true
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e)) // the order stays as it was; nothing is half saved
@@ -41,8 +52,7 @@ export function usePay(part?: Part) {
     }
   }
   const back = () => { setDraft({ ...draft, tip: undefined }); go({ name: part && !part.rest ? 'split' : 'tabs' }) }
-  const taxable = bill.taxable - giftOf(draft.lines) // no tip on a gift card
-  return { total, base: part ? Math.round((due * taxable) / (bill.total || 1)) : taxable, pay, busy, err, back }
+  return { total, base: tipBase(draft, shop, due), pay, busy, err, back }
 }
 
 function Tips({ base }: { base: number }) {
@@ -116,7 +126,7 @@ export function Cash({ part }: { part?: Part }) {
 // What the cashier needs right after a sale, beside the items until the next one is tapped
 export const paidLine = (o: Order) => {
   const p = o.payments!.at(-1)!
-  return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : p.method === 'gift' ? { label: t('Left on the card'), amount: p.left ?? 0 } : { label: t('Paid by QR'), amount: p.amount }
+  return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : p.method === 'gift' ? { label: t('Left on the card'), amount: p.left ?? 0 } : { label: t(p.method === 'card' ? 'Paid by card' : 'Paid by QR'), amount: p.amount }
 }
 
 // The same, on the tables and the calendar

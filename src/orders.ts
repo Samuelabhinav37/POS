@@ -71,7 +71,7 @@ export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: 
 // After a gift card paid a part: what is left, for one more payment. Undefined when guests are splitting the bill
 export const restOf = (d: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) =>
   d.payments?.length && d.payments.every((p) => p.method === 'gift' && p.guest === undefined) ? { amount: leftOf(d, shop), rest: true as const } : undefined
-export const LOCKED = 'Undo the payments first'
+export const LOCKED = 'Undo the payments first', BUSY = 'The card is not finished yet'
 
 // Lines the kitchen has not seen yet (new items, or more of an item already sent)
 export const kitchenDelta = (o: Pick<Order, 'lines' | 'sent'>) =>
@@ -140,13 +140,14 @@ export async function receiveStock(list: { id: string; n: number }[], now = new 
 }
 
 // `stay` = it is still on the screen after this, so it stays with this till
-async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Order> {
+export async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Order> {
   if (!d.lines.length) throw new Error('empty order')
   if (d.id) {
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
     const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split ?? o.split, ...(!stay && { on: undefined, onBy: undefined }) }
     if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) {
+      if (o.charge) throw new Error(BUSY)
       if (o.payments?.length) throw new Error(LOCKED) // guests have paid for what was on it
       next.billAt = undefined // the bill on the table is out of date
     }
@@ -184,14 +185,16 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
+export const payTables = () => [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves]
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves], async () => {
+  db.transaction('rw', payTables(), async () => {
     const o = await upsertOpen(d, now, true)
+    if (o.charge && o.charge.id !== payment.charge) throw new Error(BUSY)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
     if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
     const base = payment.amount - tip, before = paidOf(o)
-    const wrong = o.discount?.coupon && !before && await couponProblem(await db.coupons.get(o.discount.coupon), o, dayOf(now))
+    const wrong = o.discount?.coupon && !before && !payment.charge && await couponProblem(await db.coupons.get(o.discount.coupon), o, dayOf(now))
     if (wrong) throw new Error(wrong)
     if (part ? !(Number.isSafeInteger(base) && base > 0 && before + base <= bill.total) : before > 0 || base !== bill.total) throw new Error('payment does not match the bill')
     if (payment.method === 'cash' && (payment.given ?? 0) < payment.amount) throw new Error('not enough cash')
@@ -200,9 +203,9 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
       payment = { ...payment, left: await moveCard(payment.card!, 'used', -base, dayOf(now), now, { orderId: o.id, by }) }
     }
     payment = { ...payment, till: mine() }
-    const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [payment]
+    const payments = part ? [...(o.payments ?? []), { ...payment, tip: tip || undefined, guest: part.guest, at: now.getTime() }] : [{ ...payment, ...(payment.charge && tip && { tip }) }]
     if (part && before + base < bill.total) {
-      const order: Order = { ...o, payments }
+      const order: Order = { ...o, payments, charge: undefined }
       await db.orders.put(order)
       return { order, delta: [], newNote: false } // the kitchen gets its ticket with the last payment, like any order paid first
     }
@@ -211,7 +214,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const delta = kitchenDelta(o)
     const lines = o.lines.map((l) => (l.gift ? { ...l, card: l.card ?? newCard() } : l))
     for (const l of lines) if (l.gift) await issueCard(l.card!, l.price * l.qty, dayOf(now), now, { orderId: o.id, by })
-    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: `${mine() ?? ''}${seq}`, on: undefined, onBy: undefined, clash: undefined, less: undefined, added: undefined, payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
+    const paid: Order = { ...o, lines, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: `${mine() ?? ''}${seq}`, on: undefined, onBy: undefined, clash: undefined, less: undefined, added: undefined, charge: undefined, payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note, by }
     await db.orders.put(paid)
     if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.customer) await db.customers.update(o.customer, { seen: now.getTime() })
@@ -220,11 +223,16 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
   })
 
 // A guest who paid by mistake, or changed their mind, before the bill is closed
+export async function checkPart(id: string, index: number, now = new Date()) {
+  const o = await db.orders.get(id), p = o?.payments?.[index]
+  if (o?.status !== 'open' || !p) throw new Error('order is not open')
+  if (o.charge) throw new Error(BUSY)
+  if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(closeId(dayOf(now), tillOf(p)))) throw new Error('That day is closed')
+  return p
+}
 export const undoPart = (id: string, index: number, now = new Date()) =>
   db.transaction('rw', db.orders, db.closes, db.cards, db.cardMoves, async () => {
-    const o = await db.orders.get(id), p = o?.payments?.[index]
-    if (o?.status !== 'open' || !p) throw new Error('order is not open')
-    if (dayOf(new Date(p.at!)) !== dayOf(now) || await db.closes.get(closeId(dayOf(now), tillOf(p)))) throw new Error('That day is closed')
+    const p = await checkPart(id, index, now), o = (await db.orders.get(id))!
     if (p.method === 'gift') await moveCard(p.card!, 'used', p.amount, dayOf(now), now, { orderId: id })
     const order: Order = { ...o, payments: o.payments!.filter((_, i) => i !== index) }
     await db.orders.put(order)
@@ -238,6 +246,7 @@ export const deleteOpen = (id: string, now = new Date()) =>
   db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'open') return
+    if (o.charge) throw new Error(BUSY)
     if (o.payments?.length) throw new Error(LOCKED)
     await db.orders.delete(id)
     await moveStock(o.lines, [], now)
@@ -269,7 +278,7 @@ export function refundLines(o: Order, done: Refund[], pick: Record<string, numbe
 }
 export const refundSum = (lines: RefundLine[], tip = 0) => lines.reduce((s, l) => s + l.net + l.tax, tip)
 
-export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; reason: string; restock: boolean; by?: string; ok?: string }, now = new Date()) =>
+export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: boolean; method: Refund['method']; charge?: string; reason: string; restock: boolean; by?: string; ok?: string }, now = new Date()) =>
   db.transaction('rw', [db.orders, db.refunds, db.items, db.moves, db.cards, db.cardMoves], async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'paid') throw new Error('order is not paid')
@@ -284,7 +293,7 @@ export const refundOrder = (id: string, r: { pick: Record<string, number>; tip: 
     // shortcut: paid with two gift cards, it all goes back on the first; ask which one if shops need it
     const card = r.method === 'gift' ? o.payments!.find((p) => p.method === 'gift')?.card : undefined
     if (r.method === 'gift') await moveCard(card ?? '', 'refund', amount, dayOf(now), now, who)
-    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount, method: r.method, card, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by, till: mine() }
+    const row: Refund = { id: crypto.randomUUID(), orderId: id, billNo: o.billNo!, day: dayOf(now), at: now.getTime(), lines, tip, amount, method: r.method, card, charge: r.charge, reason: r.reason, restocked: r.restock, by: r.by, ok: r.ok, soldBy: o.by, till: mine() }
     await db.refunds.add(row)
     if (r.restock) for (const l of lines) await changeStock(l.itemId, 'refund', l.qty, now)
     return row
@@ -295,6 +304,7 @@ export const undoRefund = (id: string, now = new Date()) =>
   db.transaction('rw', [db.refunds, db.closes, db.items, db.moves, db.cards, db.cardMoves], async () => {
     const r = await db.refunds.get(id)
     if (!r) return
+    if (r.charge) throw new Error('That money is back on the card')
     if (r.day !== dayOf(now) || await db.closes.get(closeId(r.day, tillOf(r)))) throw new Error('that day is closed')
     if (r.card) await moveCard(r.card, 'refund', -r.amount, dayOf(now), now, { orderId: r.orderId })
     for (const l of r.lines) if (l.gift) await moveCard(l.gift, 'void', l.net, dayOf(now), now, { orderId: r.orderId })

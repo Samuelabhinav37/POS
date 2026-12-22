@@ -1,4 +1,4 @@
-import { db, firstCounts, nameItems, type Shop, type Ticket } from './db'
+import { db, firstCounts, nameItems, type Order, type Shop, type Ticket } from './db'
 import { validQr } from './menu'
 
 type Tables = Record<string, Record<string, unknown>[]>
@@ -55,7 +55,7 @@ export function readBackup(text: string): Backup {
 export const restoreBackup = (b: Backup) => db.transaction('rw', saved(), async () => {
   for (const t of saved()) {
     await t.clear()
-    await t.bulkPut(b.tables[t.name])
+    await t.bulkPut(t.name === 'orders' ? (b.tables.orders as Order[]).map((o) => ({ ...o, charge: undefined })) : b.tables[t.name]) // a card from back then is long over
   }
   if (b.version < 12) await firstCounts(db)
 })

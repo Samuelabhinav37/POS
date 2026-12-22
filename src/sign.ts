@@ -1,5 +1,5 @@
 import type { About } from '../shared/rows'
-import { db } from './db'
+import { changeShop, db } from './db'
 import { ask, Refused } from './link'
 import { begin } from './rows'
 
@@ -16,10 +16,11 @@ export async function enter(p: Pass, as?: string) {
 }
 const here = async (act: 'signout' | 'wipe', lose: object) => {
   const me = (await db.link.get('me'))!
+  if (await db.charges.count()) throw new Refused(423) // nobody could ask about it any more
   await ask(`shop/${me.shop}/${act}`, me.key)
   await db.link.update('me', { email: undefined, sale: undefined, ...lose })
 }
 export const signOut = () => here('signout', {})
-export const wipe = () => here('wipe', { data: undefined })
+export const wipe = async () => { await here('wipe', { data: undefined }); await changeShop({ cards: undefined }) }
 
-export const whyNot = (e: unknown) => (!(e instanceof Refused) ? 'No connection' : e.status === 429 ? 'Too many tries, wait a while' : e.status === 400 ? 'That is not an email address' : e.status === 503 ? 'Emails cannot be sent right now' : e.status === 409 ? 'This shop has too many devices' : 'That did not work, try again')
+export const whyNot = (e: unknown) => (!(e instanceof Refused) ? 'No connection' : e.status === 429 ? 'Too many tries, wait a while' : e.status === 400 ? 'That is not an email address' : e.status === 503 ? 'Emails cannot be sent right now' : e.status === 423 ? 'A card is not finished yet' : e.status === 409 ? 'This shop has too many devices' : 'That did not work, try again')

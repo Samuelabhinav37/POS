@@ -3,6 +3,7 @@ import type { CashMove, DayClose, Order, OrderLine, Payment, Refund, Shop } from
 import type { Priced } from '../../shared/money/price'
 import { t } from '../i18n'
 import { money } from '../menu'
+import { cardName } from '../cards'
 import { niceCard, tail } from '../gift-cards'
 import { discounted, discountName, giftOf, paidOf, priceLines, salesBack, salesOf, servesFood } from '../orders'
 import { partOf } from '../split'
@@ -41,10 +42,12 @@ const headRows = (o: Order, shop: Shop, at: number): Row[] => [
   { text: `${t('Order')} ${noOf(o)}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
   { rule: true },
 ]
-export const how = (p: Payment) => (p.method === 'qr' ? 'QR' : p.method === 'gift' ? t('Gift card') : t('Cash'))
+export const how = (p: Payment) => (p.method === 'card' ? cardName(p) : p.method === 'qr' ? 'QR' : p.method === 'gift' ? t('Gift card') : t('Cash'))
 
 // The last lines of a receipt: how it was paid, and what came back
-const paidRows = (p: Payment): Row[] => p.method === 'qr' ? [{ text: t('Paid by QR'), right: plain(p.amount) }]
+// Of a card also the name of its app and its number, as the card companies ask for
+const paidRows = (p: Payment): Row[] => p.method === 'card' ? [{ text: cardName(p), right: plain(p.amount) }, ...(p.app ? [{ text: p.app }] : []), ...(p.aid ? [{ text: `AID ${p.aid}` }] : [])]
+  : p.method === 'qr' ? [{ text: t('Paid by QR'), right: plain(p.amount) }]
   : p.method === 'gift' ? [{ text: `${t('Gift card')} ${tail(p.card)}`, right: plain(p.amount) }, { text: t('Left on the card'), right: plain(p.left ?? 0) }]
   : [{ text: t('Cash'), right: plain(p.given ?? p.amount) }, { text: t('Change'), right: plain((p.given ?? p.amount) - p.amount) }]
 
@@ -101,7 +104,7 @@ export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
     rows.push(...r.lines.map((l): Row => ({ qty: l.qty, text: l.name, right: plain(-l.net) })))
     if (tax) rows.push({ text: t('Tax'), right: plain(-tax) })
     if (r.tip) rows.push({ text: t('Tip'), right: plain(-r.tip) })
-    rows.push({ text: t(r.method === 'qr' ? 'Paid back by QR' : r.method === 'gift' ? 'Back on the gift card' : 'Paid back in cash'), right: plain(-r.amount), bold: true })
+    rows.push({ text: r.charge ? t('Back on {card}', { card: cardName(o.payments!.find((p) => p.charge === r.charge) ?? {}) }) : t(r.method === 'qr' ? 'Paid back by QR' : r.method === 'gift' ? 'Back on the gift card' : 'Paid back in cash'), right: plain(-r.amount), bold: true })
   }
   if (refunds.length) rows.push({ text: t('You paid'), right: money(refunds.reduce((s, r) => s - r.amount, total)), bold: true, size: 2 })
   rows.push({ rule: true }, { text: t('Thank you, come again'), center: true })
@@ -138,7 +141,8 @@ export function kitchenRows(o: Pick<Order, 'token' | 'till' | 'type' | 'table' |
 
 export type DayStats = {
   total: number // what was sold, tax in, refunds off
-  orders: number; qr: number; cash: number; gift: number // money that came in, tips in, refunds off
+  orders: number; qr: number; cash: number; gift: number; card: number // money that came in, tips in, refunds off
+  cardTips: number // the part of the tips that is with Stripe, not in the drawer
   tips: number; discounts: number; refunds: number
   giftSold: number // paid for cards that are still to be spent
   profit?: number; allCosted: boolean // on the items that have a cost; missing when none has
@@ -160,6 +164,8 @@ export function dayStats(paid: Order[], refunds: Refund[] = [], taken = paid.fla
     qr: sum('qr'),
     cash: sum('cash'),
     gift: sum('gift'),
+    card: sum('card'),
+    cardTips: taken.reduce((s, p) => s + (p.method === 'card' ? p.tip ?? 0 : 0), 0) - refunds.reduce((s, r) => s + (r.method === 'card' ? r.tip : 0), 0),
     giftSold: paid.reduce((s, o) => s + giftOf(o.lines), 0) - refunds.reduce((s, r) => s + r.amount - r.tip - salesBack(r), 0),
     tips: paid.reduce((s, o) => s + (o.tip ?? 0), 0) - refunds.reduce((s, r) => s + r.tip, 0),
     discounts: paid.reduce((s, o) => s + discounted(o), 0),
@@ -179,10 +185,11 @@ export function dayRows(shop: Shop, c: DayClose, s: DayStats, d: { start: number
     { rule: true },
     { text: t('Total'), right: money(s.total), bold: true, size: 2 },
     { text: t(s.orders === 1 ? '1 order' : '{n} orders', { n: s.orders }), right: '' },
-    { text: 'QR', right: plain(s.qr) },
+    ...some('Card', s.card),
     { text: t('Cash'), right: plain(s.cash) },
+    { text: 'QR', right: plain(s.qr) },
     ...some('Gift cards used', s.gift), ...some('Gift cards sold', s.giftSold),
-    ...some('Tips', s.tips), ...some('Discounts', s.discounts), ...some('Refunds', s.refunds),
+    ...(s.tips !== s.cardTips ? some('Tips', s.tips) : []), ...some('Tips on cards', s.cardTips), ...some('Discounts', s.discounts), ...some('Refunds', s.refunds),
     { rule: true },
     ...some('Started with', d.start),
     ...d.moves.map((m): Row => ({ text: m.what || t(m.amount < 0 ? 'Cash out' : 'Cash in'), right: plain(m.amount) })),

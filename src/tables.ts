@@ -1,5 +1,5 @@
 import { idsOf, tellKitchen } from './kitchen'
-import { LOCKED, moveStock } from './orders'
+import { BUSY, LOCKED, moveStock } from './orders'
 import { beyond, plus } from './settle'
 import { db, type Floor, type Order, type OrderLine, type Shop, type Table } from './db'
 
@@ -61,6 +61,7 @@ export const moveOrder = async (id: string, table: string) => {
 export const joinOrders = (fromId: string, intoId: string) => db.transaction('rw', db.orders, db.tickets, async () => {
   const [from, into] = await db.orders.bulkGet([fromId, intoId])
   if (fromId === intoId || from?.status !== 'open' || into?.status !== 'open') throw new Error('order is not open')
+  if (from.charge || into.charge) throw new Error(BUSY)
   if (from.payments?.length || into.payments?.length) throw new Error(LOCKED)
   if (from.discount || into.discount) throw new Error('Take the discount off first') // it was meant for one of the two
   const renamed = new Map<string, string>()
@@ -96,6 +97,7 @@ export const joinOrders = (fromId: string, intoId: string) => db.transaction('rw
 export const putTogether = (id: string, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
   const extra = await db.orders.get(id), o = extra?.clash ? await db.orders.get(extra.clash) : undefined
   if (extra?.status !== 'open' || o?.status !== 'open') throw new Error('order is not open')
+  if (o.charge || extra.charge) throw new Error(BUSY)
   if (o.payments?.length || extra.payments?.length) throw new Error(LOCKED)
   const all = plus(o.lines, extra.lines), lines = beyond(all, extra.less), sent = { ...o.sent }
   for (const [k, n] of Object.entries(extra.sent)) sent[k] = (sent[k] ?? 0) + n

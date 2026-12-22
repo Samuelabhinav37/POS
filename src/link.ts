@@ -93,10 +93,10 @@ export function waiting(me: Link | undefined, tickets: Ticket[], synced: Synced[
 
 // ---- asking the server
 
-export class Refused extends Error { constructor(public status: number) { super(`refused ${status}`) } }
-export async function ask<T>(path: string, key?: string, body?: object): Promise<T> {
-  const r = await fetch(`/api/${path}`, { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(10_000) })
-  if (!r.ok) throw new Refused(r.status)
+export class Refused extends Error { constructor(public status: number, public amount?: number) { super(`refused ${status}`) } }
+export async function ask<T>(path: string, key?: string, body?: object, ms = 10_000): Promise<T> {
+  const r = await fetch(`/api/${path}`, { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(ms) })
+  if (!r.ok) throw new Refused(r.status, ((await r.json().catch(() => ({}))) as { amount?: number }).amount)
   return r.json()
 }
 // Money on a gift card can be spent once, whichever till asks first. Alone, a till knows by itself.

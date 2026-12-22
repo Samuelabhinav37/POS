@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { lastBackup } from './backup'
 import { OpenBackup, saveBackup, saveSales, when } from './backup-view'
 import { fromTime, HOURS, toTime } from './bookings'
+import { CardsPane } from './cards-view'
 import { CouponsPane } from './coupons-view'
 import { db, type Shop, type Staff } from './db'
 import { t } from './i18n'
@@ -82,6 +83,9 @@ function ShopPane() {
 function PayPane() {
   const { shop, setShop } = useApp()
   return <>
+    <h3 class="sec">{t('Cards')}</h3>
+    <CardsPane />
+    <h3 class="sec">{t('Every payment')}</h3>
     <div class="rows">
       <Line label={t('Sales tax')} inputMode="decimal" suffix="%" value={String(shop.taxRate)} save={(v) => setShop({ taxRate: toRate(v)! })} check={(v) => (toRate(v) === null ? t('Enter sales tax, 0 if none') : '')} />
       <Toggle label={t('Ask for a tip')} on={shop.tips ?? shop.kind !== 'shop'} onChange={(tips) => setShop({ tips })} />

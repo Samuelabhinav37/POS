@@ -1,8 +1,10 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { undoPaid } from './cards'
+import { useCardPay } from './cards-view'
 import type { Order, SplitBy } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
-import { giftOf, paidOf, priceLines, undoPart } from './orders'
+import { giftOf, paidOf, priceLines } from './orders'
 import { how, partRows, rowsToText } from './print/receipts'
 import { PayCard, useCards } from './gift-view'
 import { hasPaid, MAX, sharesOf, startSplit, unitsOf, whoOf } from './split'
@@ -53,6 +55,8 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
   const [tapped, setSel] = useState<number>()
   const [typed, setTyped] = useState('')
   const [err, setErr] = useState('')
+  const had = useRef(payments.length)
+  useEffect(() => { if (payments.length > had.current) { setSel(undefined); setTyped('') } had.current = payments.length }, [payments.length]) // paid by card, right here: on to the next guest
   const free = shares.findIndex((_, g) => !hasPaid(draft, g))
   const byAmount = s.mode === 'amount'
   const sel = tapped ?? (byAmount ? -1 : Math.max(0, free))
@@ -61,8 +65,9 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
   const set = (p: Partial<SplitBy>) => { setErr(''); setDraft({ ...draft, split: { ...s, ...p } }) }
   const due = byAmount ? Math.min(toCents(typed) ?? 0, left) : at < 0 ? shares[sel] ?? 0 : 0
   const pay = (name: 'cash' | 'qr') => go({ name, part: { amount: due, guest: byAmount ? undefined : sel } })
+  const card = useCardPay(due, { amount: due, guest: byAmount ? undefined : sel })
   const undo = async () => {
-    try { setDraft({ ...draft, payments: (await undoPart(draft.id!, at)).payments }); setErr(''); if (byAmount) setSel(undefined) } catch (e) { setErr(t((e as Error).message)) }
+    try { setDraft({ ...draft, payments: (await undoPaid(draft.id!, at)).payments }); setErr(''); if (byAmount) setSel(undefined) } catch (e) { setErr(t((e as Error).message)) }
   }
   const guests = (add?: boolean) => (
     <div class="guests" role="group" aria-label={t('Guests')}>
@@ -106,19 +111,21 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
           {at < 0 && <>
             <div class="amount" aria-live="polite"><div class="huge">${typed || '0'}</div></div>
             <div class="choose three" style="margin-bottom:12px">{([['Half', Math.round(left / 2)], ['A third', Math.round(left / 3)], ['The rest', left]] as const).map(([name, n]) => <button onClick={() => setTyped((n / 100).toFixed(2))}>{t(name)}</button>)}</div>
-            <Keypad value={typed} onChange={setTyped} onEnter={() => { if (due) pay('cash') }} />
+            <Keypad value={typed} onChange={setTyped} onEnter={() => { if (due) card ? card.start() : pay('cash') }} />
           </>}
         </>}
         {err && <p class="err" role="alert">{err}</p>}
       </main>
-      <div class="foot"><div class="ways">
+      <div class="foot">
+      {card && at < 0 && <button class="btn wide" disabled={card.off} onClick={card.start}><Icon d={icons.card} size={20} />{t('Card')}{due > 0 && ` ${money(due)}`}</button>}
+      <div class="ways">
         {at >= 0 ? <>
           <button class="btn soft" onClick={() => receipt({ ...draft, status: 'open' } as Order, at)}>{t('Receipt')}</button>
           <button class="btn soft" onClick={() => approve(t('Owner PIN to undo the payment'), undo)}>{t('Undo payment')}</button>
         </> : <>
           {shop.qr && <button class="btn soft" disabled={!due} onClick={() => pay('qr')}><Icon d={icons.qr} size={20} />QR</button>}
           {cards && <button class="btn soft" disabled={!due} aria-label={t('Gift card')} onClick={() => setSheet(<PayCard part={{ amount: due, guest: byAmount ? undefined : sel }} />)}><Icon d={icons.gift} size={20} /><span class="wide-only">{t('Gift card')}</span></button>}
-          <button class="btn" disabled={!due} onClick={() => pay('cash')}><Icon d={icons.cash} size={20} />{t('Cash')}{due > 0 && ` ${money(due)}`}</button>
+          <button class={card ? 'btn soft' : 'btn'} disabled={!due} onClick={() => pay('cash')}><Icon d={icons.cash} size={20} />{t('Cash')}{due > 0 && !card && ` ${money(due)}`}</button>
         </>}
       </div></div>
     </div>

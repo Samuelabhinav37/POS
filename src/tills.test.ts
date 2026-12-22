@@ -7,7 +7,7 @@ import type { Order, Shop } from './db'
 import { catchUp } from './settle'
 
 // Three tills in one program, each with a database and a copy of the code of its own, and a server that decides like the real one
-const shop: Shop = { kind: 'restaurant', name: 'Corner', address: '', qr: '', taxRate: 0, paper: 58, kitchen: true, printer: 'none' }
+const shop: Shop = { kind: 'restaurant', name: 'Corner', address: '', qr: '', taxRate: 0, paper: 58, kitchen: true, printer: 'none', cards: { account: 'ready', readers: [{ id: 'tmr_1', name: 'Counter' }] } }
 type Row = { seq: number; at: number; device: string; body: string }
 const server = () => {
   const data = new Map<string, Row & { t: string; k: string }>()
@@ -32,7 +32,7 @@ type Server = ReturnType<typeof server>
 async function till(name: string, s: Server) {
   vi.resetModules()
   ;(Dexie.dependencies as { indexedDB: IDBFactory }).indexedDB = new IDBFactory()
-  const [{ db, saveShop }, orders, rows, tables, cards, kitchen, me] = await Promise.all([import('./db'), import('./orders'), import('./rows'), import('./tables'), import('./gift-cards'), import('./kitchen'), import('./till')])
+  const [{ db, saveShop }, orders, rows, tables, cards, kitchen, me, bank] = await Promise.all([import('./db'), import('./orders'), import('./rows'), import('./tables'), import('./gift-cards'), import('./kitchen'), import('./till'), import('./cards')])
   await db.open()
   me.setHere(name, true)
   await rows.begin({ shop: 's', key: name, email: 'a@b.co', orders: 0, fresh: name === 'A', name, bill: 0 })
@@ -42,7 +42,7 @@ async function till(name: string, s: Server) {
   const push = async (lost = false) => { const b = await rows.nextBatch(); if (!b) return false; const { not, ok, seq } = s.take(name, b.rows); if (!lost) await rows.took(b, not, seq, ok); return !lost }
   const sync = async () => { await pull(); while (await push()); }
   const open = async (id: string) => orders.draftOf((await db.orders.get(id))!)
-  return { name, db, orders, tables, cards, kitchen, pull, push, sync, open }
+  return { name, db, orders, tables, cards, kitchen, bank, pull, push, sync, open }
 }
 type Till = Awaited<ReturnType<typeof till>>
 const line = (id: string, qty = 1) => ({ key: id, itemId: id, name: id, price: 100, qty, picks: [] })
@@ -179,15 +179,29 @@ for (let round = 0; round < ROUNDS; round++) test(`three tills at random, ${SEED
   const online = [true, true, true], paid: number[] = [], items = ['soup', 'beer', 'cake']
   let amount = 0
   const got = (n: number) => { paid.push(n); amount += n }, pay = (n: number) => ({ ...cash(n), given: 1000_000 + paid.length }) // no two alike
+  // What the bank decided about each card, told to whichever till asks, once or more often
+  const bank = new Map<string, boolean>()
+  const ask = async (t: Till, id: string) => {
+    const c = await t.db.charges.get(id)
+    if (!c) return
+    if (!bank.has(id)) { bank.set(id, rnd(4) > 0); if (bank.get(id)) amount += c.amount }
+    if (bank.get(id)) await t.bank.chargeDone(c, { state: 'done', amount: c.amount, brand: 'visa', last4: '4242' }, shop); else await t.bank.chargeOver(c)
+  }
   for (let step = 0; step < 60; step++) {
     vi.setSystemTime(clock += 1000)
     const i = rnd(3), t = tills[i], list = await t.db.orders.where('status').equals('open').toArray(), o = list.length ? list[rnd(list.length)] : undefined
-    const act = rnd(12), more = () => line(items[rnd(3)], 1 + rnd(2))
+    const act = rnd(14), more = () => line(items[rnd(3)], 1 + rnd(2))
     if (act < 2) online[i] = !online[i]
     else if (act < 4 || !o) await t.orders.sendToKitchen({ type: 'table', table: String(1 + rnd(5)), lines: [more()] })
     else {
+      if (o.charge) { // nothing else gets at it; another till may take it over
+        await t.bank.adoptCharge(o)
+        if (act < 9) await ask(t, o.charge.id)
+        continue
+      }
       const d = await t.open(o.id), due = sum(o.lines) - t.orders.paidOf(o)
-      if (o.payments?.length || act === 4) {
+      if (act >= 12) { if (due > 0) await t.bank.startCharge(d, shop, rnd(2) && due > 100 ? { amount: 100, guest: rnd(9) } : undefined) }
+      else if (o.payments?.length || act === 4) {
         if (due <= 0) continue
         if (due > 100 && rnd(2)) { await t.orders.payOrder(d, pay(100), shop, undefined, { guest: rnd(9) }); got(100) } else { await t.orders.payOrder(d, pay(due), shop, undefined, o.payments?.length ? {} : undefined); got(due) }
       } else if (act < 8) { const l = more(); await t.orders.sendToKitchen({ ...d, lines: t.orders.setQty([...d.lines.filter((y) => y.key !== l.key), { ...l, qty: l.qty + (d.lines.find((y) => y.key === l.key)?.qty ?? 0) }], '', 0) }) }
@@ -195,15 +209,19 @@ for (let round = 0; round < ROUNDS; round++) test(`three tills at random, ${SEED
       else if (act === 9) await t.orders.deleteOpen(o.id)
       else if (act === 10) await t.tables.moveOrder(o.id, String(1 + rnd(5)))
       else if (o.clash) { if (rnd(2)) await t.tables.putTogether(o.id).catch(() => {}); else await t.tables.keepBoth(o.id) }
-      else { const other = list.find((y) => y.id !== o.id && !y.payments?.length); if (other) await t.tables.joinOrders(o.id, other.id) }
+      else { const other = list.find((y) => y.id !== o.id && !y.payments?.length && !y.charge); if (other) await t.tables.joinOrders(o.id, other.id) }
     }
     if (online[i]) { await t.pull(); if (rnd(5)) await t.sync(); else await t.push(!!rnd(2)) }
   }
-  await settleAll(tills)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  for (let i = 0; i < 3; i++) { for (const t of tills) { for (const o of await t.db.orders.where('status').equals('open').toArray()) if (i) await t.bank.adoptCharge(o); for (const c of await t.db.charges.toArray()) await ask(t, c.id) } await settleAll(tills) }
   const all = await agree(tills)
-  const payments = all.orders.flatMap((o) => o.payments ?? [])
+  const byCard = all.orders.flatMap((o) => o.payments ?? []).filter((p) => p.charge)
+  expect(byCard.map((p) => p.charge).sort()).toEqual([...bank].filter(([, ok]) => ok).map(([id]) => id).sort()) // each card once, whoever wrote it down
+  expect(all.orders.filter((o) => o.charge)).toEqual([])
+  const payments = all.orders.flatMap((o) => o.payments ?? []).filter((p) => !p.charge)
   expect(payments.map((p) => p.given! - 1000_000).sort((a, b) => a - b)).toEqual(paid.map((_, i) => i))
-  expect(payments.reduce((s, p) => s + p.amount, 0)).toBe(amount)
+  expect([...payments, ...byCard].reduce((s, p) => s + p.amount, 0)).toBe(amount)
   expect(payments.length).toBe(paid.length)
   for (const o of all.orders) if (o.status === 'paid') expect(o.payments!.reduce((s, p) => s + p.amount, 0)).toBe(sum(o.lines))
   const bills = all.orders.flatMap((o) => o.billNo ?? []), numbers = all.orders.map((o) => `${o.day}${o.till ?? ''}${o.token}`)
