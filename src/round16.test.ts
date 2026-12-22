@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { about, makeBackup, noteBackup, readBackup, restoreBackup } from './backup'
 import { clock, firstFree, fromTime, isFree, saveBooking } from './bookings'
 import { chosenOf, openOptions } from './choices'
-import { db, saveShop, type Booking, type Item, type Shop } from './db'
+import { db, getShop, saveShop, type Booking, type Item, type Shop } from './db'
 import { addLine, atHome, countStock, emptyDraft, holdOrder, kitchenDelta, leaveOrder, payOrder, priceLines, sendToKitchen, type Draft } from './orders'
 import { listOf, picksOf, removeItem, saveItem, setPrice, stockOf } from './sizes'
 import { fits, joinOrders, moveOrder, newTable, startTables } from './tables'
@@ -50,6 +50,12 @@ test('a restore that fails halfway leaves the device as it was', async () => {
   b.tables.orders = [{ id: {} as never }]
   await expect(restoreBackup(b)).rejects.toThrow()
   expect(await db.items.count()).toBe(2)
+})
+
+test('a shop saved by the first version gets what is missing, once and for good', async () => {
+  await db.kv.put({ key: 'shop', value: { name: 'Corner', address: '', upi: 'x@bank', gst: false, lang: 'en', paper: 58, kitchen: true, printer: 'none' } })
+  expect(await getShop()).toMatchObject({ name: 'Corner', paper: 58, kind: 'cafe', taxRate: 0, qr: '' })
+  expect(about(readBackup(JSON.stringify(await makeBackup()))).name).toBe('Corner') // was refused as damaged
 })
 
 // Tables

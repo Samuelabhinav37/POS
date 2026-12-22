@@ -67,3 +67,21 @@ test('change the kind of shop: items and an open order stay', async ({ page }) =
   await nav.getByRole('button', { name: 'Orders' }).click()
   await expect(page.locator('.page')).toContainText('$7.08')
 })
+
+test('settings open for a shop saved by the first version', async ({ page }) => {
+  await setUp(page)
+  await page.evaluate(() => new Promise<void>((done) => {
+    const open = indexedDB.open('pos')
+    open.onsuccess = () => {
+      const kv = open.result.transaction('kv', 'readwrite').objectStore('kv')
+      kv.put({ key: 'shop', value: { name: 'Corner Café', address: '', upi: '', gst: false, lang: 'en', paper: 58, kitchen: true, printer: 'none' } }).onsuccess = () => { open.result.close(); done() }
+    }
+  }))
+  await page.reload()
+  if (phone()) await b(page, 'Menu').click()
+  await settings(page)
+  await part(page, 'Payments')
+  await expect(page.locator('.pane').getByLabel('Sales tax')).toHaveValue('0')
+  await part(page, 'Your shop')
+  await expect(b(page, 'Café')).toHaveAttribute('aria-pressed', 'true')
+})

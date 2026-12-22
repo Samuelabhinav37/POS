@@ -105,5 +105,17 @@ db.version(3).stores({ items: 'id, sort, code' }).upgrade((tx) => tx.table<Item>
 db.version(4).stores({ refunds: 'id, orderId, day', moves: '++id, itemId, day', cash: 'id, day' })
 db.version(5).stores({ items: 'id, sort, code, of', bookings: 'id, day, staff' })
 
-export const getShop = async () => (await db.kv.get('shop'))?.value as Shop | undefined
+export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
+// A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.
+export async function getShop(): Promise<Shop | undefined> {
+  const old = (await db.kv.get('shop'))?.value as Partial<Shop> | undefined
+  if (!old) return
+  const known = Object.fromEntries(Object.entries(old).filter(([, v]) => v !== undefined && v !== null))
+  const shop: Shop = { ...blankShop, ...known }
+  if (!['cafe', 'restaurant', 'shop', 'salon'].includes(shop.kind)) shop.kind = blankShop.kind
+  if (!['bluetooth', 'system', 'none'].includes(shop.printer)) shop.printer = blankShop.printer
+  if (!Number.isFinite(shop.taxRate)) shop.taxRate = blankShop.taxRate
+  if ((Object.keys(blankShop) as (keyof Shop)[]).some((k) => shop[k] !== old[k])) await saveShop(shop)
+  return shop
+}
 export const saveShop = (shop: Shop) => db.kv.put({ key: 'shop', value: shop })

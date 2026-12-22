@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { OpenBackup } from './backup-view'
-import { db, saveShop, type Item, type Kind, type Shop } from './db'
+import { blankShop as blank, db, saveShop, type Item, type Kind, type Shop } from './db'
 import { t } from './i18n'
 import { starterMenu, toCents, toRate, validQr } from './menu'
 import { servesFood } from './orders'
@@ -8,7 +8,6 @@ import { connectPrinter, hasBluetooth, printRows } from './print/run'
 import { saveItem } from './sizes'
 import { Icon, icons, Switch, Top } from './ui'
 
-const blank: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 export const kinds: [Kind, string][] = [['cafe', 'Café'], ['restaurant', 'Restaurant'], ['shop', 'Shop'], ['salon', 'Salon']]
 
 export const Field = ({ label, value, onInput, placeholder = label, before, after, options, focus, ...rest }:
