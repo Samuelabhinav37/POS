@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How we survive the big POS companies</title>
+<style>
+@font-face{font-family:"Noto Sans";src:url(../../src/fonts/noto-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Marcellus";src:url(../../src/fonts/marcellus-latin-400-normal.woff2) format("woff2")}
+:root{--page:#fff;--ink:#111;--quiet:#5d6067;--line:#dadde2;--fill:#f2f3f5;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--page:#0f0f10;--ink:#f3f3f3;--quiet:#a3a5ab;--line:#303136;--fill:#1b1b1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "Noto Sans",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:64px 24px 96px}
+h1,h2{font-family:"Marcellus",Georgia,serif;font-weight:400;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:44px;margin-bottom:32px}
+h2{font-size:28px;margin:72px 0 20px;scroll-margin-top:24px}
+p,ul,ol{max-width:68ch;margin:0 0 16px}
+li{margin-bottom:8px}
+a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--quiet)}
+nav{columns:2;column-gap:40px;border-block:1px solid var(--line);padding:20px 0;font-size:15px}
+nav a{display:block;padding:4px 0;text-decoration:none}nav a:hover{text-decoration:underline}
+.t{overflow-x:auto;margin:20px 0 24px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600}td:first-child{font-weight:600}
+.n td:not(:first-child),.n th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){main{padding-top:36px}h1{font-size:34px}nav{columns:1}}
+@media print{h2{break-after:avoid}tr{break-inside:avoid}}
+</style></head><body><main>
+<h1>How we survive the big POS companies</h1>
+
+<p>We cannot win on hardware, sales teams or bank deals. We can win small shops that do more than one thing: the café that sells bags of beans, the salon that sells shampoo, the bakery with a shelf of gifts. The big companies make those owners pick one kind of shop, pay extra for stock, or wait weeks to open.</p>
+<p>Our base is good, and stock is recorded the way Walmart does it. But we have not yet earned that promise. Our own app also locks features to the kind of shop, does not track ingredients, connects to no bookkeeping, and has never taken a real card.</p>
+<p>So the order is: make it safe to sell, open up the shop types, then stock and bookkeeping. Online ordering, several branches and an app store come later.</p>
+<p>Written 22 December 2026. Where a sentence is my own judgement and not a source, it says so.</p>
+
+<nav aria-label="Contents">
+<a href="#rivals">The five companies</a><a href="#onboarding">Setup and first day</a><a href="#stock">Stock</a><a href="#money">Card payments and price</a><a href="#books">Bookkeeping and other apps</a><a href="#kitchen">Kitchen</a><a href="#reports">Reports</a><a href="#screens">Simple screens</a><a href="#bridge">One app for three kinds of shop</a><a href="#walmart">What to take from the giants</a><a href="#stacks">How they are built</a><a href="#audit">Our audit</a><a href="#users">Who we sell to</a><a href="#pitch">Our selling point</a><a href="#feasible">Feasibility</a><a href="#plan">Plan</a><a href="#unknown">Not checked</a>
+</nav>
+
+<h2 id="rivals">The five companies</h2>
+<div class="t"><table>
+<tr><th>Company</th><th>What it is best at</th><th>Where it leaves room</th></tr>
+<tr><td>Toast</td><td>Restaurants. About 189,000 locations, up 21% in a year, <a href="https://www.morningstar.com/news/business-wire/20261103632656/toast-announces-third-quarter-2026-financial-results">third quarter 2026</a></td><td>Own hardware and contracts. In October the <a href="https://ftc.gov/news-events/news/press-releases/2026/10/ftc-states-take-action-against-toast-inc-over-hidden-unauthorized-fees-deceptive-subscription">FTC, seven states and two California local offices sued</a> over hidden fees, hard cancelling and support promises. These are claims, not yet decided, and Toast disputes them</td></tr>
+<tr><td>Square</td><td>Fastest to start, for almost any small shop. Free plan</td><td>Works in modes. Its help page says you <a href="https://squareup.com/help/us/en/article/8458-use-modes-with-square-point-of-sale">cannot combine features from several modes</a>, you must switch. Ingredient stock needs another paid app</td></tr>
+<tr><td>Shopify</td><td>One stock count for the website and the store</td><td>Made for shops with a website. No kitchen or tables of its own that I found</td></tr>
+<tr><td>Lightspeed</td><td>Deep shop stock: orders to suppliers, part deliveries, true cost</td><td>From $89 a month. It <a href="https://www.sec.gov/Archives/edgar/data/0001823306/000182330626000051/earningsreleasefy27q2.htm">sold its US restaurant business</a> in April 2026 and is moving to bigger stores</td></tr>
+<tr><td>Clover</td><td>Being everywhere</td><td>Its <a href="https://www.clover.com/pricing">own page</a> says plans cannot be cancelled for a refund and the device does not work with another card company. Sales grew only 1% last quarter</td></tr>
+</table></div>
+<p>Clover did not become an all-rounder by having the best software. It started in 2010, was bought by the card processor First Data in 2012, then added its own range of devices and an app store in 2014, and was sold through banks such as Bank of America and PNC (<a href="https://en.wikipedia.org/wiki/Clover_Network">history</a>). Three things carried it: devices, other people's apps, and banks. We can copy only the middle one, and only once we have shops that make it worth a developer's time.</p>
+
+<h2 id="onboarding">Setup and first day</h2>
+<div class="t"><table>
+<tr><th>Company</th><th>How a shop gets going</th></tr>
+<tr><td>Toast</td><td>On your own: <a href="https://support.toasttab.com/en/article/Self-Service-Guide">usually 14 days</a>, with 7 to 14 working days for the hardware. With a helper: <a href="https://support.toasttab.com/en/article/Remote-Onsite-Onboarding-Guide">4 to 6 weeks</a>. It has a checklist for what you bought, a test mode and a go-live day</td></tr>
+<tr><td>Square</td><td>Suggests a mode on first sign-in. Builds the menu from a <a href="https://squareup.com/help/us/en/article/6424-create-menus-with-square-for-restaurants">file, photo or web address</a>, most within a day, and copies menus from Toast, Clover and DoorDash</td></tr>
+<tr><td>Shopify</td><td>A <a href="https://help.shopify.com/en/manual/intro-to-shopify/shopify-pos-launch-checklist">checklist of six steps</a>: address, payments, app, tap to pay, a $1 test sale, hardware. Items come from a spreadsheet</td></tr>
+<tr><td>Lightspeed</td><td>Items from a spreadsheet or straight from supplier catalogues</td></tr>
+<tr><td>Us</td><td>Three steps with a ready menu and 336 ready-made items. Faster than all of them for a new shop, but nothing for a shop that already has a menu somewhere else</td></tr>
+</table></div>
+<p>The lesson: a new shop needs a good guess, a switching shop needs its own menu. We have only the first. Taking in a spreadsheet, then a photo of the menu, is the biggest gap in setup. After that, a short list on the main screen: add your items, sell one for $1, connect cards, invite staff.</p>
+
+<h2 id="stock">Stock</h2>
+<div class="t"><table>
+<tr><th>Question</th><th>How the best do it</th><th>Us today</th></tr>
+<tr><td>What is here</td><td>Shopify splits stock into <a href="https://help.shopify.com/en/manual/inventory-and-locations/fundamentals/inventory-states">available, promised, unusable and on its way</a></td><td>One number. Fine until we sell online or order from suppliers</td></tr>
+<tr><td>Why it changed</td><td>A line for every sale, delivery, loss and count</td><td>Same. Every change goes through one place and leaves a line</td></tr>
+<tr><td>What to order</td><td>Lightspeed: reorder point, amount, and a forecast on higher plans</td><td>Shopping list by supplier, with warning level and amount. No forecast</td></tr>
+<tr><td>What arrived</td><td>Lightspeed takes <a href="https://www.lightspeedhq.com/pos/retail/purchase-orders/">part deliveries</a> and keeps track of the rest</td><td>Only "It all arrived"</td></tr>
+<tr><td>What it cost</td><td>Toast reads <a href="https://support.toasttab.com/en/article/xtraCHEF-101">supplier bills from a photo</a> and updates the cost of each dish. Lightspeed adds shipping to the cost</td><td>Cost typed by hand, not changed by a delivery</td></tr>
+<tr><td>What went into a dish</td><td>Toast, on its top stock plan. Square has <a href="https://squareup.com/help/us/en/article/8629-beta-track-ingredient-costs-with-square-recipes">recipe costs in beta</a>; full ingredient stock is a separate app from $139 a month</td><td>Nothing. A latte takes no milk</td></tr>
+<tr><td>Is the count right</td><td>Guided counts by shelf or group</td><td>One item at a time</td></tr>
+<tr><td>Changing many items</td><td>Spreadsheet and bulk edit</td><td>One by one</td></tr>
+</table></div>
+<p>Counting matters more than any clever feature. A study of about 370,000 stock records at one big retailer found <a href="https://econpapers.repec.org/RePEc:inm:ormnsc:v:54:y:2008:i:4:p:627-641">65% were wrong</a>. So our answer should be "count these 10 today" and not a yearly stock take.</p>
+<p>My advice on ingredients: only track the ones that cost money or run out, such as milk, beans, cheese and meat. Asking a café to weigh salt is how these features get abandoned.</p>
+
+<h2 id="money">Card payments and price</h2>
+<p>We use Stripe. The shop has its own Stripe account, the money never passes through us, and Stripe covers losses. That is the right setup for a small software company. Fees for one sale in person:</p>
+<div class="t"><table class="n">
+<tr><th>Rate</th><th>$6 sale</th><th>$15 sale</th><th>$40 sale</th><th>$100 sale</th></tr>
+<tr><td>Us, through Stripe, 2.7% + 5¢</td><td>21¢</td><td>46¢</td><td>$1.13</td><td>$2.75</td></tr>
+<tr><td>Clover, lowest, 2.3% + 10¢</td><td>24¢</td><td>45¢</td><td>$1.02</td><td>$2.40</td></tr>
+<tr><td>Shopify Basic and Lightspeed, 2.6% + 10¢</td><td>26¢</td><td>49¢</td><td>$1.14</td><td>$2.70</td></tr>
+<tr><td>Toast, 2.49% + 15¢</td><td>30¢</td><td>52¢</td><td>$1.15</td><td>$2.64</td></tr>
+<tr><td>Square Free, 2.6% + 15¢</td><td>31¢</td><td>54¢</td><td>$1.19</td><td>$2.75</td></tr>
+</table></div>
+<p>We are clearly cheaper only on small sales. That points to cafés, bakeries and corner shops, and away from salons and restaurants as a price argument. A café with 3,000 card sales of $6 a month pays $636 with us and $918 on Square Free, so $282 less before our own price.</p>
+<p>We earn nothing from payments today. I suggest one price, about $39 a month for each shop, with everything included and no contract. That café would still save about $243 a month. The number is untested; ask ten owners before fixing it. Leave the card fee alone at first, because "we add nothing to your card fee" is easy to believe and easy to check.</p>
+<p>Two limits come from being a web app. Tap to pay on a phone and cards without internet both <a href="https://docs.stripe.com/extensibility/terminal-for-pos-partners">need a real phone app</a>. Until then the shop buys a Stripe reader, about $299 according to a price tracker. We should say this openly, since Square starts at $59.</p>
+
+<h2 id="books">Bookkeeping and other apps</h2>
+<p>Shops want their totals in QuickBooks, not every receipt. Square's own link <a href="https://quickbooks.intuit.com/learn-support/en-us/help-article/manage-integrations/connect-manage-square-transactions-quickbooks/L0mBsyBTP_US_en_US">recommends a daily summary</a>. Ours should send one entry a day: sales by group, tax by rate, tips owed, gift cards sold as money owed, card fees, and cash over or short. We already have most of these numbers at closing.</p>
+<p>Intuit's <a href="https://developer.intuit.com/app/developer/qbo/docs/get-started/partner-faq">first partner level is free</a>, and sending data is not what it charges for. A public listing in its app store needs a paid level. Before the link exists, a clean daily summary file already helps every bookkeeper.</p>
+<p>Order of links, my judgement: QuickBooks, then a spreadsheet out and in, then online booking, then Xero, then delivery apps. Delivery comes last because each one has to approve us and the menus must stay equal on both sides.</p>
+
+<h2 id="kitchen">Kitchen</h2>
+<p>Toast's screen sends items to the right station, shows <a href="https://support.toasttab.com/en/article/KDS-All-Day-1493055871075">how many of each item are open in total</a>, <a href="https://support.toasttab.com/en/article/Item-Fire-by-Prep-Time">starts slow dishes first</a> so a table is ready together, and measures times. Square charges <a href="https://squareup.com/us/en/point-of-sale/restaurants/pricing">$20 to $30 a month for each kitchen screen</a>.</p>
+<p>Ours shows one list with waiting time, new and removed items, tick-off, undo and sound, and it is included. For a café that is enough. A bar and kitchen need two lists. Take three things in this order: stations, a total per item, and average time per order. Leave courses and timed starts to Toast; full-service restaurants are not our first customer.</p>
+<p>One real weakness: our kitchen tablet needs the internet to hear from the till. Paper tickets must stay as the backup.</p>
+
+<h2 id="reports">Reports</h2>
+<p>Toast opens on <a href="https://support.toasttab.com/en/article/How-to-Use-the-Toast-Reporting-Dashboard">four things</a>: net sales, labour cost, guests and best sellers, each against an earlier period. Shopify adds <a href="https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/inventory-reports">days of stock left</a> and which items bring in most of the money. Both also have long lists of reports that a small owner will rarely open.</p>
+<p>Our Today screen is calm but only says what happened. An owner asks four questions, and one screen can answer them:</p>
+<ol>
+<li>How are we doing? Sales today against the same day last week, up to the same hour.</li>
+<li>What makes money? Items by profit, not only by number sold.</li>
+<li>What needs me? "Milk runs out Thursday", "Muffins thrown away 9 times", "Drawer short $12".</li>
+<li>Does it add up? Cash, cards, tips, tax and fees for the bookkeeper.</li>
+</ol>
+<p>The third one is where we can be better than the big ones. It uses plain rules on data we already keep and needs no AI. Every line must lead to one button.</p>
+
+<h2 id="screens">Simple screens</h2>
+<ul>
+<li>One job on each screen, and the amount to pay always in the same place.</li>
+<li>Switch on only what the shop uses. An owner who never books should never see a calendar.</li>
+<li>Selling must work with no lesson. Judge it by time: a new person sells a coffee within a minute.</li>
+<li>Change a price or mark something sold out where you see it, without opening settings.</li>
+<li>The till sells, the owner's phone answers. Reports, prices and staff belong on the phone too.</li>
+</ul>
+<p>We follow most of this already. The missing part is the owner's phone: today a phone has to join as a full till to see anything.</p>
+
+<h2 id="bridge">One app for three kinds of shop</h2>
+<p>The three kinds differ less than they seem. All have an item, an order, a payment, a customer and a person who sold it. They differ in what happens to the item when it is sold:</p>
+<div class="t"><table>
+<tr><th>Item is</th><th>When sold</th><th>Brings with it</th><th>Example</th></tr>
+<tr><td>Counted</td><td>One less on the shelf</td><td>Barcode, sizes, supplier, counting</td><td>Bag of beans, shampoo, T-shirt</td></tr>
+<tr><td>Made</td><td>Its ingredients go down</td><td>Choices, kitchen screen, recipe cost</td><td>Latte, pizza</td></tr>
+<tr><td>Booked</td><td>Someone's time is used</td><td>Calendar, staff, minutes</td><td>Haircut, repair, class</td></tr>
+</table></div>
+<p>An item may be more than one. A hair colour is booked and also uses 60 g of dye. A gift box is made from three counted things. No kind of shop needs its own app, because the kind belongs to the item.</p>
+<p>So "What do you sell?" in setup should only choose what is switched on at the start. Add one booked item and the calendar appears. Add one made item and the kitchen screen appears. Tables stay a switch of their own.</p>
+<p>Today we do the same thing as Square. Minutes for a booking show only in a salon, sizes only in a shop, and the kitchen only for food. The good news is that the shop kind is asked about in roughly 35 places in the code, and items, orders and stock are already shared. This is a change of rules, not a rebuild.</p>
+
+<h2 id="walmart">What to take from the giants</h2>
+<div class="t"><table>
+<tr><th>Who</th><th>What they do</th><th>For us</th></tr>
+<tr><td>Walmart</td><td>Every stock change becomes <a href="https://www.confluent.io/blog/walmart-real-time-inventory-management-using-kafka/">one common kind of event</a> in a list that adds up, handled in order for each item and store</td><td>Have it: one list of changes, one server object for each shop. Keep every new feature on it</td></tr>
+<tr><td>Walmart</td><td>Tells staff <a href="https://www.supplychaindive.com/news/walmart-AR-adoption-vizpick/630003/">which box to move next</a>, on a phone</td><td>Small daily jobs: count these, order this, check that</td></tr>
+<tr><td>Shopify</td><td>Holds an item while the card is being paid, then takes it off for good. <a href="https://shopify.engineering/scaling-inventory-reservations">Hold and count now live in one database</a>, so they cannot disagree</td><td>Needed once we sell online. Same for gift cards, where we already do it</td></tr>
+<tr><td>Shopify</td><td>Ran the old and new system side by side, then switched small shops first</td><td>New versions go to our own test shop, then a few, then all</td></tr>
+<tr><td>Target</td><td>Each store <a href="https://tech.target.com/blog/meet-targets-stores-deployment-interface-that-realizes-distributed-edge-computing-at-retail-scale">keeps working without the internet</a></td><td>Have it, except cards and the kitchen tablet</td></tr>
+<tr><td>Toast</td><td>Salespeople do better <a href="https://www.saastr.com/the-top-10-strategies-toasts-cro-uses-to-crush-quotas">once a town has many Toast restaurants</a></td><td>Win one neighbourhood first, not the whole country</td></tr>
+<tr><td>Square</td><td>Free to start, no call with a salesperson</td><td>Let anyone sell for real before asking for an account. We do</td></tr>
+</table></div>
+<p>Leave the rest: Kafka, hundreds of services, RFID and robots solve problems that start at thousands of stores.</p>
+
+<h2 id="stacks">How they are built</h2>
+<div class="t"><table>
+<tr><th>Company</th><th>Built with</th></tr>
+<tr><td>Toast</td><td>Android devices of its own, Java and Kotlin services on Amazon's cloud, a hub inside the restaurant</td></tr>
+<tr><td>Square</td><td>Native iPhone and Android apps, Java and Kotlin behind them</td></tr>
+<tr><td>Shopify</td><td>Ruby on Rails and MySQL. The till moved from React Native to Swift and Kotlin in 2026</td></tr>
+<tr><td>Lightspeed</td><td>iPad app, Python and Java on Google's cloud</td></tr>
+<tr><td>Clover</td><td>Its own version of Android, Java</td></tr>
+<tr><td>Us</td><td>One web app in TypeScript that keeps its data on the device, and one small Cloudflare server object for each shop</td></tr>
+</table></div>
+<p>Sources are in our <a href="2026-12-20-tech-stack-global.md">earlier notes</a>. Only public material was read; their product code is private. They need big teams mostly because of their own devices and native apps. Ours is one codebase for every screen, which one or two people can run. The price is weaker printing on iPad, no tap to pay and no cards offline.</p>
+
+<h2 id="audit">Our audit</h2>
+<p>I read the code and ran the checks. Types pass, all 276 logic tests pass, the packages we ship have no known security holes, and the live site answers. I did not run the screen tests again.</p>
+<div class="t"><table>
+<tr><th>Area</th><th>State</th><th>Good</th><th>Missing</th></tr>
+<tr><td>Selling</td><td>Strong</td><td>Fast, works offline, split bills, refunds, tips, coupons, gift cards</td><td>Deposits</td></tr>
+<tr><td>Setup</td><td>Good</td><td>Three steps, ready menu</td><td>Bringing in an existing menu</td></tr>
+<tr><td>Stock</td><td>Half</td><td>Sound records, supplier list, waste</td><td>Ingredients, part deliveries, guided counts, bulk changes, stock value</td></tr>
+<tr><td>Card payments</td><td>Untested</td><td>Careful code against charging twice</td><td>Has only met a pretend Stripe</td></tr>
+<tr><td>Tax</td><td>Weak</td><td>One rate, or no tax for an item</td><td>Different rates for alcohol, groceries and hot food</td></tr>
+<tr><td>Theft control</td><td>Weak</td><td>PINs, owner approval, blind cash count</td><td>A deleted order leaves no trace</td></tr>
+<tr><td>Bookkeeping</td><td>Weak</td><td>File with every receipt</td><td>Daily summary, tax report, QuickBooks</td></tr>
+<tr><td>Reports</td><td>Half</td><td>Clear Today screen, up to 30 days</td><td>Comparison, profit by item, advice, any dates</td></tr>
+<tr><td>Kitchen</td><td>Good for a café</td><td>Screen, paper, undo</td><td>Stations, totals, times</td></tr>
+<tr><td>Bookings</td><td>Half</td><td>Calendar by person</td><td>Online booking, reminders, no-show deposit</td></tr>
+<tr><td>Links to other apps</td><td>None</td><td></td><td>Everything</td></tr>
+<tr><td>Running it as a business</td><td>None</td><td>One private space for each shop</td><td>Billing, terms and privacy, error alerts, help, a way to contact owners</td></tr>
+</table></div>
+<p>Three limits will matter as we grow. Two people editing the same item at once lose one of the edits, because the last one wins. A new till downloads the shop's whole history, which took 3 seconds with 10,000 orders and will grow. All sign-ins pass through a single server object, which is fine for the first hundreds of shops.</p>
+<p>Also, one email means one shop, the email cannot be changed, and the day ends at midnight, which is wrong for a bar.</p>
+
+<h2 id="users">Who we sell to</h2>
+<p>First: independent cafés and bakeries with one location that also sell things from a shelf. Small sales make our card cost lowest, they use both "made" and "counted", and one owner decides. This is my judgement, not yet tested with owners.</p>
+<p>Second: salons that sell products, once online booking exists. That market is crowded: <a href="https://biz.booksy.com/comparison/fresha">Booksy lists $29.99 a month</a>, and Fresha and GlossGenius are close. Without booking and reminders we would lose there.</p>
+<p>Not now: full-service restaurants, chains, large stores, bars.</p>
+<ol>
+<li>Walk one neighbourhood and set up five cafés by hand. Stay for their first busy morning.</li>
+<li>Offer to move their menu for them. In a 400-shop survey, owners switched for <a href="https://www.digitaltransactions.net/?p=6704">missing features 34%, bad support 27%, price 26%</a>.</li>
+<li>Meet local bookkeepers. Each one looks after many shops, and a clean daily summary makes their work easier.</li>
+<li>Then honest pages for "Square for a café that sells retail" and "leave Toast", with a fee calculator.</li>
+</ol>
+
+<h2 id="pitch">Our selling point</h2>
+<p><strong>One till for everything you sell. Open today, on the tablet you have. One price, leave any time.</strong></p>
+<div class="t"><table>
+<tr><th>Promise</th><th>Can we say it today?</th></tr>
+<tr><td>Open today on your own device</td><td>Yes for cash and payment links. Cards wait for the real Stripe test and a reader</td></tr>
+<tr><td>Works without internet</td><td>Yes, except cards and the kitchen tablet</td></tr>
+<tr><td>No contract, take your data with you</td><td>Nearly. Backup works, but an easy file of items and customers is needed</td></tr>
+<tr><td>Food, shelf and bookings in one</td><td>No, features are tied to shop kind</td></tr>
+<tr><td>Stock and kitchen screen included</td><td>Kitchen yes. Stock only for counted things</td></tr>
+<tr><td>A real person helps</td><td>Only for as many shops as we can really answer</td></tr>
+</table></div>
+
+<h2 id="feasible">Feasibility</h2>
+<p>The software is the easy part. A small team can run it: each shop has its own space, so one busy shop does not slow another, and running costs are low. At $39, 100 shops bring in $3,900 a month and 500 bring in $19,500, before support, tax and refunds.</p>
+<p>What can sink it is support. A till that fails at 8 in the morning needs an answer in minutes. <a href="https://loyverse.com/en-us/about">Loyverse</a> shows that software without own hardware can spread widely; it says over a million businesses have signed up. It also gives its basic till away, so a plain till is worth nothing. Owners will pay for stock, bookkeeping and help.</p>
+<p>Stop and rethink if, after 30 days, fewer than three of the first five cafés use it for most of their sales, or if a shop needs more than an hour of our help a month after its first month.</p>
+
+<h2 id="plan">Plan</h2>
+<ol>
+<li>Safe to sell: real Stripe test, a record of deleted orders, several tax rates, error alerts, terms and privacy, sign-in emails for everyone.</li>
+<li>One app for every shop: counted, made and booked items, with features that appear when used.</li>
+<li>Move in: items from a spreadsheet, change many at once, then a menu from a photo.</li>
+<li>First five cafés. What they say may change everything below.</li>
+<li>Bookkeeping: daily summary and tax report, then QuickBooks.</li>
+<li>Stock: ingredients, part deliveries that update cost, "count these 10 today".</li>
+<li>Reports: against last week, profit by item, "what needs me", on the owner's phone.</li>
+<li>Billing, once shops want to stay.</li>
+<li>Later: online booking, kitchen stations, phone app for tap to pay, several branches, online ordering.</li>
+</ol>
+
+<h2 id="unknown">Not checked</h2>
+<ul>
+<li>No shop owner was asked. The choice of cafés and the $39 price are guesses until then.</li>
+<li>I did not use the rivals' apps. This comes from their help pages, prices, company reports and news.</li>
+<li>Many pages were read as search summaries. I opened the FTC, Intuit, Shopify checklist, Shopify engineering, Square modes and Square price pages directly. Check any other number before using it in marketing.</li>
+<li>Prices change and leave out keyed-in cards, foreign cards and special deals. Clover's rate is its lowest advertised one.</li>
+<li>The Stripe reader price is from a tracker and not from Stripe.</li>
+<li>Tax and gift card rules need an accountant.</li>
+</ul>
+</main></body></html>
