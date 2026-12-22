@@ -1,5 +1,6 @@
 import { chosenOf } from './choices'
 import { db, type Discount, type Item, type Move, type Order, type OrderLine, type OrderType, type Payment, type Refund, type RefundLine, type Shop, type SplitBy } from './db'
+import { tellKitchen } from './kitchen'
 import { money } from './menu'
 import { US, priceCart } from '../shared/money/price'
 
@@ -126,6 +127,7 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
     }
     await db.orders.put(next)
     await moveStock(o.lines, d.lines, now)
+    await tellKitchen(next, now)
     return next
   }
   const day = dayOf(now)
@@ -138,8 +140,9 @@ async function upsertOpen(d: Draft, now: Date): Promise<Order> {
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, db.moves, async () => {
+  db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
     const o = await upsertOpen(d, now)
+    await tellKitchen(o, now, { newNote: noteIsNew(o) })
     const sent = { sent: sentAll(o.lines), sentNote: o.note }
     await db.orders.update(o.id, sent)
     return { order: { ...o, ...sent }, delta: kitchenDelta(o), newNote: noteIsNew(o) }
@@ -147,8 +150,8 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
-export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>, now = new Date(), part?: { guest?: number }) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings], async () => {
+export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }) =>
+  db.transaction('rw', [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets], async () => {
     const o = await upsertOpen(d, now)
     const bill = priceLines(o.lines, shop, o.discount)
     const tip = d.tip ?? 0
@@ -167,6 +170,7 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     const delta = kitchenDelta(o)
     const paid: Order = { ...o, day: dayOf(now), status: 'paid', paidAt: now.getTime(), billNo: String(seq), payments, bill, tip: (part ? payments.reduce((s, p) => s + (p.tip ?? 0), 0) : tip) || undefined, sent: sentAll(o.lines), sentNote: o.note }
     await db.orders.put(paid)
+    if (shop.kitchen) await tellKitchen(o, now, { newNote: noteIsNew(o) })
     if (o.booking) await db.bookings.update(o.booking, { status: 'paid', orderId: o.id })
     return { order: paid, delta, newNote: noteIsNew(o) }
   })
@@ -183,15 +187,16 @@ export const undoPart = (id: string, index: number, now = new Date()) =>
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
-export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, () => upsertOpen(d, now))
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => upsertOpen(d, now))
 
 export const deleteOpen = (id: string, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, db.moves, async () => {
+  db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'open') return
     if (o.payments?.length) throw new Error(LOCKED)
     await db.orders.delete(id)
     await moveStock(o.lines, [], now)
+    await tellKitchen({ ...o, lines: [] }, now)
   })
 
 export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, booking: o.booking, payments: o.payments, split: o.split })

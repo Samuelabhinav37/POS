@@ -9,6 +9,7 @@ import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { db, getShop, saveShop, type Order, type Shop } from './db'
 import { setMode } from './mode'
 import { t } from './i18n'
+import { Kitchen } from './kitchen-view'
 import { MenuTab, ItemEdit } from './menu-tab'
 import { Settings } from './settings'
 import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, LOCKED, type Draft } from './orders'
@@ -65,6 +66,8 @@ function Nav() {
   )
 }
 
+const kitchenUrl = () => new URLSearchParams(location.search).has('kitchen')
+
 export function App() {
   const [shop, setShopState] = useState<Shop | null>()
   const [tab, setTab] = useState<Tab>('Sell')
@@ -87,6 +90,7 @@ export function App() {
   const [floor, setFloor] = useState(0)
   const latest = useRef<Shop>(null!)
   const [note, setNote] = useState<{ text: string; undo?: () => void }>()
+  const [kitchen, setKitchen] = useState(kitchenUrl)
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
@@ -98,8 +102,9 @@ export function App() {
   const covered = screen.name !== 'tabs' || !!box || !!options
   useEffect(() => { if (covered && !history.state?.open) history.pushState({ open: true }, '') }, [screen, box, options])
   useEffect(() => {
-    addEventListener('popstate', pressBack)
-    return () => removeEventListener('popstate', pressBack)
+    const back = () => { setKitchen(kitchenUrl()); pressBack() }
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
   }, [])
 
   useEffect(() => { if (draft.lines.length) setLast(undefined) }, [draft.lines.length])
@@ -111,6 +116,7 @@ export function App() {
   }, [note])
 
   const scanned = async (raw: string) => {
+    if (kitchen) return
     if (screen.name === 'cash') return go({ ...screen, at: Date.now() }) // a scan here is not an amount
     if (!shop || box || options || !['tabs', 'scan', 'review'].includes(screen.name)) return
     if (screen.name !== 'scan' && tab !== 'Menu') { // anywhere but the menu, a scan is a sale
@@ -141,6 +147,20 @@ export function App() {
     }
   }
 
+  // On a computer in a window of its own, to drag onto the kitchen's monitor. Elsewhere, or when the browser blocks it, right here.
+  const openKitchen = () => {
+    if (matchMedia('(min-width:1080px) and (hover:hover) and (pointer:fine)').matches && window.open('?kitchen', 'kitchen', 'popup,width=1280,height=800')) return
+    history.pushState({ kitchen: true }, '', '?kitchen')
+    setKitchen(true)
+  }
+  const closeKitchen = () => {
+    if (window.opener) return window.close()
+    if (history.state?.kitchen) return history.back()
+    history.replaceState(null, '', location.pathname)
+    setKitchen(false)
+  }
+  if (kitchen) return <Safe onBack={() => location.reload()}><Kitchen onClose={closeKitchen} /></Safe>
+
   const page = (() => {
     switch (screen.name) {
       case 'review': return <div class="screen"><OrderPanel onBack={() => go({ name: 'tabs' })} /></div>
@@ -161,7 +181,7 @@ export function App() {
   const first = tab === 'Sell' && atHome(shop, draft)
 
   return (
-    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, moving, setMoving, section, setSection, layout, setLayout, floor, setFloor, toast: (text, undo) => setNote({ text, undo }) }}>
+    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, openKitchen, moving, setMoving, section, setSection, layout, setLayout, floor, setFloor, toast: (text, undo) => setNote({ text, undo }) }}>
       <div class="app" inert={!!page || sheet}>
         <Nav />
         <Safe key={tab} onBack={() => setTab('Sell')}>

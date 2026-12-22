@@ -1,14 +1,19 @@
+import type { ComponentChildren } from 'preact'
 import { useMemo, useRef, useState } from 'preact/hooks'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
+import { readyOrders, RECENT } from './kitchen'
 import { money } from './menu'
 import { dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
 import { billRows, how as paidHow, rowsToText, where } from './print/receipts'
-import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useWide } from './ui'
+import { Icon, icons, Stepper, Switch, Top, share, useApp, useLive, useNow, useWide } from './ui'
 
 export function OrdersTab() {
-  const { shop, draft, setDraft, setTab, go } = useApp()
+  const { shop, draft, setDraft, setTab, go, openKitchen } = useApp()
+  const now = useNow()
+  const tickets = useLive(() => db.tickets.where('at').above(Date.now() - RECENT).toArray())
+  const ready = readyOrders(tickets ?? [], now)
   const wide = useWide()
   const open = useLive(() => db.orders.where('status').equals('open').sortBy('createdAt'))
   const paid = useLive(async () => (await db.orders.where('day').equals(dayOf()).filter((o) => o.status === 'paid').sortBy('paidAt')).reverse())
@@ -34,16 +39,16 @@ export function OrdersTab() {
     [...new Set(o.payments!.map(paidHow))].join(' + '),
     ...(refunded?.has(o.id) ? [t('Refunded')] : []),
   ].join(', ')
-  const row = (o: Order, note: string, total: number, onClick: () => void) => (
+  const row = (o: Order, note: ComponentChildren, total: number, onClick: () => void) => (
     <button class="r" onClick={onClick}>
       <b class="num">#{o.token}</b>
-      <span class="grow">{o.lines.map((l) => (l.qty > 1 ? `${l.qty} ${l.name}` : l.name)).join(', ')}<small>{note}</small></span>
+      <span class="grow">{o.lines.map((l) => (l.qty > 1 ? `${l.qty} ${l.name}` : l.name)).join(', ')}<small>{ready.has(o.id) && <><b class="ready">{t('Ready')}</b>, </>}{note}</small></span>
       <span class="num">{money(total)}</span>
     </button>
   )
   return (
     <main class="page">
-      <Top title={t('Orders')} right={<label class="search"><Icon d={icons.search} size={18} /><input type="search" aria-label={t('Find a past order')} placeholder={t('Past orders')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label>} />
+      <Top title={t('Orders')} right={<><label class="search"><Icon d={icons.search} size={18} /><input type="search" aria-label={t('Find a past order')} placeholder={t('Past orders')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label>{shop.kitchen && <button class="btn sm soft" aria-label={t('Kitchen screen')} onClick={openKitchen}><Icon d={icons.chef} size={20} /><span class="wide-only">{t('Kitchen screen')}</span></button>}</>} />
       <div class="body halves">
         <section>
           <h2 class="sec">{t('Not paid')}</h2>

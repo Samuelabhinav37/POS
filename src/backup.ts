@@ -17,7 +17,7 @@ export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction(
 const shopIn = (b: Backup) => b.tables.kv.find((r) => r.key === 'shop')?.value as Shop | undefined
 export const about = (b: Backup) => ({ name: shopIn(b)!.name, at: b.at, items: b.tables.items.filter((i) => !i.of).length, orders: b.tables.orders.length })
 
-const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'] }
+const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'], tickets: ['token', 'at'] }
 
 // Every row is checked before anything on this device is touched
 export function readBackup(text: string): Backup {
@@ -25,7 +25,7 @@ export function readBackup(text: string): Backup {
   try { b = JSON.parse(text) } catch { throw new Error('This is not a backup file') }
   if (b?.app !== 'pos' || b.format !== 1 || typeof b.at !== 'number' || typeof b.tables !== 'object' || !b.tables) throw new Error('This is not a backup file')
   if (b.version > db.verno) throw new Error('This backup is from a newer version, update first')
-  // shortcut: rows go in as they are, right while version 5 is the oldest a backup can have; run the upgrades here once there is a version 6
+  if (b.version < 6) b.tables.tickets ??= [] // backups start at version 5; 6 only added this table
   const bad = () => { throw new Error('This backup is damaged') }
   for (const t of db.tables) {
     const rows = b.tables[t.name], key = t.schema.primKey.keyPath as string
@@ -38,6 +38,7 @@ export function readBackup(text: string): Backup {
     }
   }
   if (b.tables.orders.some((o) => !Array.isArray(o.lines) || (o.status === 'paid' && (!o.bill || !Array.isArray(o.payments))))) bad()
+  if (b.tables.tickets.some((k) => !Array.isArray(k.items))) bad()
   const shop = shopIn(b)
   if (!shop || typeof shop.name !== 'string' || !shop.name.trim() || !['cafe', 'restaurant', 'shop', 'salon'].includes(shop.kind) || !Number.isFinite(shop.taxRate)) bad()
   if (shop!.qr && !validQr(shop!.qr)) shop!.qr = ''

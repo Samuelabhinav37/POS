@@ -49,6 +49,9 @@ export type Order = {
   split?: SplitBy
   bill?: Priced // frozen at payment; paid orders never change
 }
+// What the kitchen screen shows. An order gets another ticket when more is sent after the first was finished.
+export type TicketItem = { key: string; name: string; picks: string[]; qty: number; done?: boolean; fresh?: boolean; gone?: boolean } // fresh = added later, gone = taken off the order
+export type Ticket = { id: string; orderId: string; token: number; type: OrderType; table?: string; note?: string; noteFresh?: boolean; at: number; doneAt?: number; items: TicketItem[] }
 // Paid orders never change: a refund is a record of its own that points at the order
 export type RefundLine = { key: string; itemId: string; name: string; qty: number; net: number; tax: number; cost?: number }
 export type Refund = { id: string; orderId: string; billNo: string; day: string; at: number; lines: RefundLine[]; tip: number; amount: number; method: 'qr' | 'cash'; reason: string; restocked: boolean }
@@ -90,6 +93,7 @@ export const db = new Dexie('pos') as Dexie & {
   moves: EntityTable<Move, 'id'>
   cash: EntityTable<CashMove, 'id'>
   bookings: EntityTable<Booking, 'id'>
+  tickets: EntityTable<Ticket, 'id'>
 }
 
 db.version(1).stores({
@@ -109,6 +113,7 @@ db.version(3).stores({ items: 'id, sort, code' }).upgrade((tx) => tx.table<Item>
 
 db.version(4).stores({ refunds: 'id, orderId, day', moves: '++id, itemId, day', cash: 'id, day' })
 db.version(5).stores({ items: 'id, sort, code, of', bookings: 'id, day, staff' })
+db.version(6).stores({ tickets: 'id, orderId, at' })
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
 // A shop saved by the first versions has no kind, tax rate or payment link. What is missing is filled in and saved, so a backup has it too.
