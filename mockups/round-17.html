@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 17 settings</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+/* settings */
+.set{flex:1;min-height:0;display:flex;flex-direction:column}
+.set-list .r{min-height:60px}
+.set-list .r > svg:first-child{flex:none}
+.set-list .r > .n{flex:1;min-width:0}
+.set-list .v{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--quiet)}
+.set-list .rows + .rows{margin-top:16px}
+.r > .in{flex:0 1 60%;min-width:0;height:48px;border:0;background:none;text-align:right;font:inherit;color:inherit;outline:0;border-radius:10px;padding:0 8px;margin-right:-8px}
+.r > .in:focus{box-shadow:inset 0 0 0 var(--edge-on) var(--ink)}
+.r > .in::placeholder{color:var(--quiet);opacity:1}
+.r > label,.r > .n{overflow-wrap:anywhere}
+.r > label{flex:none!important}
+.r .suf{margin-left:-6px;color:var(--quiet)}
+.r.bad{color:var(--danger)}
+.pane .rows + .rows,.pane .choose + .rows,.pane .rows + .btn{margin-top:16px}
+.pane .btn{margin-top:16px}
+.r .btn{margin:0}
+.r time{color:var(--quiet)}
+.tm{height:44px;border:0;border-radius:12px;background:var(--page);padding:0 12px;font:inherit;color:inherit}
+@media (min-width:760px){
+  .set{flex-direction:row;gap:24px;padding:0 24px 24px 8px}
+  .set-list{flex:0 0 280px;overflow-y:auto}
+  .set-list .rows,.set-list .rows + .rows{background:none;box-shadow:none;padding:0;margin-top:0}
+  .set-list .r{padding:0 14px;border:0;border-radius:14px;min-height:52px}
+  .set-list .r[aria-current]{background:var(--paper);box-shadow:inset 0 0 0 var(--edge) var(--tile-line);font-weight:500}
+  .set-list .v,.set-list .go{display:none}
+  .pane{flex:0 1 640px;min-width:0;overflow-y:auto}
+  .pane > .h{margin:12px 0 16px}
+}
+@media (max-width:759px){.set{overflow-y:auto;padding:0 var(--pad) 24px}.set-list{width:100%}}
+@media (min-width:760px) and (max-width:1000px){.set-list{flex-basis:200px}}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),kind0=q.get('s')
+const P={shop:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',print:'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',cash:'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',tables:'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',calendar:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',look:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 4v16M12 8h6M12 12h8M12 16h6',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6L6 18'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const KINDS={cafe:'Café',restaurant:'Restaurant',shop:'Shop',salon:'Salon'}
+if(!kind0){
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Settings</h1><div class="ctl">${Object.entries(KINDS).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const h=Math.min(innerHeight-180,(innerWidth-90)/(1440/900+390/844));for(const [id,w,H] of [['pc',1440,900],['ph',390,844]]){const e=document.getElementById(id),z=Math.max(.3,h/H);e.style.cssText=`width:${w*z}px;height:${H*z}px`;e.firstChild.style.transform=`scale(${z})`}}
+  onresize=fit;fit();document.onclick=e=>{const b=e.target.closest('[data-k]');if(b)show(b.dataset.k)}
+  show(KINDS[location.hash.slice(1)]?location.hash.slice(1):'restaurant')
+}else{
+const phone=()=>innerWidth<760
+const S={kind:kind0,at:phone()?'':'shop',name:'Corner',addr:'',tax:'8.875',tip:kind0!=='shop',link:'',printer:'none',bt:false,paper:80,kitchen:true,auto:true,last:'Never',look:'Auto',people:['Maya','Leo'],from:'09:00',to:'18:00',note:''}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const food=()=>S.kind==='cafe'||S.kind==='restaurant'
+const secs=()=>[[['shop','Shop','shop',KINDS[S.kind]],['pay','Payments','cash',(parseFloat(S.tax)||0)+'% tax'],['print','Printing','print',{none:'No printer',bluetooth:S.bt?'Connected':'Not connected',system:'This device'}[S.printer]],...(S.kind==='restaurant'?[['tables','Tables','tables','11']]:S.kind==='salon'?[['people','People and hours','calendar',S.people.filter(Boolean).join(', ')]]:[])],[['backup','Backup','box',S.last],['look','Look','look',S.look]]]
+const row=(l,r,c='')=>`<div class="r ${c}"><span class="n">${l}</span>${r}</div>`
+const inp=(l,k,ph,mode='text',suf='',bad='')=>`<div class="r ${bad?'bad':''}"><label for="${k}">${l}</label><input class="in" id="${k}" data-f="${k}" inputmode="${mode}" placeholder="${ph}" value="${esc(S[k])}">${suf?`<span class="suf">${suf}</span>`:''}</div>${bad?`<p class="err" role="alert" style="margin:0 0 12px">${bad}</p>`:''}`
+const sw=(l,k)=>row(l,`<button class="sw ${S[k]?'on':''}" role="switch" aria-checked="${S[k]}" aria-label="${l}" data-t="${k}"></button>`)
+const pick=(k,o,c='')=>`<div class="choose ${c}">${o.map(([v,n])=>`<button aria-pressed="${S[k]===v}" data-p="${k}" data-v="${v}">${n}</button>`).join('')}</div>`
+const badTax=()=>/^\d{1,2}(\.\d{1,4})?$/.test(S.tax)?'':'Enter a number, 0 if none'
+const badLink=()=>!S.link||/^https:\/\/\S+\.\S+/.test(S.link)?'':'Starts with https://'
+const pane={
+ shop:()=>pick('kind',Object.entries(KINDS),innerWidth<1080?'':'four')+`<div class="rows">${inp('Name','name','Shop name')}${inp('Address','addr','On receipts')}</div>`,
+ pay:()=>`<div class="rows">${inp('Sales tax','tax','0','decimal','%',badTax())}${sw('Ask for a tip','tip')}</div><div class="rows">${inp('QR payment link','link','Like Venmo','url','',badLink())}</div>`,
+ print:()=>pick('printer',[['none','No printer'],['bluetooth','Bluetooth'],['system','This device']],'three')+(S.printer==='none'?'':`<div class="rows">${S.printer==='bluetooth'?row(S.bt?'Star mC-Print3':'Printer',S.bt?'<span class="tag">Connected</span>':'<button class="btn sm" data-a="bt">Connect</button>'):''}${row('Paper',`<span class="pills tight">${[58,80].map(p=>`<button class="pill" aria-pressed="${S.paper===p}" data-p="paper" data-v="${p}">${p} mm</button>`).join('')}</span>`)}</div>`)+(food()?`<div class="rows">${sw('Send orders to the kitchen','kitchen')}</div>`:'')+(S.printer==='none'?'':`<button class="btn wide soft" data-a="test" ${S.printer==='bluetooth'&&!S.bt?'disabled':''}>Test print</button>`),
+ tables:()=>`<div class="rows">${row('Tables','<span class="num">11</span>')}</div><button class="btn wide soft" data-a="layout">Edit layout</button>`,
+ people:()=>`<div class="rows">${S.people.map((p,i)=>`<div class="r"><input class="in" style="flex:1;text-align:left;margin-left:-8px" aria-label="Person ${i+1}" placeholder="Name" data-n="${i}" value="${esc(p)}"><button class="iconbtn quiet" aria-label="Remove ${esc(p)}" data-x="${i}" ${S.people.length<2?'disabled':''}>${ic('x',18)}</button></div>`).join('')}<button class="r" data-a="person"><span class="n">Add person</span></button></div><div class="rows">${[['Open from','from'],['Until','to']].map(([l,k])=>row(l,`<input class="tm" type="time" step="1800" aria-label="${l}" data-f="${k}" value="${S[k]}">`)).join('')}</div>`,
+ backup:()=>`<div class="rows">${row('Last backup',`<span class="${S.last==='Never'?'danger':''}">${S.last}</span>`)}${sw('Every time you close the day','auto')}</div><button class="btn wide" data-a="now">Back up now</button><div class="rows"><button class="r" data-a="x"><span class="n">Open a backup</span>${ic('next',18)}</button><button class="r" data-a="x"><span class="n">All sales as a spreadsheet</span>${ic('next',18)}</button></div>`,
+ look:()=>pick('look',['Auto','Light','Dark','Daylight'].map(x=>[x,x]),innerWidth<1080?'':'four'),
+}
+function draw(){
+  const all=secs().flat(); if(S.at&&!all.some(s=>s[0]===S.at))S.at=phone()?'':'shop'
+  const cur=all.find(s=>s[0]===S.at),first={restaurant:['Tables','tables'],salon:['Calendar','calendar']}[S.kind]||['Sell','sell']
+  const list=`<div class="set-list">${secs().map(g=>`<div class="rows">${g.map(([k,n,i,v])=>`<button class="r" data-s="${k}" ${S.at===k&&!phone()?'aria-current="page"':''}>${ic(i)}<span class="n">${n}</span><span class="v">${esc(v)}</span><span class="go">${ic('next',18)}</span></button>`).join('')}</div>`).join('')}</div>`
+  const det=cur&&`<section class="pane">${phone()?'':`<h2 class="h">${cur[1]}</h2>`}${pane[S.at]()}</section>`
+  const id=document.activeElement?.id,pos=document.activeElement?.selectionStart
+  document.documentElement.dataset.mode={Dark:'dark',Daylight:'day'}[S.look]||'light'
+  document.body.innerHTML=`<div class="app"><nav class="nav">${[first,['Orders','orders'],['Today','today'],['Menu','menu']].map(([n,d])=>`<button class="tab" ${phone()&&n==='Menu'?'aria-current="page"':''}>${ic(d,24)}${n}</button>`).join('')}<div class="acct"><button class="me" style="background:var(--paper)"><span class="av">${esc((S.name.trim()||'?')[0])}</span><span class="clip">${esc(S.name)}</span></button></div></nav>
+  <main class="page"><header class="top">${phone()?`<button class="iconbtn back" data-a="back" aria-label="Back">${ic('back',24)}</button>`:''}<h1 class="h">${phone()&&cur?cur[1]:'Settings'}</h1></header><div class="set">${phone()?(cur?det:list):list+det}</div></main></div>${S.note?`<div class="toast" role="status">${S.note}</div>`:''}`
+  if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
+}
+const say=n=>{S.note=n;clearTimeout(say.t);say.t=setTimeout(()=>{S.note='';draw()},2500)}
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
+  if(d.s)S.at=d.s; else if(d.t)S[d.t]=!S[d.t]; else if(d.p)S[d.p]=d.p==='paper'?+d.v:d.v; else if(d.x)S.people.splice(d.x,1)
+  else if(d.a==='back')S.at=''; else if(d.a==='bt')S.bt=true; else if(d.a==='person')S.people.push(''); else if(d.a==='now'){S.last='Just now';say('Backed up')} else if(d.a==='test')say('Sent to the printer'); else if(d.a==='layout')say('Opens the table map'); else return
+  draw()}
+document.oninput=e=>{const d=e.target.dataset;if(d.f)S[d.f]=e.target.value;if(d.n)S.people[d.n]=e.target.value}
+document.onchange=()=>setTimeout(draw)
+draw()
+}
+</script>
+</body></html>
