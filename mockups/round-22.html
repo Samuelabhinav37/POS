@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 22 staff and PINs</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 48px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.gallery p{text-align:center;margin-top:14px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 24px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.fr{position:relative;overflow:hidden;border-radius:16px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14);margin:0 auto}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+
+.lock{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:var(--pad)}
+.lock > .h{font-size:28px}
+.faces{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:640px}
+.faces button{width:152px;height:152px;border-radius:20px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:18px;font-weight:500;box-shadow:inset 0 0 0 var(--edge) var(--tile-line)}
+.faces .av{width:60px;height:60px;font-size:28px}
+.pin{width:min(360px,100%);display:grid;gap:20px}
+.pin .h{text-align:center;padding:0}
+.dots{display:flex;justify-content:center;gap:12px}
+.dots i{width:56px;height:64px;border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center}
+.dots i::after{content:"";width:14px;height:14px;border-radius:50%}
+.dots i[data-on=true]::after{background:var(--ink)}
+.dots i[data-now=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.dots[data-bad=true] i{box-shadow:inset 0 0 0 2px var(--danger)}
+.dots[data-bad=true] i::after{background:var(--danger)}
+.pin .err{margin:0;text-align:center}
+.pin .pad button:disabled{opacity:.4}
+.sheet .dots i,.sheet .pad button{background:var(--page)}
+.sheet .pin{width:100%;margin-top:0}
+.sheet .pin .h{padding:0 44px;text-wrap:balance}
+.person > .av{flex:none}
+.rows .r.person{display:flex;align-items:center;gap:12px;padding:8px 0;text-align:left}
+.sheet .slip{font:600 34px/1.2 var(--sans);letter-spacing:.06em;text-align:center;margin:28px 0;white-space:nowrap}
+.who{flex:none;height:48px;border-radius:99px;background:var(--paper);display:flex;align-items:center;gap:8px;padding:0 16px 0 6px;font-weight:500;box-shadow:inset 0 0 0 var(--edge) var(--tile-line)}
+.closed{margin:auto;display:grid;gap:12px;width:min(360px,100%)}
+.sheet > .btn.wide{margin-top:20px}
+.sheet .field{background:var(--page);margin:20px 0 12px}
+.me > svg{margin-left:auto}
+.demo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:112px;gap:12px}
+</style>
+</head>
+<body>
+<script>
+const q=new URLSearchParams(location.search),app=q.has('app')
+const P={sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',shop:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',cash:'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',print:'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',people:'M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM5 20a7 7 0 0 1 14 0',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',x:'M6 6l12 12M18 6L6 18',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',del:'M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5'}
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const VIEWS={
+  first:['Add the first person',{who:'Sam',tab:'settings',people:[{n:'Sam',r:'Owner'}]}],
+  lock:['Locked',{who:null,tab:'sell'}],
+  pin:['Type your PIN',{who:null,tab:'sell',ask:{for:'Maya'}}],
+  staff:['Staff selling',{who:'Maya',tab:'sell'}],
+  refund:['Staff refund',{who:'Maya',tab:'orders',win:'refund'}],
+  today:['Staff on Today',{who:'Maya',tab:'today'}],
+  sales:['Owner on Today',{who:'Sam',tab:'today'}],
+  people:['People',{who:'Sam',tab:'settings'}]}
+if(!app){
+  let phone=false,cur=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'first'
+  document.body.className='gallery'
+  document.body.innerHTML=`<h1>Staff and PINs</h1><div class="ctl">${Object.entries(VIEWS).map(([k,[n]])=>`<button data-k="${k}">${n}</button>`).join('')}</div><div class="fr"><iframe title="Till"></iframe></div><p>Sam, owner: 1111 &nbsp; Maya: 2222 &nbsp; Leo: 3333</p><div class="ctl"><button data-phone aria-pressed="false">On a phone</button></div>`
+  const f=document.querySelector('iframe'),fit=()=>{const w=phone?390:1180,h=phone?844:760,z=Math.min(1,Math.max(.4,(innerHeight-310)/h),(innerWidth-48)/w);f.parentElement.style.cssText=`width:${w*z}px;height:${h*z}px`;f.width=w;f.height=h;f.style.transform=`scale(${z})`}
+  const show=k=>{cur=k;f.src=`?app&s=${k}`;document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  document.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)show(b.dataset.k);else{phone=!phone;b.setAttribute('aria-pressed',phone);fit()}}
+  onresize=fit;fit();show(cur)
+}else{
+const S={people:[{n:'Sam',r:'Owner',p:'1111'},{n:'Maya',r:'Staff',p:'2222'},{n:'Leo',r:'Staff',p:'3333'}],ask:null,win:'',sheet:null,typed:'',bad:'',tries:0,note:'',pass:'',refunded:false,...structuredClone(VIEWS[q.get('s')||'lock'][1])}
+const me=()=>S.people.find(p=>p.n===S.who),owner=()=>me()?.r==='Owner',may=t=>owner()||S.pass===t,locks=()=>S.people.length>1,ph=()=>innerWidth<760
+const av=n=>`<span class="av" aria-hidden="true">${n[0]}</span>`
+const pin=(title,bad)=>`<div class="pin"><h2 class="h">${title}</h2><div class="dots" data-bad="${!!bad}" role="img" aria-label="${S.typed.length} of 4 typed">${[0,1,2,3].map(i=>`<i data-on="${i<S.typed.length}" data-now="${!bad&&i===S.typed.length}"></i>`).join('')}</div>${bad?`<p class="err" role="alert">${bad}</p>`:''}<div class="pad">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button data-a="key" data-v="${k}" ${S.tries>4?'disabled':''} ${k==='del'?'aria-label="Delete"':''}>${k==='del'?ic('del',24):k}</button>`:'<span></span>').join('')}</div></div>`
+const lock=()=>S.ask?`<main class="lock">${pin(S.ask.for,S.bad)}<button class="textbtn" data-a="unask" style="width:auto;padding:0 24px">Someone else</button>${S.ask.for==='Sam'?'<button class="textbtn quiet" style="width:auto;padding:0 24px;margin-top:-24px" data-a="say" data-v="Asks for the recovery code">Forgot PIN</button>':''}</main>`
+  :`<main class="lock"><h1 class="h">Who is selling?</h1><div class="faces">${S.people.map(p=>`<button data-a="face" data-v="${p.n}">${av(p.n)}${p.n}</button>`).join('')}</div></main>`
+const nav=()=>`<nav class="nav">${[['sell','Sell'],['orders','Orders'],['today','Today'],['menu','Menu']].map(([i,t])=>`<button class="tab" ${S.tab===i||(i==='menu'&&S.tab==='settings'&&ph())?'aria-current="page"':''} data-a="tab" data-v="${i}">${ic(i,22)}<span>${t}</span></button>`).join('')}<div class="acct"><button class="me" ${S.tab==='settings'?'aria-current="page"':''} data-a="settings">${av('C')}<span class="clip">Corner Café</span></button>${locks()?`<button class="me" data-a="lock" aria-label="Lock, ${S.who} is selling">${av(S.who)}<span class="clip">${S.who}</span>${ic('lock')}</button>`:''}</div></nav>`
+const top=(t,r='')=>`<header class="top"><h1 class="h">${t}</h1>${r}</header>`
+const chip=()=>ph()&&locks()?`<button class="who" data-a="lock" aria-label="Lock, ${S.who} is selling">${av(S.who)}${ic('lock',18)}</button>`:''
+const items=[['Flat white','4.50'],['Cappuccino','4.20'],['Americano','3.50'],['Cold brew','4.75'],['Green tea','3.00'],['Croissant','3.75'],['Muffin','3.50'],['Bagel','4.25']]
+const sell=()=>`<main class="page">${top('Corner Café',chip())}<div class="body"><div class="demo">${items.map(([n,p],i)=>`<button class="tile" data-tint="${i>>1}"><b>${n}</b><span>$${p}</span></button>`).join('')}</div></div></main>`
+const orders=()=>`<main class="page">${top('Orders')}<div class="body"><h2 class="sec">Paid today</h2><div class="rows">${[['34','2 Flat white, Croissant','Maya','12.75'],['33','Cappuccino','Leo','4.20'],['32','Bagel, Green tea','Maya','7.25']].map(([n,w,p,c],i)=>`<button class="r" data-a="win" data-v="refund"><b class="num">#${n}</b><span class="grow">${w}<small>Cash, ${p}${!i&&S.refunded?', Refunded':''}</small></span><span class="num">$${!i&&S.refunded?'0.00':c}</span></button>`).join('')}</div></div></main>`
+const row=(a,b)=>`<div class="r"><span>${a}</span><span class="num">${b}</span></div>`
+const today=()=>may('today')?`<main class="page">${top('Today','<button class="btn sm">Close day</button>')}<div class="body halves"><section><div class="card"><div class="kpis"><div><small>Sales</small><b class="num">$1,284.60</b></div><div><small>Orders</small><b class="num">97</b></div><div><small>Average order</small><b class="num">$13.24</b></div></div><div class="bars">${[8,22,64,100,71,42,58,80,46,30,24,18,10,4,3,3].map(v=>`<i data-peak="${v===100}" style="height:${v}%"></i>`).join('')}</div><div class="between quiet small"><span>7 am</span><span>10 pm</span></div></div></section><section><h2 class="sec first">Sold by</h2><div class="rows">${row('Maya','$702.10')}${row('Leo','$455.75')}${row('Sam','$126.75')}</div><h2 class="sec">Money</h2><div class="rows">${row('Cash','$486.20')}${row('QR','$798.40')}${row('Refunds','-$12.75')}</div></section></div></main>`
+  :`<main class="page">${top('Today')}<div class="body" style="display:flex"><div class="closed"><button class="btn wide" data-a="say" data-v="Opens Count your cash">Close day</button><button class="btn wide soft" data-a="need" data-v="see">${ic('lock')}See sales</button></div></div></main>`
+const settings=()=>{const pane=`<section class="pane">${ph()?'':'<h2 class="h">People</h2>'}<div class="rows">${S.people.map(p=>`<button class="r person" data-a="edit" data-v="${p.n}">${av(p.n)}<span class="grow">${p.n}</span><span class="quiet">${p.r}</span>${ic('next',18)}</button>`).join('')}</div><button class="btn wide" data-a="add">${ic('plus')}Add person</button></section>`
+  const list=[['shop','Your shop'],['cash','Payments'],['print','Printing'],['people','People'],['box','Backup']]
+  return `<main class="page">${top(ph()?'People':'Settings')}<div class="set">${ph()?'':`<div class="set-list"><div class="rows">${list.map(([i,t])=>`<button class="r" ${i==='people'?'aria-current="true"':''}>${ic(i)}<span class="n">${t}</span></button>`).join('')}</div></div>`}${pane}</div></main>`}
+const refund=()=>`<div class="over"><div class="screen"><header class="top"><button class="iconbtn back" data-a="win" aria-label="Back">${ic('back',24)}${ic('x',24)}</button><h1 class="h">Refund</h1></header><main class="body"><div class="rows">${row('2 Flat white','$9.00')}${row('Croissant','$3.75')}</div><h2 class="sec">Pay back by</h2><div class="choose"><button aria-pressed="false">QR</button><button aria-pressed="true">Cash</button></div></main><div class="foot"><button class="btn wide" data-a="need" data-v="refund">${owner()?'':ic('lock')}Refund $12.75</button></div></div></div>`
+const sh=()=>{const s=S.sheet;if(!s)return'';const box=(l,b)=>`<div class="scrim" data-a="shut"></div><div class="sheet" role="dialog" aria-label="${l}"><button class="iconbtn x" data-a="shut" aria-label="Close">${ic('x',22)}</button>${b}</div>`
+  if(s.k==='need')return box('Owner PIN',pin({refund:'Owner PIN to refund $12.75',see:'Owner PIN to see sales',settings:'Owner PIN for Settings',menu:'Owner PIN to change the menu'}[s.v],S.bad))
+  if(s.k==='add')return box('Add person',`<h2 class="h">Add person</h2><label class="field"><input id="nm" placeholder="Name" aria-label="Name" value="${s.n}"></label><div class="choose"><button data-a="role" data-v="Staff" aria-pressed="${s.r==='Staff'}">Staff</button><button data-a="role" data-v="Owner" aria-pressed="${s.r==='Owner'}">Owner</button></div><button class="btn wide" data-a="named">Continue</button>`)
+  if(s.k==='newpin')return box('PIN',pin(`PIN for ${s.n}`,S.bad))
+  if(s.k==='ownpin')return box('PIN','<div>'+pin('Now your own PIN',S.bad)+'</div>')
+  if(s.k==='code')return box('Recovery code',`<h2 class="h">Write this down</h2><div class="slip num">7KQ4 M2XR</div><p class="center-text">It opens the till if you forget your PIN</p><button class="btn wide" data-a="shut">I wrote it down</button>`)
+  if(s.k==='edit')return box(s.n,`<h2 class="h">${s.n}</h2><div class="rows on-page" style="margin-top:20px"><button class="r" data-a="say" data-v="Asks for a new PIN"><span>Change PIN</span>${ic('next',18)}</button>${s.n==='Sam'?'':`<button class="r danger" data-a="gone" data-v="${s.n}"><span>Remove</span></button>`}</div>`)}
+const draw=()=>{const v=document.getElementById('nm')?.value;if(S.sheet?.k==='add'&&v!==undefined)S.sheet.n=v
+  document.body.innerHTML=S.who?`<div class="app">${nav()}${({sell,orders,today,settings,menu:settings})[S.tab]()}</div>${S.win==='refund'?refund():''}${sh()}${S.note?`<div class="toast" role="status"><span class="clip">${S.note}</span></div>`:''}`:lock()+(S.note?`<div class="toast" role="status">${S.note}</div>`:'')
+  if(S.sheet?.k==='add')document.getElementById('nm').focus()}
+const go={refund(){S.win='';S.refunded=true;S.note='Refunded $12.75, approved by Sam'},see(){S.pass=S.tab='today'},settings(){S.pass=S.tab='settings'},menu(){S.pass=S.tab='settings'}}
+const wrong=()=>{S.tries++;S.bad=S.tries>4?'Wait 30 seconds':'Wrong PIN';if(S.tries===5)setTimeout(()=>{S.tries=0;S.bad='';S.typed='';draw()},30000)}
+const full=()=>{const v=S.typed,s=S.sheet
+  if(!S.who){if(S.people.find(p=>p.n===S.ask.for).p===v){S.who=S.ask.for;S.ask=null;S.typed='';S.tries=0}else wrong();return}
+  if(s.k==='need'){if(S.people.some(p=>p.r==='Owner'&&p.p===v)){S.sheet=null;S.typed='';S.tries=0;go[s.v]()}else wrong();return}
+  if(s.k==='newpin'){S.typed='';if(S.people.some(p=>p.p===v)){S.bad='Choose another PIN';return}S.people.push({n:s.n,r:s.r,p:v});S.sheet=S.people[0].p?null:{k:'ownpin'};if(!S.sheet)S.note=`${s.n} added`;return}
+  if(s.k==='ownpin'){S.typed='';if(S.people.some(p=>p.p===v)){S.bad='Choose another PIN';return}S.people[0].p=v;S.sheet={k:'code'}}}
+const act={key(k){if(S.tries>4)return;if(S.bad){S.typed=S.typed.length===4?'':S.typed;S.bad=''}S.typed=k==='del'?S.typed.slice(0,-1):(S.typed+k).slice(0,4);if(S.typed.length===4)full()},
+  face(n){S.ask={for:n};S.typed=S.bad=''},unask(){S.ask=null;S.typed=S.bad=''},lock(){S.who=null;S.pass='';S.ask=null;S.win='';S.typed=S.bad=''},
+  tab(t){if(t==='menu'&&!may('settings'))return act.need('menu');if(t!==S.pass)S.pass='';S.tab=t},settings(){may('settings')?S.tab='settings':act.need('settings')},win(v){S.win=v||''},
+  need(v){owner()?go[v]():S.sheet={k:'need',v};if(owner()&&v==='refund')S.note='Refunded $12.75';S.typed=S.bad=''},shut(){S.sheet=null;S.typed=S.bad=''},say(v){S.note=v},
+  add(){S.sheet={k:'add',n:'',r:'Staff'}},role(v){S.sheet.r=v},named(){const n=document.getElementById('nm').value.trim();if(n){S.sheet={k:'newpin',n,r:S.sheet.r};S.typed=S.bad=''}},
+  edit(n){S.sheet={k:'edit',n}},gone(n){S.people=S.people.filter(p=>p.n!==n);S.sheet=null;S.note=`${n} removed`}}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;S.note='';act[b.dataset.a](b.dataset.v);draw()}
+document.onkeydown=e=>{if(e.target.id==='nm'){if(e.key==='Enter'){act.named();draw()}return}const on=(!S.who&&S.ask)||['need','newpin','ownpin'].includes(S.sheet?.k);if(on&&/^\d$/.test(e.key)){act.key(e.key);draw()}else if(on&&e.key==='Backspace'){act.key('del');draw()}else if(e.key==='Escape'&&S.sheet){act.shut();draw()}}
+onresize=draw;draw()}
+</script>
+</body>
+</html>

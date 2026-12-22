@@ -24,7 +24,7 @@ Decided:
 - Off until the owner adds a second person with a PIN. A one-person shop never sees any of it.
 - Two levels, owner and staff. No table of permissions.
 - Staff: sell, take payment, print, bookings, sold out, close the day by counting cash. Not totals.
-- Needs the owner's PIN: refunds, discounts, deleting an order that was sent, cash taken out, Today, Menu changes, Settings. The owner types it where it happens and the work goes on; nobody has to switch.
+- Needs the owner's PIN: refunds, discounts, deleting an order that was sent, cash taken out, Today, Menu changes, Settings. The owner types it where it happens and the work goes on; nobody has to switch. Sales, Menu or Settings opened this way close again on leaving, and the till stays with the staff member.
 - The till locks after 5 minutes without a touch, or with one tap on the name. The order on screen waits.
 - Every sale, refund, discount and close keeps who did it, and who approved it. Today shows sales per person.
 - Five wrong tries, then 30 seconds' wait. PINs are kept scrambled, never as typed.
