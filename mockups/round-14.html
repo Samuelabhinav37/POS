@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 14 items, scanning, stock</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+/* gallery around the two live frames */
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px;flex-wrap:wrap}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+/* new pieces */
+@media (min-width:760px){.nav{padding-top:20px}.acct{margin-top:auto;position:relative}}
+.acct button.me{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 10px;border-radius:14px;text-align:left;font-weight:500}
+.acct button.me:hover{background:var(--paper)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font:400 17px var(--serif)}
+.acct .pop{top:auto;bottom:64px;left:0;right:auto;width:210px}
+@media (max-width:759px){.acct{display:none}}
+.list{background:var(--paper);border-radius:16px;padding:0 8px 0 16px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 172px 104px 48px;gap:16px;align-items:center;min-height:68px}
+.it + .it{border-top:1px solid var(--line)}
+.it.hd{min-height:44px;font-size:14px;color:var(--quiet)}
+.it .nm{text-align:left;min-height:48px;line-height:1.35}
+.cell{height:44px;border-radius:12px;background:var(--page);display:flex;align-items:center;padding:0 12px;gap:2px}
+.cell:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cell input{width:100%;min-width:0;border:0;background:none;outline:0;font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:44px 1fr 44px;height:44px;border-radius:12px;background:var(--page);align-items:center;text-align:center}
+.st button{height:44px;display:grid;place-items:center}
+.st input{width:100%;border:0;background:none;outline:0;text-align:center;font-weight:500}
+.st[data-zero=true]{box-shadow:inset 0 0 0 1.5px var(--danger);color:var(--danger)}
+.count-it{height:44px;border-radius:12px;color:var(--quiet);width:100%;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+@media (max-width:759px){.it{grid-template-columns:minmax(0,1fr) 88px 36px;gap:8px;padding:10px 0}.it.hd{display:none}.it .stock{grid-column:1/3;grid-row:2}.it .stock .st{max-width:172px}.count-it{text-align:left;width:auto}.list{padding:0 8px 0 14px}}
+.screen.big{flex-basis:1080px!important}
+.lib{flex:1;min-height:0;display:flex}
+.cats{flex:none;width:200px;overflow-y:auto;padding:0 8px 16px 24px;scrollbar-width:none}
+.cats button{display:flex;width:100%;height:48px;align-items:center;padding:0 14px;border-radius:12px;text-align:left}
+.cats button[aria-pressed=true]{background:var(--paper);font-weight:600}
+.picks{flex:1;min-width:0;overflow-y:auto;padding:0 24px 16px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+.pk{background:var(--paper);border-radius:16px;min-height:132px;display:flex;flex-direction:column}
+.pk[data-on=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pk > button{flex:1 0 auto;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 16px 8px;position:relative;width:100%}
+.pk b{display:block;font-weight:500;font-size:17px;line-height:1.25;padding-right:34px}
+.pk .add{position:absolute;right:12px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--page)}
+.pk[data-on=true] .add{background:var(--ink);color:var(--on-ink)}
+.pk .two-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+.pk label{font-size:13px;color:var(--quiet)}
+.pk .cell{color:var(--ink);font-size:16px}
+@media (max-width:759px){.lib{flex-direction:column}.cats{width:auto;display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto}.cats button{width:auto;flex:none;white-space:nowrap;background:var(--paper);border-radius:99px;height:44px}.cats button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}.picks{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 16px}.pk .cell{padding:0 8px}}
+.cam{height:240px;border-radius:20px;background:#15161a;display:grid;place-items:center;position:relative;overflow:hidden;color:#fff}
+.cam::before{content:"";width:64%;height:110px;border-radius:14px;box-shadow:0 0 0 2px #fff}
+.cam i{position:absolute;left:20%;right:20%;height:2px;background:#ff5a4f;animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:80px}to{top:160px}}
+.found{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.found img,.noimg{flex:none;width:96px;height:112px;border-radius:14px;background:#fff;object-fit:contain;padding:6px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field input{width:100%}
+.lab{display:block;font-size:14px;color:var(--quiet);margin:0 0 6px 4px}
+.edit{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media (min-width:760px){.edit{grid-template-columns:repeat(2,minmax(0,1fr))}.screen.ed{flex-basis:880px!important}}
+.edit .grp{display:grid;gap:14px;align-content:start}
+textarea{width:100%;border:0;border-radius:16px;background:var(--paper);padding:14px 16px;font:inherit;font-size:15px;line-height:1.45;color:inherit;min-height:112px;resize:none}
+.toast{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);border-radius:99px;padding:6px 6px 6px 22px;display:flex;align-items:center;gap:16px;white-space:nowrap;min-height:52px}
+.toast button{height:40px;padding:0 16px;border-radius:99px;background:var(--on-ink);color:var(--ink)}
+@media (max-width:759px){.toast{bottom:88px}}
+.tile .left{position:absolute;left:14px;top:12px;font-style:normal;font-size:13px;color:var(--danger);font-weight:600}
+.head-btns{display:flex;gap:8px}
+@media (max-width:759px){.head-btns .btn{padding:0 14px}}
+</style>
+</head>
+<body>
+<script>
+const P=new URLSearchParams(location.search)
+const scenes=[['sell','Sell'],['lemonade','Lemonade'],['menu','Menu'],['add','Add items'],['scan','Scan'],['edit','Edit item'],['account','Account']]
+if(!P.has('s')){
+  document.body.className='gallery'
+  const now=location.hash.slice(1)||'sell'
+  document.body.innerHTML=`<h1>Round 14</h1><div class="ctl">${scenes.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===now}">${n}</button>`).join('')}</div>
+  <div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const size=()=>{const s=Math.min(1,Math.max(.3,(innerWidth-48-28-330)/1440));const h=900*s,ps=Math.min(1,Math.max(.62,h/844));for(const [id,w,hh,k] of [['pc',1440,900,innerWidth<1000?(innerWidth-48)/1440:s],['ph',390,844,ps]]){const f=document.getElementById(id);f.style.width=w*k+'px';f.style.height=hh*k+'px';f.firstChild.style.transform=`scale(${k})`}}
+  const show=k=>{location.hash=k;document.querySelectorAll('.ctl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));document.querySelectorAll('iframe').forEach(f=>f.src=location.pathname+'?s='+k)}
+  document.querySelectorAll('.ctl button').forEach(b=>b.onclick=()=>show(b.dataset.k));addEventListener('resize',size);size();show(now)
+}else{
+const I={back:'M15 5l-7 7 7 7',sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',x:'M6 6l12 12M18 6L6 18',minus:'M5 12h14',plus:'M12 5v14M5 12h14',check:'M12 5v14M5 12h14',search:'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',scan:'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',more:'M6 12h.01M12 12h.01M18 12h.01'}
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`
+const $m=c=>'$'+(c/100).toFixed(2), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const cents=s=>Math.round((parseFloat(s)||0)*100)
+// ready-made customisation
+const SETS={Size:[['Small',0],['Regular',0,1],['Large',80]],Milk:[['Whole',0,1],['Oat',0],['Almond',0],['Soy',0]],Extras:[['Extra shot',80],['Vanilla',60]],Ice:[['Normal ice',0,1],['Less ice',0],['No ice',0]],Sugar:[['Normal sugar',0,1],['Less sugar',0],['No sugar',0]],Warmed:[['As it is',0,1],['Warmed',0]],Spread:[['No spread',0,1],['Butter',50],['Cream cheese',150]]}
+const ALL=['Milk','Eggs','Wheat','Soy','Peanuts','Tree nuts','Sesame','Fish','Shellfish']
+let items=[
+ ['Flat white',450,'Coffee',null,206,['Size','Milk','Extras'],'Espresso, whole milk',['Milk']],['Cappuccino',420,'Coffee',null,130,['Size','Milk','Extras'],'Espresso, whole milk',['Milk']],['Iced latte',500,'Coffee',null,206,['Size','Milk','Ice','Extras'],'Espresso, whole milk, ice',['Milk']],
+ ['Lemonade',390,'Cold drinks',null,168,['Size','Ice','Sugar'],'Water, lemon juice, sugar',[]],['Matcha latte',520,'Cold drinks',null,206,['Size','Milk','Ice'],'Whole milk, matcha, sugar',['Milk']],
+ ['Blueberry muffin',375,'Bakery',14,488,['Warmed'],'Wheat flour, sugar, blueberries, eggs, vegetable oil, milk, baking powder, salt',['Milk','Eggs','Wheat']],['Croissant',380,'Bakery',3,296,['Warmed'],'Wheat flour, butter, milk, sugar, yeast, eggs, salt',['Milk','Eggs','Wheat']],['Plain bagel',350,'Bakery',0,276,['Warmed','Spread'],'Wheat flour, water, sugar, yeast, salt',['Wheat']],
+ ['Banana bread',400,'Bakery',null,153,['Warmed'],'Bananas, wheat flour, sugar, butter, eggs, baking soda, salt',['Milk','Eggs','Wheat']]
+].map(([name,price,group,stock,cal,opts,ing,all],id)=>({id,name,price,group,stock,cal,opts,ing,all}))
+const L=(cat,opts,all,ing,...r)=>r.map(([name,cal,price])=>({cat,name,cal,price,opts,all,ing}))
+const BK=['Milk','Eggs','Wheat']
+const LIB=[
+ ...L('Muffins',['Warmed'],BK,'Wheat flour, sugar, eggs, vegetable oil, milk, baking powder, salt',['Blueberry muffin',488,375],['Chocolate chip muffin',523,375],['Double chocolate muffin',514,395],['Banana nut muffin',488,395],['Bran muffin',270,350],['Oatmeal muffin',481,350],['Whole wheat muffin',484,350],['Lemon poppy seed muffin',488,375],['Mini muffin',94,150]),
+ ...L('Bagels',['Warmed','Spread'],['Wheat'],'Wheat flour, water, sugar, yeast, salt',['Plain bagel',276,350],['Raisin bagel',281,350],['Whole wheat bagel',262,350],['Multigrain bagel',262,375],['Pumpernickel bagel',262,375]),
+ ...L('Pastries',['Warmed'],BK,'Wheat flour, butter, milk, sugar, yeast, eggs, salt',['Croissant',296,380],['Chocolate croissant',240,425],['Cheese croissant',236,425],['Cheese danish',423,425],['Fruit danish',419,425],['Scone',267,350],['Cinnamon roll',569,450]),
+ ...L('Cookies',['Warmed'],BK,'Wheat flour, butter, sugar, eggs, baking soda, salt',['Chocolate chip cookie',227,275],['Oatmeal raisin cookie',202,275],['Peanut butter cookie',213,275]),
+ ...L('Doughnuts',[],BK,'Wheat flour, sugar, vegetable oil, milk, eggs, yeast, salt',['Glazed doughnut',253,225],['Chocolate doughnut',310,250],['Jelly doughnut',312,275],['Custard doughnut',290,295]),
+ ...L('Cakes and pies',[],BK,'Wheat flour, sugar, butter, eggs, milk, salt',['Cheesecake',698,650],['Chocolate cheesecake',690,675],['Apple pie',444,525],['Pumpkin bread',183,375]),
+ ...L('Coffee',['Size','Milk','Extras'],['Milk'],'Espresso, whole milk',['Latte',206,475],['Vanilla latte',273,525],['Cappuccino',130,420]),
+ ...L('Cold drinks',['Size','Ice','Sugar'],[],'Water, sugar',['Lemonade',168,390],['Sweet iced tea',164,325])]
+const CODES=[
+ {code:'028400516464',name:'Doritos Nacho Cheese',size:'9.25 oz',cal:150,price:599,group:'Chips',img:'https://images.openfoodfacts.org/images/products/002/840/051/6464/front_en.62.400.jpg',ing:'Corn, vegetable oil (corn, canola, soybean, and/or sunflower oil), corn maltodextrin, cheddar cheese, salt, whey, monosodium glutamate, buttermilk, romano cheese, tomato powder, lactose, spices, onion powder, natural and artificial flavor, artificial color',all:['Milk','Soy']},
+ {code:'your next one',none:1}]
+let S={tab:'Sell',group:null,cart:[],over:null,sheet:null,pop:0,cat:'Muffins',q:'',sel:{},scanN:0,found:null,ed:null,toast:null,undo:null,mg:null}
+const groups=()=>[...new Set(items.map(i=>i.group))]
+const dflt=o=>SETS[o].filter(c=>c[2]).map(c=>c[0])
+const extra=(i,p)=>i.opts.flatMap(o=>SETS[o]).filter(c=>p.includes(c[0])).reduce((a,c)=>a+c[1],0)
+const wide=()=>innerWidth>=1080
+const total=()=>{const s=S.cart.reduce((a,l)=>a+l.price*l.qty,0);return{s,t:Math.round(s*.08875),n:S.cart.reduce((a,l)=>a+l.qty,0)}}
+const st=i=>i.stock===null?`<button class="count-it" data-a="count" data-i="${i.id}">Not counted</button>`:`<div class="st" data-zero="${i.stock===0}"><button aria-label="One less ${i.name}" data-a="dec" data-i="${i.id}">${ic('minus',18)}</button><input aria-label="${i.name} in stock" inputmode="numeric" value="${i.stock}" data-c="stock" data-i="${i.id}"><button aria-label="One more ${i.name}" data-a="inc" data-i="${i.id}">${ic('plus',18)}</button></div>`
+function nav(){return `<nav class="nav">${[['Sell','sell'],['Orders','orders'],['Today','today'],['Menu','menu']].map(([n,d])=>`<button class="tab" ${S.tab===n?'aria-current="page"':''} data-a="tab" data-v="${n}">${ic(d)}${n}</button>${n==='Sell'&&S.tab==='Sell'?[null,...groups()].map(g=>`<button class="sub" aria-pressed="${S.group===g}" data-a="group" data-v="${g??''}">${g??'All'}</button>`).join(''):''}`).join('')}
+ <div class="acct">${S.pop?`<div class="pop"><button data-a="pop">Settings</button><button data-a="pop">Printer</button><button data-a="mode">Light and dark</button></div>`:''}<button class="me" data-a="pop" aria-expanded="${!!S.pop}"><span class="av">C</span>Corner Café</button></div></nav>`}
+function order(){const {s,t,n}=total();return `<section class="order"><header class="top"><h2 class="h">Order</h2><span class="token num">#1</span></header><div class="lines">${S.cart.length?S.cart.map((l,k)=>`<div class="line"><button class="name" data-a="line" data-i="${k}">${esc(l.name)}${l.picks.length?`<small>${l.picks.join(', ')}</small>`:''}</button><span class="stepper"><button data-a="lq" data-i="${k}" data-v="-1" aria-label="Less">${ic('minus',18)}</button><span class="num">${l.qty}</span><button data-a="lq" data-i="${k}" data-v="1" aria-label="More">${ic('plus',18)}</button></span><span class="num">${$m(l.price*l.qty)}</span></div>`).join(''):'<p class="empty">Tap an item to start</p>'}</div><div class="totals num"><div class="between quiet"><span>Subtotal</span><span>${$m(s)}</span></div><div class="between quiet"><span>Tax</span><span>${$m(t)}</span></div><div class="between total"><span>Total</span><span>${$m(s+t)}</span></div></div><div class="foot"><button class="btn wide" ${n?'':'disabled'}>Charge ${$m(s+t)}</button></div></section>`}
+function sell(){const {s,t,n}=total(),g=groups(),w=innerWidth,cols=w<760?2:w<1280?3:4
+ return `<main class="mid"><header class="top"><span class="shop-name phone-only">Corner Café</span><label class="search" ${w<760?'style="display:none"':''}>${ic('search',18)}<input placeholder="Search or scan" aria-label="Search or scan"></label><button class="iconbtn paper phone-only" aria-label="Search items">${ic('search',20)}</button><button class="iconbtn paper" aria-label="Scan" data-a="scan">${ic('scan')}</button></header>
+ <div class="pills groups phone-only">${[null,...g].map(x=>`<button class="pill" aria-pressed="${S.group===x}" data-a="group" data-v="${x??''}">${x??'All'}</button>`).join('')}</div>
+ <div class="gridbox"><div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-auto-rows:${w<760?108:132}px;gap:${w<760?12:16}px">${items.filter(i=>!S.group||i.group===S.group).map(i=>{const q=S.cart.filter(l=>l.id===i.id).reduce((a,l)=>a+l.qty,0),left=i.stock===null?null:i.stock-q,out=left!==null&&left<=0;return `<button class="tile" data-tint="${g.indexOf(i.group)%4}" data-on="${!!q}" ${out?'disabled':''} data-a="tile" data-i="${i.id}">${!out&&left!==null&&left<5?`<i class="left">${left} left</i>`:''}<b>${esc(i.name)}</b><span class="num">${$m(i.price)}</span>${out?'<i class="out">Sold out</i>':q?`<i class="count num">${q}</i>`:''}</button>`}).join('')}</div></div>
+ <div class="cartbar"><button class="view">${n} items</button><button class="btn" ${n?'':'disabled'}>Charge ${$m(s+t)}</button></div></main>${wide()?`<aside class="side-order">${order()}</aside>`:''}`}
+function menu(){return `<main class="page"><header class="top"><h1 class="h">Menu</h1><div class="head-btns"><button class="btn sm soft" data-a="scan">${ic('scan',20)}Scan</button><button class="btn sm" data-a="add">Add items</button></div></header>
+ <div class="body"><div class="pills" style="overflow-x:auto;scrollbar-width:none;padding-bottom:16px">${[null,...groups()].map(x=>`<button class="pill" aria-pressed="${S.mg===x}" data-a="mg" data-v="${x??''}">${x??'All'}</button>`).join('')}</div>
+ <div class="list"><div class="it hd"><span>Item</span><span>In stock</span><span>Price</span><span></span></div>${items.filter(i=>!S.mg||i.group===S.mg).map(i=>`<div class="it"><button class="nm" data-a="edit" data-i="${i.id}">${esc(i.name)}${i.cal?`<small>${i.cal} calories</small>`:''}</button><div class="stock">${st(i)}</div><label class="cell">$<input aria-label="${i.name} price" inputmode="decimal" value="${(i.price/100).toFixed(2)}" data-c="price" data-i="${i.id}"></label><button class="iconbtn" style="width:44px;height:44px;color:var(--quiet)" aria-label="Remove ${i.name}" data-a="rm" data-i="${i.id}">${ic('x',18)}</button></div>`).join('')}</div></div></main>`}
+const blank=n=>`<main class="page"><header class="top"><h1 class="h">${n}</h1></header><div class="body"><p class="empty">Same as now</p></div></main>`
+function add(){const cats=[...new Set(LIB.map(l=>l.cat))],q=S.q.toLowerCase(),shown=LIB.filter(l=>q?l.name.toLowerCase().includes(q):l.cat===S.cat),n=Object.keys(S.sel).length
+ return `<div class="over"><div class="screen big" style="height:100%"><header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h2 class="h" ${innerWidth<760?'hidden':''}>Add items</h2><label class="search">${ic('search',18)}<input id="q" placeholder="Search" aria-label="Search ready-made items" value="${esc(S.q)}" data-c="q"></label><button class="iconbtn paper" aria-label="Scan" data-a="scan">${ic('scan')}</button></header>
+ <div class="lib"><div class="cats">${cats.map(c=>`<button aria-pressed="${!q&&S.cat===c}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div><div class="picks">${shown.map(l=>{const s=S.sel[l.name],have=items.some(i=>i.name===l.name);return `<div class="pk" data-on="${!!s}"><button data-a="pick" data-v="${l.name}" ${have?'disabled':''} aria-pressed="${!!s}"><b>${l.name}</b><small>${have?'On your menu':l.cal+' calories'}</small>${have?'':`<span class="add">${ic(s?'minus':'plus',16)}</span>`}</button>${s?`<div class="two-in"><label>Price<span class="cell">$<input inputmode="decimal" value="${s.price}" data-c="sp" data-v="${l.name}"></span></label><label>In stock<span class="cell"><input inputmode="numeric" placeholder="Any" value="${s.stock}" data-c="ss" data-v="${l.name}"></span></label></div>`:''}</div>`}).join('')}<div class="pk"><button data-a="own"><b>Make your own</b><small>${q?esc(S.q):'Anything not here'}</small><span class="add">${ic('plus',16)}</span></button></div></div></div>
+ <div class="foot"><button class="btn wide" ${n?'':'disabled'} data-a="addsel">${n?`Add ${n} ${n===1?'item':'items'}`:'Add items'}</button></div></div></div>`}
+function scan(){const f=S.found;return `<div class="over"><div class="screen"><header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h2 class="h">Scan</h2></header><div class="body">${!f?`<div class="cam"><i></i></div><div class="stack" style="margin-top:16px"><label class="field"><input placeholder="Or type the number" aria-label="Barcode number" inputmode="numeric"></label><button class="btn wide soft" data-a="hit">Try a scan</button></div>`
+ :f.none?`<p style="margin:8px 0 20px">New barcode, name it once and it is saved</p><div class="stack"><label class="field"><input id="nn" placeholder="Name" aria-label="Name"></label><div class="duo"><label class="field">$<input placeholder="Price" aria-label="Price" id="fp"></label><label class="field"><input placeholder="In stock" aria-label="In stock" id="fs"></label></div></div>`
+ :`<div class="found"><img alt="" src="${f.img}"><div><div class="h">${f.name}</div><small>${f.size}</small><small class="num">${f.code}</small></div></div><div class="duo"><label><span class="lab">Price</span><span class="field">$<input id="fp" inputmode="decimal" value="${(f.price/100).toFixed(2)}"></span></label><label><span class="lab">In stock</span><span class="field"><input id="fs" inputmode="numeric" value="12"></span></label></div><div class="rows" style="margin-top:16px"><div class="r"><span>Calories per serving</span><b class="num">${f.cal}</b></div><div class="r"><span>Allergens</span><b>${f.all.join(', ')}</b></div><div class="r"><span class="grow"><small>Ingredients</small><span style="font-size:15px">${f.ing}</span></span></div></div>`}</div>
+ ${f?`<div class="foot"><button class="btn wide" data-a="savescan" data-v="next">Save and scan next</button><button class="textbtn" data-a="savescan">Save</button></div>`:''}</div></div>`}
+function edit(){const i=S.ed;return `<div class="over"><div class="screen ed"><header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h2 class="h">${esc(i.name)||'New item'}</h2></header><div class="body"><div class="edit">
+ <div class="grp"><label><span class="lab">Name</span><span class="field"><input value="${esc(i.name)}" data-e="name"></span></label><div class="duo"><label><span class="lab">Price</span><span class="field">$<input inputmode="decimal" value="${(i.price/100).toFixed(2)}" data-e="price"></span></label><label><span class="lab">In stock</span><span class="field"><input inputmode="numeric" placeholder="Not counted" value="${i.stock??''}" data-e="stock"></span></label></div>
+ <div><span class="lab">Customers can choose</span><div class="pills wrap">${Object.keys(SETS).map(o=>`<button class="pill" aria-pressed="${i.opts.includes(o)}" data-a="eo" data-v="${o}">${o}</button>`).join('')}<button class="pill">${ic('plus',16)}New</button></div></div></div>
+ <div class="grp"><label><span class="lab">Calories</span><span class="field"><input inputmode="numeric" value="${i.cal??''}" data-e="cal"></span></label><label><span class="lab">Ingredients</span><textarea data-e="ing">${esc(i.ing)}</textarea></label><div><span class="lab">Allergens</span><div class="pills wrap">${ALL.map(a=>`<button class="pill" style="height:44px" aria-pressed="${i.all.includes(a)}" data-a="ea" data-v="${a}">${a}</button>`).join('')}</div></div>
+ ${i.ok?'':`<div class="rows"><div class="r"><span>Typical values, check them against your recipe</span><button class="btn sm soft" data-a="ok">Correct</button></div></div>`}</div></div></div><div class="foot"><button class="btn wide" data-a="saveed">Save</button></div></div></div>`}
+function sheet(){const s=S.sheet,i=s.item;return `<div class="scrim" data-a="shut"></div><div class="sheet" role="dialog" aria-label="${i.name}"><button class="iconbtn x" aria-label="Close" data-a="shut">${ic('x')}</button><h2 class="h">${i.name}</h2>${i.opts.map(o=>`<div class="sec">${o}</div><div class="pills wrap">${SETS[o].map(c=>`<button class="pill" aria-pressed="${s.picks.includes(c[0])}" data-a="opt" data-o="${o}" data-v="${c[0]}">${c[0]}${c[1]?`<small>+${$m(c[1])}</small>`:''}</button>`).join('')}</div>`).join('')}<div class="between" style="margin-top:24px"><span class="stepper"><button data-a="sq" data-v="-1" aria-label="Less">${ic('minus',18)}</button><span class="num">${s.qty}</span><button data-a="sq" data-v="1" aria-label="More">${ic('plus',18)}</button></span><button class="btn" data-a="put">${s.line!=null?'Save':'Add'} ${$m((i.price+extra(i,s.picks))*s.qty)}</button></div></div>`}
+const root=document.createElement('div');document.body.append(root)
+function draw(){const f=document.activeElement,k=f?.dataset?.c==='q',keep=[...document.querySelectorAll('.body,.picks,.gridbox,.lib .cats')].map(e=>[e.className,e.scrollTop,e.scrollLeft])
+ root.innerHTML=`<div class="app">${nav()}${S.tab==='Sell'?sell():S.tab==='Menu'?menu():blank(S.tab)}</div>${S.over?{add,scan,edit}[S.over]():''}${S.sheet?sheet():''}${S.toast?`<div class="toast" role="status">${S.toast}${S.undo?'<button data-a="undo">Undo</button>':''}</div>`:''}`
+ keep.forEach(([c,t,l])=>{const e=[...document.querySelectorAll('.body,.picks,.gridbox,.lib .cats')].find(e=>e.className===c);if(e){e.scrollTop=t;e.scrollLeft=l}})
+ if(k){const e=document.getElementById('q');e.focus();e.setSelectionRange(99,99)}}
+let tt;const toast=(m,undo)=>{S.toast=m;S.undo=undo;clearTimeout(tt);tt=setTimeout(()=>{S.toast=null;draw()},5000)}
+const by=id=>items.find(i=>i.id==id)
+const put=(i,picks,qty)=>{const l=S.cart.find(l=>l.id===i.id&&l.picks.join()===picks.join());if(l)l.qty+=qty;else S.cart.push({id:i.id,name:i.name,price:i.price+extra(i,picks),qty,picks})}
+const A={tab:d=>{S.tab=d.v},group:d=>{S.group=d.v||null},mg:d=>{S.mg=d.v||null},pop:()=>{S.pop=!S.pop},mode:()=>{const h=document.documentElement;h.dataset.mode=h.dataset.mode==='dark'?'light':'dark';S.pop=0},
+ tile:d=>{const i=by(d.i);if(i.opts.length)S.sheet={item:i,picks:i.opts.flatMap(dflt),qty:1};else put(i,[],1)},
+ line:d=>{const l=S.cart[d.i],i=by(l.id);if(i?.opts.length)S.sheet={item:i,picks:[...l.picks],qty:l.qty,line:+d.i}},
+ lq:d=>{const l=S.cart[d.i];l.qty+=+d.v;if(l.qty<1)S.cart.splice(d.i,1)},shut:()=>{S.sheet=null},
+ opt:d=>{const s=S.sheet,n=SETS[d.o].map(c=>c[0]);if(d.o==='Extras')s.picks=s.picks.includes(d.v)?s.picks.filter(p=>p!==d.v):[...s.picks,d.v];else s.picks=[...s.picks.filter(p=>!n.includes(p)),d.v]},
+ sq:d=>{S.sheet.qty=Math.max(1,S.sheet.qty+ +d.v)},put:()=>{const s=S.sheet;if(s.line!=null)S.cart.splice(s.line,1);put(s.item,s.picks,s.qty);S.sheet=null},
+ inc:d=>{by(d.i).stock++},dec:d=>{const i=by(d.i);i.stock=Math.max(0,i.stock-1)},count:d=>{by(d.i).stock=10},
+ rm:d=>{const i=by(d.i),at=items.indexOf(i);items.splice(at,1);toast(esc(i.name)+' removed',()=>items.splice(at,0,i))},undo:()=>{S.undo();S.toast=null},
+ add:()=>{S.over='add';S.q='';S.sel={}},scan:()=>{S.over='scan';S.found=null},close:()=>{S.over=null},cat:d=>{S.cat=d.v;S.q=''},
+ pick:d=>{if(S.sel[d.v])delete S.sel[d.v];else S.sel[d.v]={price:(LIB.find(l=>l.name===d.v).price/100).toFixed(2),stock:''}},
+ addsel:()=>{const n=Object.entries(S.sel);for(const [name,s] of n){const l=LIB.find(l=>l.name===name);items.push({id:Date.now()+Math.random(),name,price:cents(s.price),group:['Coffee','Cold drinks'].includes(l.cat)?l.cat:'Bakery',stock:s.stock===''?null:+s.stock,cal:l.cal,opts:l.opts,ing:l.ing,all:l.all})}S.over=null;S.tab='Menu';toast(n.length===1?'1 item added':n.length+' items added')},
+ own:()=>{S.ed={id:null,name:S.q,price:0,group:'Bakery',stock:null,cal:null,opts:[],ing:'',all:[],ok:1};S.over='edit'},
+ hit:()=>{S.found=CODES[S.scanN++%2]},
+ savescan:d=>{const f=S.found,name=f.none?(document.getElementById('nn').value||'New item'):f.name,p=cents(document.getElementById('fp').value),q=parseInt(document.getElementById('fs').value);const old=items.find(i=>i.name===name);if(old){old.price=p;old.stock=(old.stock||0)+(q||0)}else items.push({id:Date.now(),name,price:p,group:'Chips',stock:isNaN(q)?null:q,cal:f.cal??null,opts:[],ing:f.ing??'',all:f.all??[],ok:1});S.found=null;toast(esc(name)+' saved');if(!d.v){S.over=null;S.tab='Menu'}},
+ edit:d=>{const i=by(d.i);S.ed={...i,opts:[...i.opts],all:[...i.all]};S.over='edit'},eo:d=>{const o=S.ed.opts;S.ed.opts=o.includes(d.v)?o.filter(x=>x!==d.v):[...o,d.v]},ea:d=>{const o=S.ed.all;S.ed.all=o.includes(d.v)?o.filter(x=>x!==d.v):[...o,d.v]},ok:()=>{S.ed.ok=1},
+ saveed:()=>{const e=S.ed;if(e.id===null){e.id=Date.now();items.push(e)}else items=items.map(i=>i.id===e.id?e:i);S.over=null;S.tab='Menu';toast('Saved')}}
+root.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;A[b.dataset.a](b.dataset);draw()})
+root.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value;if(d.c==='q'){S.q=v;draw()}if(d.c==='sp')S.sel[d.v].price=v;if(d.c==='ss')S.sel[d.v].stock=v;if(d.e)S.ed[d.e]=d.e==='price'?cents(v):d.e==='stock'?(v===''?null:parseInt(v)||0):v})
+root.addEventListener('change',e=>{const d=e.target.dataset;if(d.c==='stock')by(d.i).stock=Math.max(0,parseInt(e.target.value)||0);if(d.c==='price')by(d.i).price=cents(e.target.value);if(d.c==='stock')e.target.closest('.st').dataset.zero=by(d.i).stock===0})
+const s=P.get('s')
+if(s==='lemonade')A.tile({i:3});if(s==='menu')S.tab='Menu';if(s==='add'){S.tab='Menu';A.add();A.pick({v:'Chocolate chip muffin'});A.pick({v:'Bran muffin'})}if(s==='scan'){S.tab='Menu';A.scan();setTimeout(()=>{A.hit();draw()},1500)}if(s==='edit'){S.tab='Menu';A.edit({i:5})}if(s==='account')S.pop=1
+draw();addEventListener('resize',draw)
+}
+</script>
+</body></html>
