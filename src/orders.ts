@@ -315,6 +315,23 @@ export const undoRefund = (id: string, now = new Date()) =>
 // Days from `back` days ago to today, oldest first
 export const lastDays = (n: number, now = new Date()) => Array.from({ length: n }, (_, i) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i))))
 
+// Paid orders by receipt number, item, note or name, newest first and 50 at most. Tells `seen` each time there are more; that says whether to go on.
+// A month at a time, as a whole: asking the database about orders one by one took half a minute with two years of sales
+export async function findPaid(q: string, seen: (list: Order[], all: boolean) => boolean) {
+  const has = (s?: string) => !!s?.toLowerCase().includes(q)
+  const list = (await db.orders.where('billNo').equals(q.toUpperCase()).toArray()).filter((o) => o.status === 'paid')
+  const first = (await db.orders.orderBy('day').first())?.day, bills = new Set(list.map((o) => o.id))
+  for (let to = '\uffff', at = new Date(); first && to > first && list.length < 50;) {
+    if (!seen([...list], false)) return
+    at = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 30)
+    const from = dayOf(at)
+    const month = (await db.orders.where('day').between(from, to).toArray()).filter((o) => o.status === 'paid' && !bills.has(o.id) && (has(o.note) || has(o.who) || o.lines.some((l) => has(l.name))))
+    list.push(...month.sort((a, b) => b.paidAt! - a.paidAt!))
+    to = from
+  }
+  seen(list.slice(0, 50), true)
+}
+
 // Every till has its own drawer, and closes its own day
 export const closeId = (day: string, till = here.till) => (till === 'A' ? day : `${day} ${till}`)
 export async function drawer(day: string, till = here.till) {

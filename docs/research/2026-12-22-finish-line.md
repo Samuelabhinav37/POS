@@ -54,3 +54,23 @@ Built 2026-12-22 (src/customers.ts, src/coupons.ts, src/gift-cards.ts and their 
 - Paid with two gift cards: a refund goes back on the first one.
 - A card works only on the till that sold it until step 3.
 - Before real use: an accountant should check the gift card and coupon tax rules.
+
+## Step 5: full check
+
+Done 2026-12-22, on this computer only, against our own server and the pretend Stripe.
+
+Found and fixed:
+- One card payment noted by two tills could vanish from both: each removed the copy the other kept. A copy now only goes once the one that stays is confirmed by the server (`cardsOnce` in `src/rows.ts`).
+- An item could be missing on the kitchen screen after a joined bill was deleted or taken apart (`tied` and `mendTickets` in `src/rows.ts`).
+- Searching past orders took 28 s with two years of sales on a slowed-down computer, and said "Nothing found" meanwhile. Now under 1 s when there is something, 4 s when there is not (`findPaid`).
+- No protective headers on the page. They are in `public/_headers` now, and every screen test fails when they block something of ours.
+- The size limit of small requests could be avoided by leaving out the length.
+- Two tests failed by chance: a card answer that came just before the internet went, and digits of a price inside a random id.
+
+Speed, computer slowed down 6 times, 59,860 sales: open 0.6 to 1.5 s, adding an item and paying under 0.2 s each, 30-day report 0.3 s. Not slowed down, 10,002 orders: 9 s to go online the first time, with the sign-in window open that long; 3 s to come to a new till.
+
+Checked and fine: nothing in what the shop gets has a known hole (npm audit; 10 warnings are in build tools only), no keys in the project, codes and emails have limits, a kitchen screen gets no prices or names, `wrangler deploy --dry-run`.
+
+Not checked: a real reader, printer, scanner, camera, phone, email; real Stripe; Cloudflare itself; screen readers.
+
+Needed to go online: the Cloudflare account, an address for sign-in emails (`MAIL_FROM`, on a domain Cloudflare may send from), and `STRIPE_KEY` as a secret once cards are tried.

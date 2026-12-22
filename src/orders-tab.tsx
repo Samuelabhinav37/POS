@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { cardLeft, cardName, refundToCard } from './cards'
 import { CustomerList } from './customers-view'
 import { db, type Order, type Refund } from './db'
@@ -7,7 +7,7 @@ import { t } from './i18n'
 import { readyOrders, RECENT } from './kitchen'
 import { holdCard, waiting } from './link'
 import { money } from './menu'
-import { closeId, dayOf, draftOf, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
+import { closeId, dayOf, draftOf, findPaid, holdOrder, leftOf, refundLeft, refundLines, refundOrder, refundSum, servesFood, tipLeft, undoRefund } from './orders'
 import { renderRows } from './print/render'
 import { personName } from './people'
 import { billRows, how as paidHow, rowsToText, where } from './print/receipts'
@@ -28,9 +28,12 @@ export function OrdersTab() {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState(false)
   const q = query.trim().toLowerCase()
-  // Any paid order ever, by receipt number, item or note
-  // shortcut: reads every order, fine to tens of thousands; index the words if a shop outgrows that
-  const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo?.toLowerCase() === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q) || !!o.who?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
+  const [found, setFound] = useState<{ q: string; list: Order[]; all: boolean }>()
+  useEffect(() => {
+    let on = true
+    if (q) findPaid(q, (list, all) => { if (on) setFound({ q, list, all }); return on }).catch(console.error)
+    return () => { on = false }
+  }, [q])
   const refunded = useLive(async () => (await db.refunds.toArray()).reduce((m, r) => m.set(r.orderId, (m.get(r.orderId) ?? 0) + r.amount), new Map<string, number>()))
   if (!open || !paid) return <main class="page" />
 
@@ -42,7 +45,7 @@ export function OrdersTab() {
     setTab('Sell')
     if (!wide) go({ name: 'review' })
   }
-  const list = q ? found ?? [] : paid
+  const hits = found?.q === q ? found : undefined, list = q ? hits?.list ?? [] : paid
   const twice = new Set(list.flatMap((o) => (o.twice && o.clash ? [o.id, o.clash] : [])))
   const state = (o: Order) => pairOf(o, open) ? <b class="danger">{t('Changed on two tills')}</b>
     : twice.has(o.id) ? <b class="danger">{t('Paid on two tills')}</b>
@@ -81,7 +84,7 @@ export function OrdersTab() {
           <h2 class="sec">{t(q ? 'Found' : 'Paid today')}</h2>
           <div class="rows">
             {list.map((o) => row(o, how(o), o.bill!.total + (o.tip ?? 0) - (refunded?.get(o.id) ?? 0), () => go({ name: 'bill', order: o })))}
-            {!list.length && <p class="r quiet">{t(q ? 'Nothing found' : 'No sales yet')}</p>}
+            {!list.length && <p class="r quiet">{t(!q ? 'No sales yet' : hits?.all ? 'Nothing found' : 'Searching')}</p>}
           </div>
         </section>
       </div>}

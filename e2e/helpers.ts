@@ -5,7 +5,7 @@ export async function check(page: Page, name: string) {
   await page.waitForTimeout(80) // live queries and the grid measure settle
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-${name}.png` })
   const problems = await page.evaluate((width) => {
-    const out: string[] = []
+    const out: string[] = [...((window as unknown as { blocked?: string[] }).blocked ?? [])]
     if (innerWidth !== width) out.push(`page is ${innerWidth}px wide on a ${width}px screen`)
     const layer = ['.sheet', '.pop', '.over .screen', '.setup', '.lock', '.kitchen', '.mid-screen', '.app'].map((s) => document.querySelector<HTMLElement>(s)).find(Boolean)!
     const label = (e: Element) => (e.getAttribute('aria-label') || e.textContent || e.className).slice(0, 30)
@@ -38,7 +38,9 @@ export async function check(page: Page, name: string) {
 export const b = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
 
 export async function setUp(page: Page, kind = 'Café', tax = '8.875', look = false) {
-  await page.goto('/')
+  await page.addInitScript(() => { const w = window as unknown as { blocked: string[] }; w.blocked = []; addEventListener('securitypolicyviolation', (e) => w.blocked.push(`blocked by public/_headers: ${e.violatedDirective} ${e.blockedURI}`)) })
+  const page1 = await page.goto('/')
+  expect(page1!.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
   await page.getByRole('radio', { name: kind }).click()
   await page.getByLabel('Shop name').fill('Corner Café')
   await page.getByLabel('Sales tax').fill(tax)

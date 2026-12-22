@@ -44,7 +44,9 @@ test('nothing is sent before a screen is connected, and never a price or a payme
   await pair()
   const [m] = await toSend(new Map()) as [Extract<ToRoom, { t: 'put' }>]
   expect(Object.keys(JSON.parse(m.body)).sort()).toEqual(['at', 'items', 'note', 'table', 'token', 'type'])
-  expect(m.body).not.toMatch(/price|800|500|orderId|Corner/)
+  const { at, items, ...rest } = JSON.parse(m.body) as { at: number; items: { id: string }[] } // a time or an id may have the digits of a price in it
+  for (const i of items) expect(['fresh', 'gone', 'id', 'name', 'picks', 'qty']).toEqual(expect.arrayContaining(Object.keys(i)))
+  expect(JSON.stringify([rest, items.map(({ id, ...i }) => i)])).not.toMatch(/price|800|500|orderId|Corner/)
 })
 
 test('the till sends a change once, and again after the connection was lost', async () => {

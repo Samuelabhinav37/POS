@@ -51,5 +51,4 @@ Put `STRIPE_KEY=sk_test_...` in a file `.dev.vars` in the project folder (git le
 - The address of the first reader is kept for all of them; a shop that moves changes it at Stripe.
 - Deleting the online copy also forgets the shop's Stripe account here: old card payments are then refunded at Stripe.
 - With PINs on and the till locked, the receipt and paper kitchen ticket of a card that comes through late are printed after somebody unlocks it.
-- Seen once in 330 random rounds, also without cards: bills joined on one till without internet while another takes the payment can leave an item marked as removed on the kitchen screen.
 - Not there: cards without internet, tapping on the phone itself, typed card numbers, tabs with a held card.

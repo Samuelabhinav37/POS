@@ -1,7 +1,7 @@
 import { MOST_ROWS, MOST_TEXT, TABLES, type Got, type Sent } from '../shared/rows'
 import { apply, mend, type Mark } from '../shared/ticket'
 import { db, type Base, type CardMove, type GiftCard, type Item, type Move, type Order, type Synced, type Ticket } from './db'
-import { kinOf, RECENT, tellKitchen } from './kitchen'
+import { idsOf, kinOf, RECENT, tellKitchen } from './kitchen'
 import { dayOf, moveStock, sumOf, takeToken } from './orders'
 import { quiet, tick, type Out } from './outbox'
 import { beyond, REOPENED, settle } from './settle'
@@ -58,21 +58,22 @@ export const took = (b: Batch, not: Got[], seq: number, ok: [string, number][] =
   }
   const went = new Map(ok)
   for (const [t, k, body] of b.rows) if (t === 'orders' && went.has(k)) await setBase(JSON.parse(k), went.get(k)!, body)
-  const clash: Got[] = []
+  const clash: Got[] = [], was = await tied(not)
   for (const g of not) if (g[0] === 'orders' && await db.bases.get(JSON.parse(g[1]))) clash.push(g)
   await put(not.filter((g) => !clash.includes(g)))
   for (const g of clash) await settleOrder(g)
-  await cardsOnce(not)
-  await mendTickets([...not, ...b.rows.filter(([t]) => t === 'orders' || t === 'tickets') as unknown as Got[]])
+  await cardsOnce([...not, ...b.rows.filter(([t]) => t === 'orders') as unknown as Got[]])
+  await mendTickets([...not, ...b.rows.filter(([t]) => t === 'orders' || t === 'tickets') as unknown as Got[]], was)
   const me = await db.link.get('me')
   if (me) await db.link.update('me', { data: Math.max(me.data ?? 0, seq), sale: Math.max(me.sale ?? 0, b.sale) || undefined })
 })
 
 export const takeRows = (rows: Got[], seq: number, last: boolean) => db.transaction('rw', all(), async () => {
   quiet()
+  const was = await tied(rows)
   await put(rows)
   await cardsOnce(rows)
-  await mendTickets(rows)
+  await mendTickets(rows, was)
   const me = await db.link.get('me')
   if (!me) return
   await db.link.update('me', { data: Math.max(me.data ?? 0, seq), ...(last && { filling: undefined }) })
@@ -156,7 +157,8 @@ async function cardsOnce(rows: Got[]) {
     if (!charge) continue
     const near = [...await db.orders.bulkGet([o!.clash ?? '', o!.id]), ...await db.orders.where('day').aboveOrEqual(dayOf(new Date(o!.createdAt - 864e5))).toArray()]
     const all = [...new Map(near.flatMap((x) => (x?.payments?.some((p) => p.charge === charge) ? [[x.id, x] as const] : []))).values()]
-    const [, ...more] = all.sort((a, b) => +!!a.twice - +!!b.twice || (a.id < b.id ? -1 : 1))
+    const [first, ...more] = all.sort((a, b) => +!!a.twice - +!!b.twice || (a.id < b.id ? -1 : 1))
+    if (await db.outbox.get(['orders', first.id])) continue // the server may still refuse this one; took comes back here. Or two tills each drop the one the other keeps.
     quiet(false)
     for (const x of more) {
       const payments = x.payments!.filter((p) => p.charge !== charge)
@@ -167,10 +169,14 @@ async function cardsOnce(rows: Got[]) {
     quiet()
   }
 }
+// The orders that share tickets through these, before they change: afterwards they may be on their own
+const tied = async (rows: Got[]) => (await db.orders.bulkGet(rows.flatMap(([t, k]) => (t === 'orders' ? [JSON.parse(k) as string] : [])))).flatMap((o) => (o?.roots ? idsOf(o) : []))
 // Changed by somebody else: does the kitchen still have what was sent? One till looks after it, the one where the oldest of these orders began.
-async function mendTickets(rows: Got[]) {
+async function mendTickets(rows: Got[], was: string[]) {
   if (!here.many || (await db.link.get('me'))?.filling) return
-  const ids = new Set(rows.flatMap(([t, k, body]) => (t === 'orders' ? [JSON.parse(k) as string] : t === 'tickets' && body ? [(JSON.parse(body) as Ticket).orderId] : [])))
+  const ids = new Set([...was, ...rows.flatMap(([t, k, body]) => (t === 'orders' ? [JSON.parse(k) as string] : t === 'tickets' && body ? [(JSON.parse(body) as Ticket).orderId] : []))])
+  // An order that is gone may have been all that tied others together: what they lack was on its ticket
+  if (rows.some(([t, , body]) => t === 'orders' && !readOrder(body).order)) for (const id of [...await db.orders.where('status').equals('open').primaryKeys(), ...(await db.tickets.filter((k) => !k.doneAt).toArray()).map((k) => k.orderId)]) ids.add(id)
   for (const id of ids) {
     const o = await db.orders.get(id) ?? await db.orders.where('roots').equals(id).first()
     if (!o || o.twice || (o.paidAt && o.paidAt < Date.now() - RECENT)) continue

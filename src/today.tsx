@@ -18,7 +18,7 @@ const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US
 const load = async (days: string[], till?: string) => {
   const by = (x: { till?: string }) => !till || tillOf(x) === till
   const [since, refunds, waste, open, out, cards] = await Promise.all([
-    db.orders.where('day').aboveOrEqual(days[0]).filter((o) => o.status === 'paid').toArray(),
+    db.orders.where('day').aboveOrEqual(days[0]).toArray().then((all) => all.filter((o) => o.status === 'paid')), // much faster than asking one by one
     db.refunds.where('day').anyOf(days).filter(by).toArray(),
     db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
     db.orders.where('status').equals('open').toArray(),

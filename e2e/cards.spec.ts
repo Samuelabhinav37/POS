@@ -188,6 +188,7 @@ test('cards: the result is lost, the next customer goes on, and it is found agai
   await card(page).click()
   await due(total)
   await context.setOffline(true)
+  await page.waitForTimeout(1500) // a question already on its way still gets its answer, and that must not be the good one
   await does('good')
   await expect(sheet(page)).toContainText('Did the card go through?', { timeout: 15_000 })
   await check(page, '97-lost')

@@ -19,7 +19,7 @@ const from = (r: Request) => { const ip = r.headers.get('cf-connecting-ip') ?? '
 const whoIs = async (email: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pos ${email}`)))].map((n) => n.toString(16).padStart(2, '0')).join('')
 const word = (v: unknown, most = 200) => (typeof v === 'string' && v.length <= most ? v : '')
 async function said(r: Request): Promise<Record<string, unknown>> {
-  try { const x = Number(r.headers.get('content-length') ?? 0) > 4000 ? null : await r.json(); return x && typeof x === 'object' ? x as Record<string, unknown> : {} } catch { return {} }
+  try { const x = !(Number(r.headers.get('content-length') ?? NaN) <= 4000) ? null : await r.json(); return x && typeof x === 'object' ? x as Record<string, unknown> : {} } catch { return {} }
 }
 async function send(env: Env, to: string, code: string) {
   if (env.SHOW_CODES) return console.log(`Code for ${to}: ${code}`), true

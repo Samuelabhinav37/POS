@@ -1,4 +1,11 @@
-# Cloudflare Pages: always fetch the service worker fresh so updates reach shops
+# Only our own code runs, nobody can put the till inside another page, and only the till itself may use camera and printer
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org; connect-src 'self' https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), bluetooth=(self), microphone=(), geolocation=(), payment=()
+# Always fetch the service worker fresh so updates reach shops
 /sw.js
   Cache-Control: no-cache
 /manifest.webmanifest

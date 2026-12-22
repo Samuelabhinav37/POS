@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import { Dexie } from 'dexie'
-import { db, type Item, type Shop } from './db'
-import { addCash, addLine, countStock, customLine, discountOf, drawer, history, isLow, lastDays, payOrder, priceLines, receiveStock, refundLines, refundOrder, sendToKitchen, setStart, tipChoices, undoRefund, wasteStock, type Draft } from './orders'
+import { db, type Item, type Order, type Shop } from './db'
+import { addCash, addLine, countStock, customLine, dayOf, findPaid, discountOf, drawer, history, isLow, lastDays, payOrder, priceLines, receiveStock, refundLines, refundOrder, sendToKitchen, setStart, tipChoices, undoRefund, wasteStock, type Draft } from './orders'
 import { billRows, dayCsv, dayStats, kitchenRows, rowsToText } from './print/receipts'
 
 const muffin: Item = { id: 'muffin', name: 'Muffin', price: 333, group: 'Bakery', sort: 0, stock: 10, cost: 100 }
@@ -138,6 +138,22 @@ test('drawer: starting cash carries on, cash tips in, refunds and hand-outs off'
 test('last days cross a month and a year', () => {
   expect(lastDays(3, new Date('2027-01-01T00:30'))).toEqual(['2026-12-30', '2026-12-31', '2027-01-01'])
   expect(lastDays(30, now)).toHaveLength(30)
+})
+
+test('finding an old order', async () => {
+  await db.orders.clear()
+  const at = (d: number, billNo: string, name: string, more: object = {}) => { const t = new Date(now.getTime() - d * 864e5); return { id: `f${billNo}`, day: dayOf(t), token: 1, type: 'here', status: 'paid', lines: [{ key: name, itemId: name, name, price: 100, qty: 1, picks: [] }], sent: {}, createdAt: t.getTime(), paidAt: t.getTime(), billNo, ...more } as unknown as Order }
+  await db.orders.bulkAdd([at(0, '9', 'Tea'), at(30, '8', 'Tea'), at(31, '7', 'Cake', { note: 'Birthday 9' }), at(500, 'B2', 'Green tea'), at(400, '6', 'Tea', { status: 'open' }), ...Array.from({ length: 60 }, (_, i) => at(100, String(100 + i), 'Coffee'))])
+  const find = async (q: string) => { const said: [string[], boolean][] = []; await findPaid(q, (l, all) => { said.push([l.map((o) => o.billNo!), all]); return true }); expect(said.at(-1)![1]).toBe(true); return said }
+  expect((await find('tea')).at(-1)![0]).toEqual(['9', '8', 'B2'])
+  expect((await find('b2'))[0]).toEqual([['B2'], false]) // the number is there at once
+  expect((await find('9')).at(-1)![0]).toEqual(['9', '7'])
+  expect((await find('coffee')).at(-1)![0]).toHaveLength(50)
+  expect((await find('nope')).at(-1)![0]).toEqual([])
+  let n = 0
+  await findPaid('nope', () => ++n < 2); expect(n).toBe(2) // typed on: this one stops
+  await db.orders.clear()
+  expect((await find('tea')).at(-1)![0]).toEqual([])
 })
 
 test('a shop already on the last version keeps everything', async () => {
