@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'POS',
         short_name: 'POS',
-        lang: 'en-IN',
+        lang: 'en-US',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#f2f3f5',

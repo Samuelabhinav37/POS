@@ -1,6 +1,6 @@
 import type { Row } from './receipts'
 
-// Draw rows as a black-on-white image, so Hindi prints on any ESC/POS printer without code pages.
+// Draw rows as a black-on-white image, so any language prints on any ESC/POS printer without code pages.
 // Width in dots: 384 for 58 mm paper, 576 for 80 mm.
 export function renderRows(rows: Row[], width: number): HTMLCanvasElement {
   const base = width >= 576 ? 26 : 22

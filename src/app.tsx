@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { getShop, saveShop, type Shop } from './db'
-import { setLang, t } from './i18n'
+import { t } from './i18n'
 import { MenuTab, ItemEdit, ShopEdit } from './menu-tab'
 import { emptyDraft, type Draft } from './orders'
 import { BillView, OrdersTab } from './orders-tab'
-import { Cash, Done, PaySheet, PrintFail, Upi } from './pay'
+import { Cash, Done, PaySheet, PrintFail, Qr } from './pay'
 import type { Row } from './print/receipts'
 import { printRows } from './print/run'
 import { Review, Sell } from './sell'
@@ -25,7 +25,7 @@ export function App() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
-    getShop().then((s) => { if (s) setLang(s.lang); setShopState(s ?? null) })
+    getShop().then((s) => setShopState(s ?? null))
     navigator.storage?.persist?.() // ask Chrome not to evict bills when the phone is low on space
   }, [])
 
@@ -45,7 +45,7 @@ export function App() {
   const page = (() => {
     switch (screen.name) {
       case 'review': return <Review />
-      case 'upi': return <Upi />
+      case 'qr': return <Qr />
       case 'cash': return <Cash />
       case 'done': return <Done order={screen.order} />
       case 'printFail': return <PrintFail jobs={screen.jobs} then={screen.then} billNo={screen.billNo} />

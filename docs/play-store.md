@@ -15,8 +15,8 @@ Listing text
 
 | Field | Text |
 |---|---|
-| Title | POS: Cafe Billing, UPI, KOT |
-| Short description | Bill in 2 taps. Works without net. Prints on your printer. Hindi and English |
+| Title | POS: Register, Receipts, Kitchen |
+| Short description | Charge in 2 taps. Works offline. Prints on your printer |
 | Data safety | Bills and menu stay on the phone. No account, no data collected or shared in this version |
 | Category | Business |
 

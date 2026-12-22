@@ -3,54 +3,47 @@ import type { Order, Shop } from '../db'
 import { priceLines } from '../orders'
 import { billRows, dayCsv, dayStats, kitchenRows, rowsToText } from './receipts'
 
-const shop: Shop = { name: 'Sharma Chai Point', address: 'MG Road, Pune', upi: 'sharma@okaxis', gstin: '27ABCDE1234F1Z5', gst: true, lang: 'en', paper: 58, kitchen: true, printer: 'none' }
+const shop: Shop = { name: 'Corner Cafe', address: '12 Main St, New York', qr: '', taxRate: 8.875, paper: 80, kitchen: true, printer: 'none' }
 const lines = [
-  { key: 'chai', itemId: 'chai', name: 'Masala chai', price: 2000, qty: 2, rate: 5, picks: [] },
-  { key: 'cold|Ice cream', itemId: 'cold', name: 'Cold coffee', price: 14000, qty: 1, rate: 5, picks: ['Ice cream'] },
+  { key: 'flat', itemId: 'flat', name: 'Flat white', price: 450, qty: 2, picks: [] },
+  { key: 'latte|Large', itemId: 'latte', name: 'Iced latte', price: 580, qty: 1, picks: ['Large'] },
+  { key: 'beans', itemId: 'beans', name: 'Bag of beans', price: 350, qty: 1, taxFree: true, picks: [] },
 ]
+// 18.30 before tax; 8.875% of the 14.80 that is taxed = 1.31
 const paid = (over: Partial<Order> = {}): Order => ({
-  id: 'a', day: '2026-12-20', token: 14, type: 'counter', lines, sent: {}, status: 'paid', createdAt: 0,
-  paidAt: new Date('2026-12-20T09:41').getTime(), billNo: '2627/142', payments: [{ method: 'cash', amount: 18000, given: 20000 }],
+  id: 'a', day: '2026-12-20', token: 14, type: 'here', lines, sent: {}, status: 'paid', createdAt: 0,
+  paidAt: new Date('2026-12-20T09:41').getTime(), billNo: '142', payments: [{ method: 'cash', amount: 1961, given: 2000 }],
   bill: priceLines(lines, shop), ...over,
 })
 
-describe('bill', () => {
-  test('GST shop: tax invoice with GSTIN, CGST and SGST, cash change', () => {
+describe('receipt', () => {
+  test('subtotal, tax on taxed items only, total and change', () => {
     const text = rowsToText(billRows(paid(), shop))
-    expect(text).toContain('TAX INVOICE')
-    expect(text).toContain('GSTIN 27ABCDE1234F1Z5')
-    expect(text).toContain('Bill 2627/142')
-    expect(text).toContain('CGST 2.5%')
-    expect(text).toContain('TOTAL  ₹180')
-    expect(text).toContain('Give back  20')
-    expect(text).toContain('   Ice cream')
+    for (const row of ['Receipt 142', 'Order 14  Here', '2 Flat white  9.00', '   Large', 'Subtotal  18.30', 'Tax 8.875%  1.31', 'TOTAL  $19.61', 'Cash  20.00', 'Change  0.39']) expect(text).toContain(row)
+    expect(text).toContain('Dec 20, 2026')
   })
-  test('no GST: no tax lines; bill of supply only when the shop has a GSTIN', () => {
-    const noGst = { ...shop, gst: false }
-    expect(rowsToText(billRows(paid({ bill: priceLines(lines, noGst) }), noGst))).toContain('BILL OF SUPPLY')
-    const plain = rowsToText(billRows(paid({ bill: priceLines(lines, noGst) }), { ...noGst, gstin: '' }))
-    expect(plain).not.toMatch(/CGST|BILL OF SUPPLY|TAX INVOICE|GSTIN/)
+  test('no sales tax: no subtotal or tax rows', () => {
+    const text = rowsToText(billRows(paid({ bill: priceLines(lines, { taxRate: 0 }) }), shop))
+    expect(text).not.toMatch(/Tax|Subtotal/)
+    expect(text).toContain('TOTAL  $18.30')
   })
   test('refuses an unpaid order', () => {
     expect(() => billRows(paid({ bill: undefined }), shop)).toThrow()
   })
 })
 
-test('kitchen ticket has the token and no prices', () => {
+test('kitchen ticket has the order number and no prices', () => {
   const text = rowsToText(kitchenRows({ token: 21, type: 'table', table: '3' }, lines))
-  expect(text).toContain('21')
-  expect(text).toContain('Table 3')
-  expect(text).toContain('2 x Masala chai')
-  expect(text).not.toContain('₹')
+  for (const row of ['21', 'Table 3', '2 x Flat white']) expect(text).toContain(row)
+  expect(text).not.toContain('$')
 })
 
 test('day stats and CSV', () => {
-  const orders = [paid(), paid({ id: 'b', billNo: '2627/143', payments: [{ method: 'upi', amount: 18000 }] })]
+  const orders = [paid(), paid({ id: 'b', billNo: '143', payments: [{ method: 'qr', amount: 1961 }] })]
   const s = dayStats(orders)
-  expect([s.total, s.orders, s.upi, s.cash]).toEqual([36000, 2, 18000, 18000])
-  expect(s.top[0]).toEqual(['Masala chai', 4])
+  expect([s.total, s.orders, s.qr, s.cash]).toEqual([3922, 2, 1961, 1961])
+  expect(s.top[0]).toEqual(['Flat white', 4])
   const csv = dayCsv(orders).split('\r\n')
   expect(csv).toHaveLength(3)
-  expect(csv[1]).toContain('2627/142')
-  expect(csv[1]).toContain('180,CASH')
+  expect(csv[1]).toMatch(/^142,.*18\.3,1\.31,19\.61,CASH$/)
 })

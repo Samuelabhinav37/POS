@@ -9,7 +9,7 @@ import { t } from './i18n'
 export type Screen =
   | { name: 'tabs' }
   | { name: 'review' }
-  | { name: 'upi' }
+  | { name: 'qr' }
   | { name: 'cash' }
   | { name: 'done'; order: Order }
   | { name: 'printFail'; jobs: Row[][]; then: Screen; billNo?: string }
@@ -61,7 +61,7 @@ export const icons = {
   today: 'M5 20V11M12 20V5M19 20v-6',
   menu: 'M5 6h14M5 12h14M5 18h9',
   print: 'M7 9V4h10v5M7 17H5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6h-2M7 14h10v6H7z',
-  wa: 'M4 20l1.3-4A8 8 0 1 1 8 18.7z',
+  send: 'M4 20l1.3-4A8 8 0 1 1 8 18.7z',
   chef: 'M7 14a4 4 0 1 1 2-7.5 4 4 0 0 1 6 0A4 4 0 1 1 17 14v5H7zM7 16h10',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',
   cash: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
@@ -80,16 +80,17 @@ export function Top({ title, onBack, right }: { title?: string; onBack?: () => v
   )
 }
 
-export function Keypad({ value, onChange, max = 7 }: { value: string; onChange: (v: string) => void; max?: number }) {
+// Types a dollar amount: "28.35"
+export function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const press = (k: string) => {
     if (k === '⌫') return onChange(value.slice(0, -1))
-    const next = (value === '0' ? '' : value) + k
-    if (next.length <= max) onChange(next)
+    const next = k === '.' ? (value || '0') + k : (value === '0' ? '' : value) + k
+    if (/^\d{1,5}(\.\d{0,2})?$/.test(next)) onChange(next)
   }
   return (
     <div class="pad">
-      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => (
-        <button aria-label={k === '⌫' ? 'Delete' : k} onClick={() => press(k)}>{k}</button>
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => (
+        <button aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Point' : k} onClick={() => press(k)}>{k}</button>
       ))}
     </div>
   )
@@ -134,7 +135,11 @@ export function useHold(onTap: () => void, onHold: () => void) {
   }
 }
 
-export const shareWhatsApp = (text: string) => window.open(`https://wa.me/?text=${encodeURIComponent('```\n' + text + '\n```')}`, '_blank', 'noopener')
+// The device's own share sheet (Messages, Mail, WhatsApp); email where the browser has none
+export const share = (text: string) => {
+  if (!navigator.share) location.href = `mailto:?subject=${encodeURIComponent(t('Receipt'))}&body=${encodeURIComponent(text)}`
+  else navigator.share({ text }).catch(() => {}) // closed without sending
+}
 
 export function download(name: string, text: string) {
   const a = document.createElement('a')
