@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS mockup round 15 stock, refunds, tips, day</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body.gallery{background:#dfe1e5;color:#111;padding:28px 24px 64px;height:auto}
+.gallery h1{font:600 24px/1.2 var(--sans);text-align:center}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 28px}
+.ctl button{height:44px;padding:0 18px;border-radius:99px;background:#fff}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.frames{display:flex;justify-content:center;align-items:flex-start;gap:28px;flex-wrap:wrap}
+.fr{position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.fr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+/* new pieces */
+.links{display:flex;gap:4px 20px;flex-wrap:wrap;padding:4px 0 12px}
+.links button{height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line)}
+.tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 10px}
+.tips button{height:96px;border-radius:16px;background:var(--paper);display:grid;place-content:center;text-align:center;font-weight:600;font-size:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.tips button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.tips small{font-weight:400;color:inherit;opacity:.75}
+.big-n{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;margin:20px 0}
+.big-n button{width:64px;height:64px;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)}
+.warn{color:var(--danger)}
+.low-n{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:99px;background:var(--danger);color:#fff;font-size:13px;text-align:center;padding:0 6px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.nums div,.card{background:var(--paper);border-radius:16px;padding:16px 18px}
+.nums b{display:block;font:600 24px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;height:170px;align-items:end}
+.bars div{display:grid;gap:6px;text-align:center;font-size:12px;color:var(--quiet)}
+.bars i{display:block;background:var(--ink);border-radius:5px 5px 0 0}
+.halves2{display:grid;gap:0 24px}
+@media (min-width:1080px){.halves2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:759px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ol{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:12px;align-items:center;min-height:68px}
+.ol + .ol{border-top:1px solid var(--line)}
+@media (max-width:759px){.ol{grid-template-columns:minmax(0,1fr) 148px}}
+.sheet input.amt{width:100%;height:56px;border:0;border-radius:16px;background:var(--page);padding:0 18px;font-size:20px}
+.pk.sm{min-height:84px}
+</style>
+</head>
+<body>
+<script>
+const P=new URLSearchParams(location.search)
+const scenes=[['order','Order'],['tip','Tip'],['refund','Refund'],['stock','Stock'],['item','Stock item'],['list','Shopping list'],['add','Ready-made items'],['day','Today']]
+if(!P.has('s')){
+  document.body.className='gallery'
+  const now=location.hash.slice(1)||'order'
+  document.body.innerHTML=`<h1>Round 15</h1><div class="ctl">${scenes.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===now}">${n}</button>`).join('')}</div>
+  <div class="frames"><div class="fr" id="pc"><iframe title="Computer" width="1440" height="900"></iframe></div><div class="fr" id="ph"><iframe title="Phone" width="390" height="844"></iframe></div></div>`
+  const show=k=>{document.querySelectorAll('iframe').forEach(f=>f.src='?s='+k);document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));history.replaceState(0,'','#'+k)}
+  const fit=()=>{const w=innerWidth-48,s=Math.min(.86,w>1000?(w-28)/(1440+390*.95):w/1440),p=Math.min(1,w>1000?s*1.08:w/390);for(const[id,x,y,z]of[['pc',1440,900,s],['ph',390,844,p]]){const e=document.getElementById(id);e.style.width=x*z+'px';e.style.height=y*z+'px';e.firstChild.style.transform=`scale(${z})`}}
+  document.querySelector('.ctl').onclick=e=>e.target.dataset.k&&show(e.target.dataset.k)
+  onresize=fit;fit();show(now)
+}else{
+const I={back:'M15 5l-7 7 7 7',sell:'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',today:'M5 20V11M12 20V5M19 20v-6',menu:'M5 6h14M5 12h14M5 18h9',x:'M6 6l12 12M18 6L6 18',minus:'M5 12h14',plus:'M12 5v14M5 12h14',search:'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',scan:'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6'}
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`
+const m=c=>(c<0?'-':'')+'$'+(Math.abs(c)/100).toFixed(2), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+let items=[ // name price group stock lowAt cost supplier usual order
+ ['Flat white',450,'Coffee',null,0,95,''],['Iced latte',500,'Coffee',null,0,110,''],['Lemonade',390,'Cold drinks',null,0,60,''],['Coca-Cola can',250,'Cold drinks',4,12,62,'Metro Wholesale',48],
+ ['Blueberry muffin',375,'Bakery',14,6,120,'Sunrise Bakery',24],['Croissant',380,'Bakery',3,6,110,'Sunrise Bakery',24],['Plain bagel',350,'Bakery',0,6,80,'Sunrise Bakery',24],['Banana bread',400,'Bakery',9,4,105,'Sunrise Bakery',12],
+ ['Doritos Nacho Cheese',599,'Snacks',11,5,340,'Metro Wholesale',12],['Lay\'s Classic',549,'Snacks',2,5,310,'Metro Wholesale',12]
+].map(([name,price,group,stock,low,cost,sup,usual],id)=>({id,name,price,group,stock,low,cost,sup,usual,order:usual}))
+items[5].log=[['Sold','-26','10:42 AM'],['Waste, burnt','-1','9:15 AM'],['Delivery','+24','7:05 AM'],['Counted','6','Yesterday'],['Sold','-18','Yesterday']]
+const isLow=i=>i.stock!==null&&i.stock<=i.low
+let scene=P.get('s')
+let S={tab:{stock:'Menu',item:'Menu',list:'Menu',add:'Menu',day:'Today',refund:'Orders'}[scene]||'Sell',mg:['stock','item','list'].includes(scene)?'low':null,
+ cart:[{id:0,qty:2,name:'Flat white',price:450,picks:'Oat'},{id:5,qty:1,name:'Croissant',price:380}],disc:null,note:'',sheet:null,over:{tip:'tip',refund:'refund',list:'list',add:'add'}[scene]||null,
+ dk:'%',dv:'10',tip:null,ref:[1,0,0],back:false,why:'Wrong order',it:5,mode:'Delivery',n:24,waste:'Went off',cat:'Chips',sel:{},q:'',range:'Today',toast:''}
+if(scene==='item')S.sheet='item'
+const sum=()=>{const s=S.cart.reduce((a,l)=>a+l.price*l.qty,0),d=S.disc?Math.min(s,S.disc.k==='%'?Math.round(s*S.disc.v/100):Math.round(S.disc.v*100)):0,t=Math.round((s-d)*.08875);return{s,d,t,all:s-d+t}}
+const nav=()=>`<nav class="nav">${[['Sell','sell'],['Orders','orders'],['Today','today'],['Menu','menu']].map(([n,d])=>`<button class="tab" ${S.tab===n?'aria-current="page"':''} data-a="tab" data-v="${n}">${ic(d)}${n}${n==='Menu'&&items.some(isLow)?'<i class="dot"></i>':''}</button>`).join('')}<div class="acct"><button class="me"><span class="av">C</span><span class="clip">Corner Café</span></button></div></nav>`
+const wide=()=>innerWidth>=1080
+function order(){const {s,d,t,all}=sum();return `<section class="order"><header class="top"><h2 class="h">Order</h2><span class="token num">#12</span></header>
+ <div class="lines">${S.cart.map((l,k)=>`<div class="line"><span class="name">${esc(l.name)}${l.picks?`<small>${l.picks}</small>`:''}</span><span class="stepper"><button data-a="q" data-i="${k}" data-v="-1" aria-label="Less">${ic('minus',18)}</button><span class="num">${l.qty}</span><button data-a="q" data-i="${k}" data-v="1" aria-label="More">${ic('plus',18)}</button></span><span class="num">${m(l.price*l.qty)}</span></div>`).join('')||'<p class="empty">Tap an item to start</p>'}
+ ${S.note?`<p class="quiet" style="padding:8px 0">${esc(S.note)}</p>`:''}</div>
+ <div class="totals num"><div class="links"><button data-a="sheet" data-v="disc">${S.disc?'Change discount':'Discount'}</button><button data-a="sheet" data-v="note">${S.note?'Change note':'Note'}</button><button data-a="sheet" data-v="custom">Custom amount</button></div>
+ <div class="between quiet"><span>Subtotal</span><span>${m(s)}</span></div>${d?`<div class="between"><span>Discount</span><span>${m(-d)}</span></div>`:''}<div class="between quiet"><span>Tax</span><span>${m(t)}</span></div><div class="between total"><span>Total</span><span>${m(all)}</span></div></div>
+ <div class="foot"><button class="btn wide" data-a="over" data-v="tip" ${S.cart.length?'':'disabled'}>Charge ${m(all)}</button></div></section>`}
+function sell(){const w=innerWidth,cols=w<760?2:w<1280?3:4,gs=[...new Set(items.map(i=>i.group))]
+ if(w<760)return `<main class="mid">${order()}</main>`
+ return `<main class="mid"><header class="top"><label class="search">${ic('search',18)}<input placeholder="Search or scan" aria-label="Search or scan"></label><button class="iconbtn paper" aria-label="Scan">${ic('scan')}</button></header><div class="gridbox"><div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-auto-rows:132px;gap:16px">${items.map(i=>{const q=S.cart.filter(l=>l.id===i.id).reduce((a,l)=>a+l.qty,0),left=i.stock===null?9:i.stock-q;return `<button class="tile" data-tint="${gs.indexOf(i.group)%4}" data-on="${!!q}" ${left<=0?'disabled':''} data-a="tap" data-i="${i.id}">${left>0&&left<5?`<i class="left">${left} left</i>`:''}<b>${esc(i.name)}</b><span class="num">${m(i.price)}</span>${q?`<i class="count num">${q}</i>`:left<=0?'<i class="out">Sold out</i>':''}</button>`}).join('')}</div></div></main><aside class="side-order">${order()}</aside>`}
+function menu(){const low=items.filter(isLow),gs=[...new Set(items.map(i=>i.group))],show=items.filter(i=>S.mg==='low'?isLow(i):!S.mg||i.group===S.mg)
+ return `<main class="page"><header class="top"><h1 class="h">Menu</h1><span class="wide-only"><button class="btn sm soft" data-a="over" data-v="list">Shopping list</button></span><button class="btn sm" data-a="over" data-v="add">Add items</button></header>
+ <div class="pills groups"><button class="pill" aria-pressed="${!S.mg}" data-a="mg" data-v="">All</button><button class="pill" aria-pressed="${S.mg==='low'}" data-a="mg" data-v="low">Running low <span class="low-n">${low.length}</span></button>${gs.map(g=>`<button class="pill" aria-pressed="${S.mg===g}" data-a="mg" data-v="${g}">${g}</button>`).join('')}</div>
+ <div class="body"><div class="list"><div class="it hd"><span>Item</span><span>In stock</span><span>Price</span><span></span></div>${show.map(i=>`<div class="it"><button class="nm">${esc(i.name)}</button><div class="stock">${i.stock===null?'<button class="count-it">Not counted</button>':`<button class="btn sm soft wide ${isLow(i)?'warn':''}" data-a="item" data-i="${i.id}">${i.stock} left</button>`}</div><label class="cell">$<input value="${(i.price/100).toFixed(2)}" aria-label="${esc(i.name)} price"></label><span></span></div>`).join('')}</div>
+ ${S.mg==='low'?`<button class="btn wide" style="margin-top:16px" data-a="over" data-v="list">Make shopping list</button>`:''}</div></main>`}
+function itemSheet(){const i=items[S.it],log=i.log||[['Delivery','+24','Monday'],['Counted',String(i.stock),'Monday']],after=S.mode==='Delivery'?i.stock+S.n:S.mode==='Waste'?Math.max(0,i.stock-S.n):S.n
+ return `<h2 class="h">${esc(i.name)}</h2><p class="${isLow(i)?'warn':'quiet'}">${i.stock} left</p>
+ <div class="pills" style="margin-top:16px">${['Delivery','Waste','Count'].map(x=>`<button class="pill" aria-pressed="${S.mode===x}" data-a="mode" data-v="${x}">${x}</button>`).join('')}</div>
+ <div class="big-n"><button data-a="n" data-v="-1" aria-label="Less">${ic('minus')}</button><div class="huge">${S.mode==='Delivery'?'+':S.mode==='Waste'?'-':''}${S.n}</div><button data-a="n" data-v="1" aria-label="More">${ic('plus')}</button></div>
+ ${S.mode==='Waste'?`<div class="pills wrap center" style="margin-bottom:16px">${['Went off','Damaged','Burnt','Stolen or lost','Given away'].map(x=>`<button class="pill" aria-pressed="${S.waste===x}" data-a="waste" data-v="${x}">${x}</button>`).join('')}</div>`:''}
+ <button class="btn wide" data-a="saveitem">Save, ${after} left</button>
+ <div class="rows" style="margin-top:20px;background:var(--page)"><div class="r"><span>Warn me at</span><span class="num">${i.low}</span></div><div class="r"><span>Supplier</span><span>${i.sup}</span></div><div class="r"><span>Costs you</span><span class="num">${m(i.cost)}</span></div><div class="r"><span>You keep</span><span class="num">${m(i.price-i.cost)}</span></div></div>
+ <h3 class="sec">History</h3><div class="rows" style="background:var(--page)">${log.map(([a,b,c])=>`<div class="r"><span>${a}<small>${c}</small></span><span class="num">${b}</span></div>`).join('')}</div>`}
+const top=(t,x='')=>`<header class="top"><button class="iconbtn back" aria-label="Back" data-a="close">${ic('back',24)}</button><h1 class="h">${t}</h1>${x}</header>`
+function list(){const low=items.filter(i=>isLow(i)&&i.sup),by=[...new Set(low.map(i=>i.sup))],cost=low.reduce((a,i)=>a+i.cost*i.order,0)
+ return `<div class="screen">${top('Shopping list')}<main class="body">${by.map(s=>`<h2 class="sec">${s}</h2><div class="rows">${low.filter(i=>i.sup===s).map(i=>`<div class="ol"><span>${esc(i.name)}<small class="${i.stock?'':'warn'}">${i.stock} left</small></span><div class="st"><button aria-label="Less" data-a="ord" data-i="${i.id}" data-v="-1">${ic('minus',18)}</button><span class="num" style="line-height:44px;text-align:center">${i.order}</span><button aria-label="More" data-a="ord" data-i="${i.id}" data-v="1">${ic('plus',18)}</button></div></div>`).join('')}</div>`).join('')||'<p class="empty">Nothing running low</p>'}
+ ${low.length?`<div class="between" style="padding:20px 4px"><span class="quiet">About</span><b class="num">${m(cost)}</b></div>`:''}</main><div class="foot"><button class="btn wide" ${low.length?'':'disabled'} data-a="sent">Send list</button><button class="textbtn" ${low.length?'':'disabled'} data-a="arrived">It all arrived</button></div></div>`}
+function tip(){const {all,s,d}=sum(),base=s-d,o=base<1000?[100,200,300]:[15,18,20].map(p=>Math.round(base*p/100)),l=base<1000?['','','']:['15%','18%','20%'],tp=S.tip??0
+ return `<div class="screen">${top('')}<main class="body center-text"><p class="quiet">Total</p><div class="huge">${m(all+tp)}</div><div class="tips">${o.map((c,k)=>`<button aria-pressed="${S.tip===c}" data-a="tip" data-v="${c}">${l[k]||m(c)}${l[k]?`<small>${m(c)}</small>`:''}</button>`).join('')}</div><div class="duo"><button class="btn soft" data-a="tip" data-v="500">Other</button><button class="btn soft" data-a="tip" data-v="0">No tip</button></div></main><div class="foot"><button class="btn wide" ${S.tip===null?'disabled':''} data-a="paid">Continue</button></div></div>`}
+const RL=[['Flat white, Oat',450,2],['Croissant',380,1],['Lay\'s Classic',549,1]]
+function refund(){const net=RL.reduce((a,l,k)=>a+l[1]*S.ref[k],0),tot=net+Math.round(net*.08875)
+ return `<div class="screen">${top('Refund','<span class="token num">#9</span>')}<main class="body"><div class="rows">${RL.map((l,k)=>`<div class="ol"><span>${esc(l[0])}<small class="num">${m(l[1])}</small></span><span class="stepper"><button aria-label="Less" data-a="ref" data-i="${k}" data-v="-1">${ic('minus',18)}</button><span class="num">${S.ref[k]}/${l[2]}</span><button aria-label="More" data-a="ref" data-i="${k}" data-v="1">${ic('plus',18)}</button></span></div>`).join('')}</div>
+ <h2 class="sec">Why</h2><div class="pills wrap">${['Wrong order','Not happy','Went off','Changed mind'].map(x=>`<button class="pill" aria-pressed="${S.why===x}" data-a="why" data-v="${x}">${x}</button>`).join('')}</div>
+ <div class="rows" style="margin-top:20px"><div class="r"><span>Put back in stock</span><button class="${S.back?"sw on":"sw"}" role="switch" aria-label="Put back in stock" aria-checked="${S.back}" data-a="back"></button></div><div class="r"><span>Paid with</span><span>Cash</span></div></div></main>
+ <div class="foot"><button class="btn wide" ${tot?'':'disabled'} data-a="refunded">Refund ${m(tot)} cash</button></div></div>`}
+const LIB={Chips:[['Doritos Nacho Cheese',150,599],['Doritos Cool Ranch',150,599],['Lay\'s Classic',160,549],['Lay\'s Barbecue',150,549],['Cheetos Crunchy',160,549],['Fritos Original',160,549],['Ruffles Original',160,549],['Tostitos Scoops',140,599],['Pringles Original',150,325],['SunChips Harvest Cheddar',140,549]],
+ 'Candy and bars':[['Snickers',250,225],['M&M\'s Peanut',250,225],['KitKat',210,225],['Reese\'s Cups',210,225],['Clif Bar',250,275],['Kind Bar',180,275]],
+ 'Bottles and cans':[['Coca-Cola can',140,250],['Diet Coke can',0,250],['Sprite can',140,250],['Pepsi can',150,250],['Red Bull',110,375],['Bottled water',0,200],['Gatorade',140,325]],
+ Muffins:[['Blueberry muffin',488,375],['Chocolate chip muffin',523,375],['Pumpkin muffin',null,375],['Corn muffin',null,325],['Cranberry orange muffin',null,375],['Morning glory muffin',null,395],['Gluten-free muffin',null,425]],
+ Coffee:[['Latte',206,475],['Mocha',null,525],['Cortado',null,425],['Pour over',5,450],['Pumpkin spice latte',null,575],['Affogato',null,550],['Decaf coffee',5,325]],
+ 'Bowls and salads':[['Caesar salad',null,1095],['Greek salad',null,1095],['Poke bowl',null,1495],['Burrito bowl',null,1295],['Açaí bowl',null,1195]],
+ Pizza:[['Cheese slice',null,375],['Pepperoni slice',null,425],['Margherita pizza',null,1595]],
+ 'Tacos and burritos':[['Chicken taco',null,450],['Beef burrito',null,1195],['Quesadilla',null,995]],
+ Kids:[['Grilled cheese',null,695],['Chicken nuggets',null,795],['Mac and cheese',null,795]]}
+function add(){const q=S.q.toLowerCase(),show=q?Object.values(LIB).flat().filter(x=>x[0].toLowerCase().includes(q)):LIB[S.cat],n=Object.keys(S.sel).length
+ return `<div class="screen big">${top('<span class="wide-only">Add items</span>',`<label class="search">${ic('search',18)}<input data-c="q" placeholder="Search" aria-label="Search" value="${esc(S.q)}"></label><button class="iconbtn paper" aria-label="Scan">${ic('scan')}</button>`)}<div class="lib"><div class="cats">${Object.keys(LIB).map(c=>`<button aria-pressed="${!q&&c===S.cat}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div><div class="picks">${show.map(([n,c,p])=>`<div class="pk sm" data-on="${!!S.sel[n]}"><button class="pk-top" data-a="pick" data-v="${esc(n)}"><b>${esc(n)}</b>${c===null?'':`<small>${c} calories</small>`}<small class="num">${m(p)}</small><span class="add">${ic(S.sel[n]?'minus':'plus',16)}</span></button></div>`).join('')}</div></div><div class="foot"><button class="btn wide" ${n?'':'disabled'} data-a="added">${n?`Add ${n} item${n>1?'s':''}`:'Add items'}</button></div></div>`}
+const R={Today:[84210,31,41260,[0,0,4,9,12,8,14,10,6,5,3,2],['7a','8a','9a','10a','11a','12p','1p','2p','3p','4p','5p','6p'],6120,1190,429],'7 days':[561240,214,274900,[62,71,58,80,95,120,75],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],40310,8800,2140],'30 days':[2384110,902,1168200,[48,52,61,70],['Week 1','Week 2','Week 3','Week 4'],172050,35200,9110]}
+function day(){const [tot,n,keep,b,l,tips,disc,ref]=R[S.range],mx=Math.max(...b)
+ return `<main class="page"><header class="top"><h1 class="h">Today</h1><button class="btn sm">Close day</button></header><div class="pills groups">${Object.keys(R).map(r=>`<button class="pill" aria-pressed="${S.range===r}" data-a="range" data-v="${r}">${r}</button>`).join('')}</div>
+ <div class="body"><div class="nums"><div><span class="quiet">Sales</span><b>${m(tot)}</b></div><div><span class="quiet">Orders</span><b>${n}</b></div><div><span class="quiet">Average order</span><b>${m(tot/n)}</b></div><div><span class="quiet">You keep</span><b>${m(keep)}</b></div></div>
+ <div class="card"><div class="bars" role="img" aria-label="Orders over time">${b.map((v,k)=>`<div><i style="height:${Math.round(v/mx*135)}px"></i>${l[k]}</div>`).join('')}</div></div>
+ <div class="halves2"><section><h2 class="sec">Money</h2><div class="rows"><div class="r"><span>Tips</span><span class="num">${m(tips)}</span></div><div class="r"><span>Discounts</span><span class="num">${m(-disc)}</span></div><div class="r"><span>Refunds</span><span class="num">${m(-ref)}</span></div></div>
+ <h2 class="sec">Cash drawer</h2><div class="rows"><div class="r"><span>Started with</span><span class="num">$150.00</span></div><div class="r"><span>Cash sales</span><span class="num">$231.40</span></div><div class="r"><span>Milk from the shop</span><span class="num">-$12.50</span></div><div class="r"><b>Should be</b><b class="num">$368.90</b></div></div><div class="links"><button data-a="sheet" data-v="cash">Cash in or out</button></div></section>
+ <section><h2 class="sec">Best sellers</h2><div class="rows">${[['Flat white',14],['Croissant',18],['Iced latte',9],['Doritos Nacho Cheese',5]].sort((a,b)=>b[1]-a[1]).map(([a,c])=>`<div class="r"><span>${a}</span><span class="num">${c}</span></div>`).join('')}</div><h2 class="sec">Thrown away</h2><div class="rows"><div class="r"><span>Croissant</span><span class="num">1</span></div><div class="r"><span>Banana bread</span><span class="num">2</span></div></div></section></div></div></main>`}
+const orders=()=>`<main class="page"><header class="top"><h1 class="h">Orders</h1></header><div class="body"><label class="search" style="margin-bottom:16px;flex:none">${ic('search',18)}<input placeholder="Search any order" aria-label="Search any order"></label><h2 class="sec">Paid today</h2><div class="rows"><button class="r" style="width:100%" data-a="over" data-v="refund"><span>#9</span><span class="num">$19.91</span></button></div></div></main>`
+const SH={disc:()=>`<h2 class="h">Discount</h2><div class="pills" style="margin:16px 0">${['%','$'].map(k=>`<button class="pill" aria-pressed="${S.dk===k}" data-a="dk" data-v="${k}">${k}</button>`).join('')}</div>${S.dk==='%'?`<div class="pills wrap" style="margin-bottom:16px">${[5,10,15,20,50,100].map(v=>`<button class="pill" aria-pressed="${+S.dv===v}" data-a="dv" data-v="${v}">${v}%</button>`).join('')}</div>`:`<input class="amt" inputmode="decimal" aria-label="Amount off" placeholder="0.00" value="" data-c="dv" style="margin-bottom:16px">`}<button class="btn wide" data-a="setdisc">Take it off</button>${S.disc?'<button class="textbtn" data-a="nodisc">Remove discount</button>':''}`,
+ note:()=>`<h2 class="h">Note</h2><input class="amt" data-c="note" aria-label="Note" placeholder="For the kitchen" value="${esc(S.note)}" style="margin:16px 0"><button class="btn wide" data-a="closesheet">Save</button>`,
+ custom:()=>`<h2 class="h">Custom amount</h2><input class="amt" id="cn" aria-label="What is it" placeholder="What is it" style="margin:16px 0 10px"><input class="amt" id="cp" inputmode="decimal" aria-label="Price" placeholder="0.00" style="margin-bottom:16px"><button class="btn wide" data-a="addcustom">Add</button>`,
+ cash:()=>`<h2 class="h">Cash in or out</h2><div class="pills" style="margin:16px 0"><button class="pill" aria-pressed="true">Out</button><button class="pill">In</button></div><input class="amt" aria-label="Amount" inputmode="decimal" placeholder="0.00" style="margin-bottom:10px"><input class="amt" aria-label="What for" placeholder="What for" style="margin-bottom:16px"><button class="btn wide" data-a="closesheet">Save</button>`,item:itemSheet}
+function draw(){const body={Sell:sell,Menu:menu,Today:day,Orders:orders}[S.tab]()
+ document.body.innerHTML=`<div class="app">${nav()}${body}</div>${S.over?`<div class="over">${{tip,refund,list,add}[S.over]()}</div>`:''}${S.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog" aria-label="${S.sheet}"><button class="iconbtn x" aria-label="Close" data-a="closesheet">${ic('x')}</button>${SH[S.sheet]()}</div>`:''}${S.toast?`<div class="toast" role="status"><span class="clip">${S.toast}</span></div>`:''}`}
+let tm;const say=t=>{S.toast=t;clearTimeout(tm);tm=setTimeout(()=>{S.toast='';draw()},2500)}
+const A={tab:v=>{S.tab=v;S.over=S.sheet=null},mg:v=>S.mg=v||null,over:v=>{S.over=v;S.sheet=null},close:()=>S.over=null,sheet:v=>S.sheet=v,closesheet:()=>S.sheet=null,
+ tap:(v,i)=>{const l=S.cart.find(l=>l.id===i);l?l.qty++:S.cart.push({id:i,qty:1,name:items[i].name,price:items[i].price})},q:(v,i)=>{S.cart[i].qty+=+v;S.cart=S.cart.filter(l=>l.qty>0)},
+ dk:v=>{S.dk=v;S.dv=v==='%'?'10':''},dv:v=>S.dv=v,setdisc:()=>{S.disc=+S.dv>0?{k:S.dk,v:+S.dv}:null;S.sheet=null},nodisc:()=>{S.disc=null;S.sheet=null},
+ addcustom:()=>{const p=Math.round(parseFloat(cp.value)*100);if(p>0)S.cart.push({id:-Date.now(),qty:1,name:cn.value||'Custom amount',price:p});S.sheet=null},
+ tip:v=>S.tip=+v,paid:()=>{S.over=null;S.tip=null;S.disc=null;S.note='';S.cart=[];say('Next, cash or QR as now')},
+ ref:(v,i)=>S.ref[i]=Math.max(0,Math.min(RL[i][2],S.ref[i]+ +v)),why:v=>S.why=v,back:()=>S.back=!S.back,refunded:()=>{S.over=null;say('Refunded')},
+ item:(v,i)=>{S.it=i;S.mode='Delivery';S.n=items[i].usual;S.sheet='item'},mode:v=>{S.mode=v;S.n=v==='Delivery'?items[S.it].usual:v==='Waste'?1:items[S.it].stock},n:v=>S.n=Math.max(0,S.n+ +v),waste:v=>S.waste=v,
+ saveitem:()=>{const i=items[S.it],b=i.stock;i.stock=S.mode==='Delivery'?b+S.n:S.mode==='Waste'?Math.max(0,b-S.n):S.n;i.log=[[S.mode==='Waste'?'Waste, '+S.waste.toLowerCase():S.mode==='Count'?'Counted':'Delivery',(S.mode==='Delivery'?'+':S.mode==='Waste'?'-':'')+S.n,'Now'],...(i.log||[])]},
+ ord:(v,i)=>items[i].order=Math.max(0,items[i].order+ +v),sent:()=>say('Opens Messages or email'),arrived:()=>{items.filter(isLow).forEach(i=>{if(i.sup)i.stock+=i.order});S.over=null;S.mg=null;say('Stock updated')},
+ cat:v=>{S.cat=v;S.q=''},pick:v=>{S.sel[v]?delete S.sel[v]:S.sel[v]=1},added:()=>{const n=Object.keys(S.sel).length;S.sel={};S.over=null;S.mg=null;say(n+(n>1?' items added':' item added'))},range:v=>S.range=v}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const keep=['.over .body','.sheet','.picks','.cats','.page .body','.groups'].map(s=>[s,document.querySelector(s)?.scrollTop,document.querySelector(s)?.scrollLeft]);A[b.dataset.a](b.dataset.v,+b.dataset.i);draw();for(const[s,y,x]of keep){const n=document.querySelector(s);if(n){n.scrollTop=y||0;n.scrollLeft=x||0}}}
+document.oninput=e=>{const c=e.target.dataset.c;if(!c)return;S[c]=e.target.value;if(c==='q'){draw();const n=document.querySelector('[data-c=q]');n.focus();n.setSelectionRange(99,99)}}
+onresize=draw;draw()
+}
+</script>
+</body>
+</html>
