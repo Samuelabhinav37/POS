@@ -258,7 +258,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const undoCard = async () => { try { const { payments } = await undoPaid(draft.id!, draft.payments!.length - 1); setDraft((d) => ({ ...d, payments, split: undefined })) } catch { go({ name: 'split' }) } } // Split says why it cannot
   const fresh = () => { setMore(false); setDraft(emptyDraft()); onBack?.() }
   const remove = async () => {
-    const go = async () => { if (draft.id) await deleteOpen(draft.id); fresh() }
+    const go = async (ok?: string) => { if (draft.id) await deleteOpen(draft.id, undefined, (key) => ok ?? draft.okOff?.[key]); fresh() }
     const was = draft.id && (await db.orders.get(draft.id))?.sent
     setMore(false)
     if (was && Object.keys(was).length) approve(t('Owner PIN to delete the order'), go); else go()
@@ -310,9 +310,9 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
             <div class="line" key={l.key}>
               {item ? <button class="name" aria-label={`${t('Options for')} ${l.name}`} onClick={() => setOptions({ item, line: l })}>{name}</button> : <span class="name">{name}</span>}
               {l.gift && !paid ? <button class="iconbtn quiet" aria-label={`${t('Remove')} ${l.name} ${money(l.price)}`} onClick={() => setDraft((d) => ({ ...d, lines: setQty(d.lines, l.key, 0) }))}><Icon d={icons.x} size={18} /></button> : paid ? <span class="num">{l.qty}</span> : <Stepper qty={l.qty} label={l.name} onChange={(n) => {
-                const set = () => setDraft((d) => {
-                  const lines = setQty(d.lines, l.key, n)
-                  return lines.length ? { ...d, lines } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, started: true, who: d.who, customer: d.customer, booking: d.booking } // a discount must not wait for the next customer
+                const set = (ok?: string) => setDraft((d) => {
+                  const lines = setQty(d.lines, l.key, n), okOff = ok ? { ...d.okOff, [l.key]: ok } : d.okOff
+                  return lines.length ? { ...d, lines, okOff } : { ...emptyDraft(), id: d.id, type: d.type, table: d.table, started: true, who: d.who, customer: d.customer, booking: d.booking, okOff } // a discount must not wait for the next customer
                 })
                 if (n < l.qty && n < (sent[l.key] ?? 0)) approve(t('Owner PIN to take off {name}', { name: l.name }), set); else set()
               }} />}

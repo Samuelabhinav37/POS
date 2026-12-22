@@ -137,6 +137,17 @@ test('people: staff menu, discount, settings and sent orders', async ({ page }) 
   await b(page, 'Delete order').click()
   await type(page, '1111')
   await expect(panel.locator('.line')).toHaveCount(0)
+
+  // The owner sees what went, who did it and who allowed it
+  if (small() && await page.locator('.over').count()) await page.locator('.over').getByRole('button', { name: 'Back' }).click()
+  await nav(page, 'Today').click()
+  await b(page, 'See sales').click()
+  await type(page, '1111')
+  const off = page.locator('.r').filter({ hasText: 'deleted' })
+  await expect(off).toContainText('Cappuccino')
+  await expect(off).toContainText('Maya, approved by Sam')
+  await off.scrollIntoViewIfNeeded()
+  await check(page, '99f-taken-off')
 })
 
 test('people: five wrong tries wait, a forgotten PIN, a reload stays locked', async ({ page }) => {

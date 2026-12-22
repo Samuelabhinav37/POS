@@ -1,5 +1,5 @@
 // The online copy of a shop: the newest version of every record, and nothing about what a record means.
-export const TABLES = ['shop', 'items', 'orders', 'closes', 'refunds', 'moves', 'cash', 'bookings', 'tickets', 'customers', 'coupons', 'cards', 'cardMoves']
+export const TABLES = ['shop', 'items', 'orders', 'closes', 'refunds', 'moves', 'cash', 'bookings', 'tickets', 'customers', 'coupons', 'cards', 'cardMoves', 'voids']
 export type Got = [table: string, key: string, body: string, seq?: number] // key and body are JSON; body '' = deleted
 export type Sent = [table: string, key: string, body: string, at: number, was?: number] // at = when it was changed; was = the seq of the version it was made from
 export type ToRows = { t: 'rows'; n: number; rows: Sent[] } | { t: 'pull'; since: number }

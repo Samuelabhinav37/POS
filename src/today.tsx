@@ -8,27 +8,29 @@ import { CashSheet } from './order-sheets'
 import { closeId, dayOf, drawer, lastDays, salesOf, setStart } from './orders'
 import { personName, soldBy } from './people'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
-import { here, mine as thisTill, tillName, tillOf, tillOfBill } from './till'
+import { here, mine as thisTill, noOf, tillName, tillOf, tillOfBill } from './till'
 import { EditCell, Icon, icons, Kbd, Keypad, Top, saveFile, useApp, useLive } from './ui'
 
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+const timeOf = (at: number, day: boolean) => new Date(at).toLocaleString('en-US', { ...(day && { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' })
 const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 // `till` = only what that one took
 const load = async (days: string[], till?: string) => {
   const by = (x: { till?: string }) => !till || tillOf(x) === till
-  const [since, refunds, waste, open, out, cards] = await Promise.all([
+  const [since, refunds, waste, open, out, cards, voids] = await Promise.all([
     db.orders.where('day').aboveOrEqual(days[0]).toArray().then((all) => all.filter((o) => o.status === 'paid')), // much faster than asking one by one
     db.refunds.where('day').anyOf(days).filter(by).toArray(),
     db.moves.where('day').anyOf(days).filter((m) => m.kind === 'waste').toArray(),
     db.orders.where('status').equals('open').toArray(),
     db.cardMoves.where('day').anyOf(days).filter((m) => m.kind === 'cash').toArray(),
     db.cards.toArray(),
+    db.voids.where('day').anyOf(days).filter(by).toArray(),
   ])
   const paid = since.filter((o) => days.includes(o.day) && by({ till: tillOfBill(o.billNo) }))
   // A part paid on one day counts there, also when the rest of the bill came in on another
   const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => by(p) && days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
-  return { paid, refunds, waste, taken, s: dayStats(paid, refunds, taken), cards: cards.length && !till ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
+  return { paid, refunds, waste, taken, voids: voids.sort((a, b) => b.at - a.at), s: dayStats(paid, refunds, taken), cards: cards.length && !till ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
 }
 
 // What should be in every drawer today
@@ -54,13 +56,14 @@ export function TodayTab() {
   const [pick, setTill] = useState<string>()
   const till = tills.some((d) => d.name === pick) ? pick : undefined, at = tills.length ? till : here.till // the till whose drawer is shown
   const [span, setSpan] = useState(1)
+  const [allOff, setAllOff] = useState(false)
   const days = lastDays(span)
   const data = useLive(() => load(days, till), [span, days[span - 1], till])
   const cash = useLive(async () => (at ? { at, ...await drawer(dayOf(), at) } : undefined), [at])
   const each = useLive(async () => (at ? undefined : drawers(tills.map((d) => d.name!))), [at, tills.length])
   const closed = useLive(async () => at && db.closes.get(closeId(dayOf(), at)), [at]) || undefined
   const mine = useLive(() => db.closes.get(closeId(dayOf())))
-  const { paid, refunds, waste, taken, s, cards } = data ?? { paid: [], refunds: [], waste: [], taken: [], s: dayStats([]), cards: undefined }
+  const { paid, refunds, waste, taken, voids, s, cards } = data ?? { paid: [], refunds: [], waste: [], taken: [], voids: [], s: dayStats([]), cards: undefined }
   // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
   const from = Math.min(7, ...sold), to = Math.max(22, ...sold)
@@ -126,6 +129,20 @@ export function TodayTab() {
               {closed && row(personName(shop, closed.by) ? t('Counted by {name}', { name: personName(shop, closed.by)! }) : 'Counted at close', closed.counted)}
             </div>
             {at === here.till && <button class="btn wide soft" style="margin-top:10px" onClick={() => setSheet(<CashSheet />)}>{t('Cash in or out')}</button>}
+          </>}
+          {voids.length > 0 && <>
+            <h2 class="sec">{t('Taken off orders')}</h2>
+            <div class="rows">
+              {voids.slice(0, allOff ? undefined : 5).map((v) => {
+                const by = personName(shop, v.by), ok = [...new Set(v.lines.map((l) => personName(shop, l.ok)))].filter(Boolean).join(', ')
+                return <div class="r" key={v.id}>
+                  <span>{v.all && `${t('Order #{n} deleted', { n: noOf(v) })}: `}{v.lines.map((l) => `${l.qty > 1 ? `${l.qty} ` : ''}${l.name}`).join(', ')}
+                    <small>{timeOf(v.at, span > 1)}{by && `, ${by}`}{ok && `, ${t('approved by {ok}', { ok })}`}</small></span>
+                  <span class="num">{money(v.lines.reduce((x, l) => x + l.price * l.qty, 0))}</span>
+                </div>
+              })}
+            </div>
+            {voids.length > 5 && <button class="textbtn" onClick={() => setAllOff(!allOff)}>{allOff ? t('Show less') : t('Show all {n}', { n: voids.length })}</button>}
           </>}
           {thrown.size > 0 && <>
             <h2 class="sec">{t('Thrown away')}</h2>

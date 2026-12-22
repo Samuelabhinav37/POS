@@ -6,11 +6,13 @@ import { tellKitchen } from './kitchen'
 import { t } from './i18n'
 import { money } from './menu'
 import { newId } from './outbox'
+import { beyond } from './settle'
 import { here, mine, tillOf } from './till'
 import { US, priceCart, shareOut } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
   payments?: Payment[]; split?: SplitBy
+  okOff?: Record<string, string> // the owner who allowed taking something off, by line
   started?: true // the items are open though nothing is on the order yet, where the first screen is the tables or the calendar
 }
 // These start on a screen of their own: the tables, or the calendar
@@ -139,6 +141,12 @@ export async function receiveStock(list: { id: string; n: number }[], now = new 
   })
 }
 
+// Goods that leave a saved order unpaid always leave a trace. Runs inside the caller's transaction.
+async function noteOff(o: Order, after: OrderLine[], now: Date, okOf: (key: string) => string | undefined, all?: true) {
+  const lines = beyond(o.lines, after).map((l) => ({ name: l.name, picks: l.picks, qty: l.qty, price: l.price, ok: okOf(l.key) }))
+  if (lines.length) await db.voids.add({ id: newId(), orderId: o.id, token: o.token, till: mine(), day: dayOf(now), at: now.getTime(), lines, all, by: here.by })
+}
+
 // `stay` = it is still on the screen after this, so it stays with this till
 export async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Order> {
   if (!d.lines.length) throw new Error('empty order')
@@ -152,6 +160,7 @@ export async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Ord
       next.billAt = undefined // the bill on the table is out of date
     }
     await db.orders.put(next)
+    await noteOff(o, d.lines, now, (key) => d.okOff?.[key])
     await moveStock(o.lines, d.lines, now)
     await tellKitchen(next, now)
     return next
@@ -175,7 +184,7 @@ export async function takeToken(day: string) {
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv], async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv, db.voids], async () => {
     const o = await upsertOpen(d, now)
     await tellKitchen(o, now, { newNote: noteIsNew(o) })
     const sent = { sent: sentAll(o.lines), sentNote: o.note }
@@ -185,7 +194,7 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
-export const payTables = () => [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves]
+export const payTables = () => [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves, db.voids]
 export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
   db.transaction('rw', payTables(), async () => {
     const o = await upsertOpen(d, now, true)
@@ -240,15 +249,16 @@ export const undoPart = (id: string, index: number, now = new Date()) =>
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
-export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv], async () => upsertOpen(d, now))
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv, db.voids], async () => upsertOpen(d, now))
 
-export const deleteOpen = (id: string, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
+export const deleteOpen = (id: string, now = new Date(), okOf: (key: string) => string | undefined = () => undefined) =>
+  db.transaction('rw', db.orders, db.items, db.moves, db.tickets, db.voids, async () => {
     const o = await db.orders.get(id)
     if (o?.status !== 'open') return
     if (o.charge) throw new Error(BUSY)
     if (o.payments?.length) throw new Error(LOCKED)
     await db.orders.delete(id)
+    await noteOff(o, [], now, okOf, true)
     await moveStock(o.lines, [], now)
     await tellKitchen({ ...o, lines: [] }, now)
   })
@@ -256,7 +266,7 @@ export const deleteOpen = (id: string, now = new Date()) =>
 export const draftOf = (o: Order): Draft => ({ id: o.id, lines: o.lines, type: o.type, table: o.table, discount: o.discount, note: o.note, who: o.who, customer: o.customer, booking: o.booking, payments: o.payments, split: o.split })
 
 // Leaving an order for the tables or the calendar never loses it; one with nothing left on it is gone
-export const leaveOrder = async (d: Draft) => { if (d.lines.length) await holdOrder(d); else if (d.id) await deleteOpen(d.id) }
+export const leaveOrder = async (d: Draft) => { if (d.lines.length) await holdOrder(d); else if (d.id) await deleteOpen(d.id, undefined, (key) => d.okOff?.[key]) }
 
 // How many of each line can still be refunded
 export const refundLeft = (o: Order, done: Refund[]) =>

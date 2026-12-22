@@ -90,6 +90,9 @@ export type Coupon = { id: string; code: string; kind: '%' | '$'; value: number;
 export type GiftCard = { id: string; amount: number; balance: number; at: number }
 // Every change of a balance: n is the change, left what was on it after. cash = paid out, void = the card itself was refunded
 export type CardMove = { id: string | number; card: string; day: string; at: number; kind: 'sold' | 'used' | 'refund' | 'cash' | 'void'; n: number; left: number; orderId?: string; by?: string; ok?: string }
+// What came off an order after it was saved, without being paid: some of it, or all of it when the order was deleted. ok = the owner who allowed it
+export type VoidLine = { name: string; picks: string[]; qty: number; price: number; ok?: string }
+export type Void = { id: string; orderId: string; token: number; till?: string; day: string; at: number; lines: VoidLine[]; all?: true; by?: string }
 export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
@@ -142,6 +145,7 @@ export const db = new Dexie('pos') as Dexie & {
   coupons: EntityTable<Coupon, 'id'>
   cards: EntityTable<GiftCard, 'id'>
   cardMoves: EntityTable<CardMove, 'id'>
+  voids: EntityTable<Void, 'id'>
   link: EntityTable<Link, 'id'>
   synced: EntityTable<Synced, 'id'>
   outbox: Rows<Out, [string, string | number]>
@@ -183,6 +187,7 @@ export async function firstCounts(of: { table: (name: string) => Rows }) {
 }
 db.version(12).stores({ bases: 'id', orders: 'id, day, status, billNo, customer, discount.coupon, *roots' }).upgrade((tx) => firstCounts(tx))
 db.version(13).stores({ charges: 'id' })
+db.version(14).stores({ voids: 'id, day' })
 db.use(outbox)
 
 export const blankShop: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }

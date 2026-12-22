@@ -136,6 +136,7 @@ export function App() {
   const [pass, setPass] = useState<Ctx['pass']>()
   const people = shop ? peopleOf(shop) : [], pins = usesPins(people)
   const me = pins ? people.find((p) => p.id === who && p.pin) : undefined
+  here.by = me?.id
   const owner = !pins || (!!me && isOwner(me)), behind: Tab[] = ['Menu', 'Settings'] // on a phone Settings opens from the Menu
   const may = (x: Tab) => owner || (!!pass && (pass.at === x || (behind.includes(x) && behind.includes(pass.at))))
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()

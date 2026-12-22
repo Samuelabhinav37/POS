@@ -34,7 +34,7 @@ export function tipBase(d: Pick<Draft, 'lines' | 'discount'>, shop: Pick<Shop, '
 
 // Written down before the reader hears of it, so a till that goes off half way still knows
 export const startCharge = (d: Draft, shop: Shop, part?: Part, by?: string, now = new Date()) =>
-  db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv, db.charges, db.coupons], async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv, db.charges, db.coupons, db.voids], async () => {
     const reader = readerOf(shop)
     if (!reader) throw new Error('Add a reader in Settings first')
     const o = await upsertOpen({ ...d, tip: undefined }, now, true)
