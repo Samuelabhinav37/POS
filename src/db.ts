@@ -11,7 +11,7 @@ export type Option = { name: string; choices: Choice[]; multi?: boolean; usual?:
   when?: string // only asked once this choice of another option is picked
 }
 export type Sizes = { rows: string[]; cols: string[] } // rows = colors, may be empty; cols = sizes
-export type Item = { id: string; name: string; price: number; taxFree?: boolean; group: string; sort: number; options?: Option[]; hidden?: boolean; soldOut?: boolean
+export type Item = { id: string; name: string; price: number; taxFree?: boolean; tax?: string; group: string; sort: number; options?: Option[]; hidden?: boolean; soldOut?: boolean
   stock?: number // missing = not counted
   code?: string // barcode, 13 digits (8 for EAN-8)
   cal?: number; ingredients?: string; allergens?: string[]
@@ -23,7 +23,7 @@ export type Item = { id: string; name: string; price: number; taxFree?: boolean;
   typical?: boolean // the food facts are typical values nobody has checked yet
 }
 
-export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[]; cost?: number
+export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; tax?: string; picks: string[]; cost?: number
   gift?: true; card?: string // a gift card being sold, and its code: scanned from a printed one, else made when it is paid
 } // itemId '' = an amount typed in at the till, or a gift card
 export type Discount = { kind: '%' | '$'; value: number; ok?: string; coupon?: string; code?: string } // percent, or cents off the order; ok = the owner who allowed it; or the coupon it came from
@@ -96,6 +96,7 @@ export type Void = { id: string; orderId: string; token: number; till?: string; 
 export type Staff = { id: string; name: string; gone?: boolean; role?: 'owner' | 'staff'; pin?: string } // gone = no new bookings, old ones keep their column; pin = scrambled, see people.ts
 export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
 export type Floor = { name: string; tables: Table[] }
+export type Tax = { id: string; name: string; rate: number; here?: true } // here = not charged on to go orders
 export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
 export type Shop = {
   kind: Kind
@@ -103,6 +104,8 @@ export type Shop = {
   address: string
   qr: string // the shop's own payment link, shown as a QR; empty = no QR
   taxRate: number // sales tax percent, up to 4 decimals
+  taxHere?: true // not charged on to go orders
+  taxes?: Tax[] // the others; an item with an id that is not here has the usual one
   paper: 58 | 80
   kitchen: boolean
   printer: 'bluetooth' | 'system' | 'none'

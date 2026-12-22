@@ -8,7 +8,8 @@ import { money } from './menu'
 import { newId } from './outbox'
 import { beyond } from './settle'
 import { here, mine, tillOf } from './till'
-import { US, priceCart, shareOut } from '../shared/money/price'
+import { rateOf, type Taxed } from './tax'
+import { US, priceCart, shareOut, type Priced } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string; discount?: Discount; note?: string; tip?: number; who?: string; customer?: string; booking?: string
   payments?: Payment[]; split?: SplitBy
@@ -33,7 +34,7 @@ export function addLine(lines: OrderLine[], item: Item, picks: string[] = [], qt
   const extra = chosen.reduce((s, c) => s + c.price, 0)
   const i = lines.findIndex((l) => l.key === key)
   if (i >= 0) return lines.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l))
-  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, picks: names, cost: item.cost }]
+  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, tax: item.tax, picks: names, cost: item.cost }]
 }
 
 // Something not on the menu: a name and a price typed at the till
@@ -62,16 +63,18 @@ export function discountOf(lines: OrderLine[], d?: Discount) {
   const sum = lines.reduce((s, l) => s + goods(l), 0)
   return !d ? 0 : Math.min(sum, d.kind === '%' ? Math.round((sum * d.value) / 100) : d.value)
 }
-export const priceLines = (lines: OrderLine[], shop: Pick<Shop, 'taxRate'>, discount?: Discount) => {
+export const priceLines = (lines: OrderLine[], shop: Taxed, discount?: Discount, type?: OrderType): Priced => {
   const off = shareOut(discountOf(lines, discount), lines.map(goods))
-  return priceCart({ policy: US, lines: lines.map((l, i) => ({ price: l.price, qty: l.qty * 1000, rate: l.taxFree ? 0 : shop.taxRate, discount: off[i] })) })
+  const rates = lines.map((l) => rateOf(l, shop, type))
+  const bill = priceCart({ policy: US, lines: lines.map((l, i) => ({ price: l.price, qty: l.qty * 1000, rate: rates[i], discount: off[i] })) })
+  return { ...bill, lines: bill.lines.map((l, i) => ({ ...l, rate: rates[i] })) }
 }
 
 // Paid so far on the bill itself, tips aside
 export const paidOf = (o: Pick<Order, 'payments'>) => (o.payments ?? []).reduce((s, p) => s + p.amount - (p.tip ?? 0), 0)
-export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) => priceLines(o.lines, shop, o.discount).total - paidOf(o)
+export const leftOf = (o: Pick<Order, 'lines' | 'discount' | 'payments' | 'type'>, shop: Taxed) => priceLines(o.lines, shop, o.discount, o.type).total - paidOf(o)
 // After a gift card paid a part: what is left, for one more payment. Undefined when guests are splitting the bill
-export const restOf = (d: Pick<Order, 'lines' | 'discount' | 'payments'>, shop: Pick<Shop, 'taxRate'>) =>
+export const restOf = (d: Pick<Order, 'lines' | 'discount' | 'payments' | 'type'>, shop: Taxed) =>
   d.payments?.length && d.payments.every((p) => p.method === 'gift' && p.guest === undefined) ? { amount: leftOf(d, shop), rest: true as const } : undefined
 export const LOCKED = 'Undo the payments first', BUSY = 'The card is not finished yet'
 
@@ -154,7 +157,7 @@ export async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Ord
     const o = await db.orders.get(d.id)
     if (!o || o.status !== 'open') throw new Error('order is not open')
     const next = { ...o, lines: d.lines, type: d.type, table: d.table, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split ?? o.split, ...(!stay && { on: undefined, onBy: undefined }) }
-    if (JSON.stringify([o.lines, o.discount]) !== JSON.stringify([d.lines, d.discount])) {
+    if (JSON.stringify([o.lines, o.discount, o.type === 'togo']) !== JSON.stringify([d.lines, d.discount, d.type === 'togo'])) {
       if (o.charge) throw new Error(BUSY)
       if (o.payments?.length) throw new Error(LOCKED) // guests have paid for what was on it
       next.billAt = undefined // the bill on the table is out of date
@@ -195,11 +198,11 @@ export const sendToKitchen = (d: Draft, now = new Date()) =>
 // Take payment: number the bill and freeze it. Returns the paid order and any kitchen lines not yet sent.
 // `part` = one guest of a split bill: the order stays open until the last cent is in, only then is it numbered and frozen.
 export const payTables = () => [db.orders, db.items, db.moves, db.kv, db.bookings, db.tickets, db.customers, db.coupons, db.cards, db.cardMoves, db.voids]
-export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'> & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
+export const payOrder = (d: Draft, payment: Payment, shop: Taxed & Partial<Pick<Shop, 'kitchen'>>, now = new Date(), part?: { guest?: number }, by?: string) =>
   db.transaction('rw', payTables(), async () => {
     const o = await upsertOpen(d, now, true)
     if (o.charge && o.charge.id !== payment.charge) throw new Error(BUSY)
-    const bill = priceLines(o.lines, shop, o.discount)
+    const bill = priceLines(o.lines, shop, o.discount, o.type)
     const tip = d.tip ?? 0
     if (!Number.isSafeInteger(tip) || tip < 0) throw new Error('bad tip')
     const base = payment.amount - tip, before = paidOf(o)

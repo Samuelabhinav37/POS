@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const size = (name: string, width: number, height: number, touch = true) => ({ name, use: { viewport: { width, height }, hasTouch: touch, isMobile: touch } })
+// Every size has an address of its own, or their wrong codes together would use up the ten that one address has
+const size = (name: string, width: number, height: number, touch = true) => ({ name, use: { viewport: { width, height }, hasTouch: touch, isMobile: touch, extraHTTPHeaders: { 'cf-connecting-ip': `10.1.${width >> 8}.${width & 255}` } } })
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,

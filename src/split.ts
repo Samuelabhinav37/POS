@@ -1,5 +1,6 @@
-import type { Order, OrderLine, Payment, Shop, SplitBy } from './db'
+import type { Order, OrderLine, Payment, SplitBy } from './db'
 import { paidOf, priceLines, type Draft } from './orders'
+import type { Taxed } from './tax'
 import { shareOut } from '../shared/money/price'
 
 export const MAX = 9
@@ -12,11 +13,11 @@ export const hasPaid = (d: Pick<Order, 'payments'>, guest: number) => !!d.paymen
 
 // What each guest still owes, always adding up to what is left. A guest who was told a share keeps it while others pay;
 // only when the things were shared out differently after a payment is the rest cut anew.
-export function sharesOf(d: Pick<Draft, 'lines' | 'discount' | 'payments'>, s: SplitBy, shop: Pick<Shop, 'taxRate'>, left: number): number[] {
+export function sharesOf(d: Pick<Draft, 'lines' | 'discount' | 'payments'> & Partial<Pick<Draft, 'type'>>, s: SplitBy, shop: Taxed, left: number): number[] {
   const open = Array.from({ length: s.guests }, (_, g) => !hasPaid(d, g))
   let owe = open.map(() => 1), nobody = 0
   if (s.mode === 'item') {
-    const bill = priceLines(d.lines, shop, d.discount)
+    const bill = priceLines(d.lines, shop, d.discount, d.type)
     owe = open.map(() => 0)
     for (const u of unitsOf(d.lines)) {
       const who = whoOf(s, u.id), b = bill.lines[u.line], each = ((b.net + b.tax) / d.lines[u.line].qty) * 1000

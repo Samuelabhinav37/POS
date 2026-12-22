@@ -60,7 +60,7 @@ export const cardRows = (l: OrderLine, shop: Shop): Row[] => [
 
 // The receipt of one guest: their own things when the bill was split by item, else the whole bill and their part of it
 export function partRows(o: Order, index: number, shop: Shop): Row[] {
-  const p = o.payments![index], b = o.bill ?? priceLines(o.lines, shop, o.discount), base = p.amount - (p.tip ?? 0)
+  const p = o.payments![index], b = o.bill ?? priceLines(o.lines, shop, o.discount, o.type), base = p.amount - (p.tip ?? 0)
   const mine = partOf(o, p), name = p.guest === undefined ? t('Your part') : t('Guest {n}', { n: p.guest + 1 })
   const rows = headRows(o, shop, p.at ?? o.paidAt!)
   if (mine?.length) {
@@ -113,7 +113,7 @@ export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
 
 // What a table is asked to pay, before it has
 export function checkRows(o: Order, shop: Shop): Row[] {
-  const b = priceLines(o.lines, shop, o.discount)
+  const b = priceLines(o.lines, shop, o.discount, o.type)
   return [
     { text: shop.name, center: true, bold: true, size: 2 },
     { text: `${where(o)}, ${t('order')} ${noOf(o)}`, center: true },

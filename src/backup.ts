@@ -50,6 +50,7 @@ export function readBackup(text: string): Backup {
   if (b.tables.tickets.some((k) => !Array.isArray(k.items))) bad()
   const shop = shopIn(b)
   if (!shop || typeof shop.name !== 'string' || !shop.name.trim() || !['cafe', 'restaurant', 'shop', 'salon'].includes(shop.kind) || !Number.isFinite(shop.taxRate)) bad()
+  if (shop!.taxes && (!Array.isArray(shop!.taxes) || shop!.taxes.some((x) => typeof x?.id !== 'string' || typeof x.name !== 'string' || !Number.isFinite(x.rate) || x.rate < 0 || x.rate >= 100))) bad()
   if (shop!.qr && !validQr(shop!.qr)) shop!.qr = ''
   return b
 }

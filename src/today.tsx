@@ -8,6 +8,7 @@ import { CashSheet } from './order-sheets'
 import { closeId, dayOf, drawer, lastDays, salesOf, setStart } from './orders'
 import { personName, soldBy } from './people'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
+import { taxByRate } from './tax'
 import { here, mine as thisTill, noOf, tillName, tillOf, tillOfBill } from './till'
 import { EditCell, Icon, icons, Kbd, Keypad, Top, saveFile, useApp, useLive } from './ui'
 
@@ -27,10 +28,11 @@ const load = async (days: string[], till?: string) => {
     db.cards.toArray(),
     db.voids.where('day').anyOf(days).filter(by).toArray(),
   ])
+  const from = (await db.orders.bulkGet([...new Set(refunds.map((r) => r.orderId))])).filter((o) => o !== undefined)
   const paid = since.filter((o) => days.includes(o.day) && by({ till: tillOfBill(o.billNo) }))
   // A part paid on one day counts there, also when the rest of the bill came in on another
   const taken = [...since, ...open].flatMap((o) => (o.payments ?? []).filter((p) => by(p) && days.includes(p.at ? dayOf(new Date(p.at)) : o.day)))
-  return { paid, refunds, waste, taken, voids: voids.sort((a, b) => b.at - a.at), s: dayStats(paid, refunds, taken), cards: cards.length && !till ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
+  return { paid, refunds, taxes: taxByRate(paid, refunds, from), waste, taken, voids: voids.sort((a, b) => b.at - a.at), s: dayStats(paid, refunds, taken), cards: cards.length && !till ? { out: out.reduce((s, m) => s - m.n, 0), owed: cards.reduce((s, c) => s + c.balance, 0) } : undefined }
 }
 
 // What should be in every drawer today
@@ -63,7 +65,7 @@ export function TodayTab() {
   const each = useLive(async () => (at ? undefined : drawers(tills.map((d) => d.name!))), [at, tills.length])
   const closed = useLive(async () => at && db.closes.get(closeId(dayOf(), at)), [at]) || undefined
   const mine = useLive(() => db.closes.get(closeId(dayOf())))
-  const { paid, refunds, waste, taken, voids, s, cards } = data ?? { paid: [], refunds: [], waste: [], taken: [], voids: [], s: dayStats([]), cards: undefined }
+  const { paid, refunds, taxes, waste, taken, voids, s, cards } = data ?? { paid: [], refunds: [], taxes: [], waste: [], taken: [], voids: [], s: dayStats([]), cards: undefined }
   // One bar per hour today, 7 am to 10 pm and stretched when a sale falls outside it; one per day otherwise
   const sold = paid.map((o) => new Date(o.paidAt!).getHours())
   const from = Math.min(7, ...sold), to = Math.max(22, ...sold)
@@ -112,6 +114,10 @@ export function TodayTab() {
             {(s.card !== 0 || !!readerOf(shop)) && row('Card', s.card)}{row('Cash', s.cash)}{row('QR', s.qr)}{s.gift !== 0 && row('Gift cards used', s.gift)}
             {s.tips > 0 && s.tips !== s.cardTips && row('Tips', s.tips)}{s.cardTips > 0 && row('Tips on cards', s.cardTips)}{s.discounts > 0 && row('Discounts', s.discounts)}{s.refunds > 0 && row('Refunds', s.refunds)}
           </div>
+          {taxes.length > 0 && <>
+            <h2 class="sec">{t('Tax')}</h2>
+            <div class="rows">{taxes.map((x) => <div class="r"><span>{x.rate ? `${x.rate}%` : t('No tax')}<small>{t('On {n}', { n: money(x.on) })}</small></span><span class="num">{money(x.tax)}</span></div>)}</div>
+          </>}
           {cards && <>
             <h2 class="sec">{t('Gift cards')}</h2>
             <div class="rows">{row('Sold', s.giftSold)}{cards.out > 0 && row('Paid out in cash', cards.out)}{row('Still to be spent', cards.owed)}</div>

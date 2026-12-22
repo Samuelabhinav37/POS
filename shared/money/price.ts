@@ -25,7 +25,7 @@ export type Cart = {
   taxOff?: boolean // shop does not charge tax (India bill of supply)
 }
 
-export type PricedLine = { gross: number; net: number; taxable: number; tax: number }
+export type PricedLine = { gross: number; net: number; taxable: number; tax: number; rate?: number } // rate = kept on the bills of the shop
 export type RateTotal = { rate: number; taxable: number; tax: number; parts: number[] }
 export type Priced = {
   lines: PricedLine[]

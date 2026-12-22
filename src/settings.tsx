@@ -6,7 +6,7 @@ import { CardsPane } from './cards-view'
 import { CouponsPane } from './coupons-view'
 import { db, type Shop, type Staff } from './db'
 import { t } from './i18n'
-import { toRate, validQr } from './menu'
+import { validQr } from './menu'
 import { getMode, setMode, type Mode } from './mode'
 import { dayOf, emptyDraft, leaveOrder, servesFood } from './orders'
 import { screensOf, tillsOf } from './link'
@@ -19,6 +19,7 @@ import { kinds, testPrint } from './setup'
 import { signOut, whyNot, wipe } from './sign'
 import { SignIn } from './sign-view'
 import { floorsOf, seats } from './tables'
+import { TaxRows } from './tax-view'
 import { Face, Icon, icons, Sheet, Switch, Top, useApp, useLive, useOnline, usePhone, type Section } from './ui'
 
 const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['day', 'Daylight']]
@@ -85,9 +86,10 @@ function PayPane() {
   return <>
     <h3 class="sec">{t('Cards')}</h3>
     <CardsPane />
+    <h3 class="sec">{t('Taxes')}</h3>
+    <TaxRows />
     <h3 class="sec">{t('Every payment')}</h3>
     <div class="rows">
-      <Line label={t('Sales tax')} inputMode="decimal" suffix="%" value={String(shop.taxRate)} save={(v) => setShop({ taxRate: toRate(v)! })} check={(v) => (toRate(v) === null ? t('Enter sales tax, 0 if none') : '')} />
       <Toggle label={t('Ask for a tip')} on={shop.tips ?? shop.kind !== 'shop'} onChange={(tips) => setShop({ tips })} />
     </div>
     <div class="rows">
@@ -248,7 +250,7 @@ export function Settings() {
   const devices = useLive(async () => { const me = await db.link.get('me'); return screensOf(me).length + Math.max(1, me?.email ? tillsOf(me).length : 1) })
   const groups: [Section, string, string, string][][] = [[
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
-    ['pay', 'Payments', icons.cash, t('{n}% tax', { n: shop.taxRate })],
+    ['pay', 'Payments', icons.cash, shop.taxes?.length ? t('{n} taxes', { n: shop.taxes.length + 1 }) : t('{n}% tax', { n: shop.taxRate })],
     ['coupons', 'Coupons', icons.tag, String(coupons ?? '')],
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
     ['devices', 'Devices', icons.dev, String(devices ?? '')],

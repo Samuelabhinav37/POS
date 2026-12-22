@@ -50,7 +50,7 @@ function Open({ receipt }: { receipt: (o: Order, i: number) => unknown }) {
   const last = draft.payments?.at(-1), change = last ? (last.given ?? last.amount) - last.amount : 0
   const s = draft.split ?? startSplit, payments = draft.payments ?? [], any = payments.length > 0
   const fixed = payments.some((p) => p.guest !== undefined || p.method !== 'gift') // a gift card before the split does not decide how to split
-  const { total } = priceLines(draft.lines, shop, draft.discount), left = total - paidOf(draft)
+  const { total } = priceLines(draft.lines, shop, draft.discount, draft.type), left = total - paidOf(draft)
   const shares = sharesOf(draft, s, shop, left)
   const [tapped, setSel] = useState<number>()
   const [typed, setTyped] = useState('')

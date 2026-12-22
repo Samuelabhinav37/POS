@@ -33,7 +33,7 @@ export function useAfterPay() {
 
 export function usePay(part?: Part) {
   const { shop, draft, setDraft, go, me } = useApp(), after = useAfterPay()
-  const bill = priceLines(draft.lines, shop, draft.discount)
+  const bill = priceLines(draft.lines, shop, draft.discount, draft.type)
   const due = part?.amount ?? bill.total, total = due + (draft.tip ?? 0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')

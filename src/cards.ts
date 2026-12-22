@@ -4,6 +4,7 @@ import { db, type Charge, type Order, type Payment, type Shop } from './db'
 import { ask, isLost, Refused } from './link'
 import { money } from './menu'
 import { BUSY, checkPart, customLine, dayOf, draftOf, giftOf, leftOf, payOrder, payTables, priceLines, refundOrder, undoPart, upsertOpen, type Draft } from './orders'
+import type { Taxed } from './tax'
 import { here, tillOf } from './till'
 import { t } from './i18n'
 import type { Part } from './ui'
@@ -25,8 +26,8 @@ export const changeReader = (act: 'add' | 'edit' | 'drop', body: object) => serv
 export const noNet = async () => !navigator.onLine || isLost(await db.link.get('me'), Date.now())
 
 // What the tip is counted on: before tax, and nothing on a gift card. For a part of the bill, its share of that.
-export function tipBase(d: Pick<Draft, 'lines' | 'discount'>, shop: Pick<Shop, 'taxRate'>, due: number) {
-  const bill = priceLines(d.lines, shop, d.discount)
+export function tipBase(d: Pick<Draft, 'lines' | 'discount' | 'type'>, shop: Taxed, due: number) {
+  const bill = priceLines(d.lines, shop, d.discount, d.type)
   return Math.round((due * (bill.taxable - giftOf(d.lines))) / (bill.total || 1))
 }
 

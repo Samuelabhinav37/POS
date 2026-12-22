@@ -105,6 +105,7 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
   const [allergens, setAllergens] = useState(item?.allergens ?? [])
   const [typical, setTypical] = useState(item?.typical)
   const [taxFree, setTaxFree] = useState(!!item?.taxFree)
+  const [tax, setTax] = useState(shop.taxes?.find((x) => x.id === item?.tax)?.id)
   const [soldOut, setSoldOut] = useState(!!item?.soldOut)
   const [hidden, setHidden] = useState(!!item?.hidden)
   const paid = cost.trim() ? toCents(cost) : undefined
@@ -128,7 +129,7 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
     const sort = item?.sort ?? ((await db.items.orderBy('sort').last())?.sort ?? -1) + 1
     const id = item?.id ?? crypto.randomUUID()
     await saveItem({
-      ...item, id, cost: paid, name: name.trim(), price: cents, group: group.trim(), taxFree, soldOut, hidden, sort,
+      ...item, id, cost: paid, name: name.trim(), price: cents, group: group.trim(), taxFree, tax, soldOut, hidden, sort,
       options: options.length ? options : undefined, cal: kcal, ingredients: ingredients.trim() || undefined, allergens, typical, sizes, mins: time,
     })
     if (!sizes && count !== item?.stock) await countStock(id, count) // through the history
@@ -189,9 +190,14 @@ export function ItemEdit({ item, title }: { item?: Item; title?: string }) {
                 <div class="pills wrap tight">{ALLERGENS.map((a) => <button class="pill" aria-pressed={allergens.includes(a)} onClick={() => setAllergens(allergens.includes(a) ? allergens.filter((x) => x !== a) : [...allergens, a])}>{t(a)}</button>)}</div></div>
               {typical && <div class="rows"><div class="r"><span>{t(item?.code ? 'From a public list, check the pack' : 'Typical values, check your recipe')}</span><button class="btn sm soft" onClick={() => setTypical(undefined)}>{t('Checked')}</button></div></div>}
             </>}
+            {!!shop.taxes?.length && <div role="group" aria-label={t('Tax')}><span class="lab">{t('Tax')}</span>
+              <div class="pills wrap tight">
+                {[{ id: undefined, name: t('Sales tax') }, ...shop.taxes].map((x) => <button class="pill" aria-pressed={!taxFree && tax === x.id} onClick={() => { setTax(x.id); setTaxFree(false) }}><span class="clip">{x.name}</span></button>)}
+                <button class="pill" aria-pressed={taxFree} onClick={() => { setTax(undefined); setTaxFree(true) }}>{t('No tax')}</button>
+              </div></div>}
             <div class="rows">
               <div class="r"><span>{t('Sold out')}</span><Switch on={soldOut} label={t('Sold out')} onChange={setSoldOut} /></div>
-              <div class="r"><span>{t('Charge tax')}</span><Switch on={!taxFree} label={t('Charge tax')} onChange={(v) => setTaxFree(!v)} /></div>
+              {!shop.taxes?.length && <div class="r"><span>{t('Charge tax')}</span><Switch on={!taxFree} label={t('Charge tax')} onChange={(v) => setTaxFree(!v)} /></div>}
               <div class="r"><span>{t('Hide from Sell')}</span><Switch on={hidden} label={t('Hide from Sell')} onChange={setHidden} /></div>
             </div>
             {/* Old bills keep their own copy of the item, so deleting never changes a paid bill */}

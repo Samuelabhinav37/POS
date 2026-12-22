@@ -58,7 +58,7 @@ export function Changed({ o, extra }: Pair) {
   const [err, setErr] = useState('')
   const close = () => setSheet(undefined), title = t('{name}, changed on two tills', { name: nameOf(o) })
   const added = extra.added?.lines ?? [], both = beyond(o.lines, added), theirs = beyond(o.lines, both)
-  const total = priceLines(beyond(plus(o.lines, extra.lines), extra.less), shop, o.discount).total
+  const total = priceLines(beyond(plus(o.lines, extra.lines), extra.less), shop, o.discount, o.type).total
   const locked = !!(o.payments?.length || extra.payments?.length || o.charge || extra.charge)
   const act = (run: () => Promise<unknown>) => run().then(close, (e) => setErr(t((e as Error).message)))
   const rows = (lines: Order['lines'], note: string, own = true) => lines.map((l) => (

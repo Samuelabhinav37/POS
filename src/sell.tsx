@@ -247,7 +247,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const withOptions = useLive(() => db.items.filter((i) => !!i.options?.length).toArray()) ?? []
   const sent = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.sent) || {}, [draft.id]) ?? {} // taking off what the kitchen already has needs an owner
   const [more, setMore] = useState(false)
-  const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount)
+  const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount, draft.type)
   const off = discountOf(draft.lines, draft.discount)
   const none = !draft.lines.length, paid = paidOf(draft), rest = restOf(draft, shop)
   const gifts = giftOf(draft.lines), cards = useCards() && !gifts // a gift card never buys a gift card
@@ -296,7 +296,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
       {food && !seated && (
         <div class="pills types">
           {([['here', 'Here'], ['togo', 'To go'], ['table', 'Table']] as const).map(([k, name]) => (
-            <button class="pill" aria-pressed={draft.type === k} onClick={() => setDraft({ ...draft, type: k })}>{t(name)}</button>
+            <button class="pill" aria-pressed={draft.type === k} disabled={paid > 0} onClick={() => setDraft({ ...draft, type: k })}>{t(name)}</button>
           ))}
           {draft.type === 'table' && <input class="table-no" aria-label={t('Table number')} placeholder={t('No.')} inputMode="numeric" maxLength={4} value={draft.table ?? ''} onInput={(e) => setDraft({ ...draft, table: e.currentTarget.value })} />}
         </div>
