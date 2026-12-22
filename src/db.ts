@@ -3,13 +3,20 @@ import type { Priced } from '../shared/money/price'
 import { fromLibrary, LIBRARY, slug } from './library'
 
 export type Choice = { name: string; price: number } // price in cents, added to the item
-export type Option = { name: string; choices: Choice[]; multi?: boolean; usual?: string } // usual = what you get without asking; not printed
+export type Option = { name: string; choices: Choice[]; multi?: boolean; usual?: string // usual = what you get without asking; not printed
+  halves?: boolean // each choice can go on the left or right half, for half its price
+  when?: string // only asked once this choice of another option is picked
+}
+export type Sizes = { rows: string[]; cols: string[] } // rows = colors, may be empty; cols = sizes
 export type Item = { id: string; name: string; price: number; taxFree?: boolean; group: string; sort: number; options?: Option[]; hidden?: boolean; soldOut?: boolean
   stock?: number // missing = not counted
   code?: string // barcode, 13 digits (8 for EAN-8)
   cal?: number; ingredients?: string; allergens?: string[]
   cost?: number; supplier?: string // what the shop pays for one, in cents, and to whom
   lowAt?: number; reorder?: number // warn at this many left; how many to buy
+  sizes?: Sizes // sold by size: every size is an item of its own, with its own stock and barcode
+  of?: string; pick?: string // such a size: the item it belongs to, and which one, "Black, M"
+  mins?: number // how long a service takes
   typical?: boolean // the food facts are typical values nobody has checked yet
 }
 
@@ -30,6 +37,9 @@ export type Order = {
   tip?: number
   sent: Record<string, number> // qty already on a kitchen ticket, by line key
   status: 'open' | 'paid'
+  who?: string // the customer, when the order comes from a booking
+  booking?: string
+  billAt?: number // the table has its bill
   createdAt: number
   paidAt?: number
   billNo?: string
@@ -44,6 +54,10 @@ export type Move = { id?: number; itemId: string; name: string; day: string; at:
 // Cash put in or taken out by hand. start = what the drawer opens with, from that day on until changed
 export type CashMove = { id: string; day: string; at: number; amount: number; what: string; start?: boolean }
 export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number }
+// at = minutes after midnight
+export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
+export type Staff = { id: string; name: string; gone?: boolean } // gone = no new bookings, old ones keep their column
+export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean } // on a floor of 14 by 10
 export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
 export type Shop = {
   kind: Kind
@@ -54,6 +68,10 @@ export type Shop = {
   paper: 58 | 80
   kitchen: boolean
   printer: 'bluetooth' | 'system' | 'none'
+  tables?: Table[] // missing = the starting layout
+  staff?: Staff[]
+  hours?: [number, number] // open and close, minutes after midnight
+  autoBackup?: boolean // missing = on
   tips?: boolean // missing = asked everywhere but in a shop
 }
 type Kv = { key: string; value: unknown }
@@ -66,6 +84,7 @@ export const db = new Dexie('pos') as Dexie & {
   refunds: EntityTable<Refund, 'id'>
   moves: EntityTable<Move, 'id'>
   cash: EntityTable<CashMove, 'id'>
+  bookings: EntityTable<Booking, 'id'>
 }
 
 db.version(1).stores({
@@ -84,6 +103,7 @@ db.version(3).stores({ items: 'id, sort, code' }).upgrade((tx) => tx.table<Item>
 }))
 
 db.version(4).stores({ refunds: 'id, orderId, day', moves: '++id, itemId, day', cash: 'id, day' })
+db.version(5).stores({ items: 'id, sort, code, of', bookings: 'id, day, staff' })
 
 export const getShop = async () => (await db.kv.get('shop'))?.value as Shop | undefined
 export const saveShop = (shop: Shop) => db.kv.put({ key: 'shop', value: shop })

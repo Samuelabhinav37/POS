@@ -1,11 +1,12 @@
 import type { Choice, Item, Kind, Option } from './db'
 import { fromLibrary, LIBRARY, slug } from './library'
 
-const clothes: Option[] = [{ name: 'Size', choices: ['S', 'M', 'L', 'XL'].map((name) => ({ name, price: 0 })) }]
-const hair: Option[] = [{ name: 'Length', usual: 'Short', choices: [{ name: 'Short', price: 0 }, { name: 'Medium', price: 1000 }, { name: 'Long', price: 2000 }] }]
+const clothes: Partial<Item> = { sizes: { rows: ['Black', 'White'], cols: ['S', 'M', 'L', 'XL'] } }
+const length: Option[] = [{ name: 'Length', usual: 'Short', choices: [{ name: 'Short', price: 0 }, { name: 'Medium', price: 1000 }, { name: 'Long', price: 2000 }] }]
+const hair = (mins: number): Partial<Item> => ({ options: length, mins })
 
 // Sample items per kind of shop, to edit in setup. Food comes from the ready-made library; prices in cents, before tax.
-type Starter = [name: string, price: number, group: string, options?: Option[]]
+type Starter = [name: string, price: number, group: string, more?: Partial<Item>]
 const food: Partial<Record<Kind, string[]>> = {
   cafe: ['Flat white', 'Cappuccino', 'Iced latte', 'Cold brew', 'Matcha latte', 'Lemonade', 'Croissant', 'Banana bread', 'Blueberry muffin', 'Plain bagel', 'Avocado toast', 'Club sandwich'],
   restaurant: ['Soup of the day', 'Garlic bread', 'Caesar salad', 'Burger', 'Steak', 'Pasta', 'Fish tacos', 'French fries', 'Cheesecake', 'Ice cream', 'Soda', 'Iced tea', 'House wine'],
@@ -17,14 +18,14 @@ const other: Partial<Record<Kind, Starter[]>> = {
     ['Greeting card', 500, 'Paper'], ['Notebook', 1200, 'Paper'],
   ],
   salon: [
-    ['Haircut', 4500, 'Hair', hair], ['Wash and blow dry', 3500, 'Hair', hair], ['Color', 9000, 'Hair', hair], ['Beard trim', 2000, 'Hair'],
-    ['Manicure', 3000, 'Nails'], ['Pedicure', 4500, 'Nails'],
+    ['Haircut', 4500, 'Hair', hair(45)], ['Wash and blow dry', 3500, 'Hair', hair(45)], ['Color', 9000, 'Hair', hair(120)], ['Beard trim', 2000, 'Hair', { mins: 30 }],
+    ['Manicure', 3000, 'Nails', { mins: 45 }], ['Pedicure', 4500, 'Nails', { mins: 60 }],
     ['Shampoo', 1800, 'Products'], ['Hair oil', 2400, 'Products'],
   ],
 }
 
 export const starterMenu = (kind: Kind): Item[] =>
-  (food[kind]?.map((name) => fromLibrary(LIBRARY.find((r) => r.name === name)!)) ?? other[kind]!.map(([name, price, group, options]) => ({ name, price, group, options })))
+  (food[kind]?.map((name) => fromLibrary(LIBRARY.find((r) => r.name === name)!)) ?? other[kind]!.map(([name, price, group, more]) => ({ name, price, group, ...more })))
     .map((i, sort) => ({ ...i, id: slug(i.name), sort }))
 
 // Choices as one editable line: "Small, Regular, Large +0.80"

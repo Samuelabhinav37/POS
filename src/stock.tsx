@@ -10,6 +10,24 @@ const kinds: Record<Move['kind'], string> = { sale: 'Sold', refund: 'Refunded', 
 const reasons = ['Spoiled', 'Damaged', 'Lost or stolen', 'Given away']
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
+// Stock where it stands: a stepper once counted, one tap to start counting
+export function StockCell({ item }: { item: Item }) {
+  const [counting, setCounting] = useState(false)
+  const label = `${item.name} ${t('In stock')}`
+  const save = (v: string) => { const n = toStock(v); return n !== null && countStock(item.id, n) }
+  const step = (by: number) => countStock(item.id, item.stock! + by)
+  if (item.stock === undefined) return counting
+    ? <EditCell value="" label={label} save={save} inputMode="numeric" autoFocus onDone={() => setCounting(false)} />
+    : <button class="count-it" aria-label={`${t('Count')} ${item.name}`} onClick={() => setCounting(true)}>{t('Not counted')}</button>
+  return (
+    <div class="st" data-zero={isLow(item)}>
+      <button aria-label={`${t('One less')} ${item.name}`} disabled={item.stock <= 0} onClick={() => step(-1)}><Icon d={icons.minus} size={18} /></button>
+      <EditCell value={String(item.stock)} label={label} save={save} inputMode="numeric" />
+      <button aria-label={`${t('One more')} ${item.name}`} onClick={() => step(1)}><Icon d={icons.plus} size={18} /></button>
+    </div>
+  )
+}
+
 export function StockSheet({ id }: { id: string }) {
   const { setSheet, toast } = useApp()
   const item = useLive(() => db.items.get(id), [id])

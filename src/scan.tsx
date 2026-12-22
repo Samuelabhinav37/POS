@@ -5,6 +5,7 @@ import { t } from './i18n'
 import { money, toCents, toStock } from './menu'
 import { addLine, receiveStock } from './orders'
 import { Field } from './setup'
+import { setPrice as savePrice } from './sizes'
 import { Icon, icons, Top, useApp, useLive } from './ui'
 
 // A USB or Bluetooth scanner types the digits faster than a person can, then Enter.
@@ -31,8 +32,10 @@ export function useScanner(onCode: (raw: string) => void) {
         e.stopImmediatePropagation()
         const el = document.activeElement
         if (el instanceof HTMLInputElement) {
-          el.value = el === field ? before : ''
+          const wants = el === field && el.dataset.code !== undefined
+          el.value = wants ? digits : el === field ? before : ''
           el.dispatchEvent(new Event('input', { bubbles: true }))
+          if (wants) { digits = ''; setTimeout(() => el.blur()); return } // the field takes the barcode, and saves on leaving it
         }
         latest.current(digits)
       }
@@ -132,7 +135,7 @@ function ScanForm({ found: { code, item, product, offline }, onDone }: { found: 
     if (!ready) return
     let row: Item
     if (item) {
-      await db.items.update(item.id, { price: cents })
+      await savePrice(item, cents)
       if (n) await receiveStock([{ id: item.id, n }])
       row = { ...item, price: cents }
     } else {

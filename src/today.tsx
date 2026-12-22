@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks'
+import { saveBackup } from './backup-view'
 import { db } from './db'
 import { t } from './i18n'
 import { money, toCents } from './menu'
 import { CashSheet } from './order-sheets'
 import { dayOf, drawer, lastDays, setStart } from './orders'
 import { dayCsv, dayRows, dayStats } from './print/receipts'
-import { EditCell, Kbd, Keypad, Top, download, useApp, useLive } from './ui'
+import { EditCell, Kbd, Keypad, Top, saveFile, useApp, useLive } from './ui'
 
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -42,7 +43,7 @@ export function TodayTab() {
   return (
     <main class="page">
       <Top title={t('Today')} right={<>
-        {any && <button class="btn sm soft" onClick={() => download(`receipts-${span > 1 ? `${days[0]}-to-` : ''}${dayOf()}.csv`, dayCsv(paid, refunds))}>{t('Download CSV')}</button>}
+        {any && <button class="btn sm soft" onClick={() => saveFile(new File(['\ufeff' + dayCsv(paid, refunds)], `receipts-${span > 1 ? `${days[0]}-to-` : ''}${dayOf()}.csv`, { type: 'text/csv' })).catch(() => {})}>{t('Download CSV')}</button>}
         {!closed && span === 1 && <button class="btn sm" disabled={!any} onClick={() => go({ name: 'close' })}>{t('Close day')}</button>}
       </>} />
       <div class="pills groups">{[1, 7, 30].map((n) => <button class="pill" aria-pressed={span === n} onClick={() => setSpan(n)}>{n === 1 ? t('Today') : t('{n} days', { n })}</button>)}</div>
@@ -104,6 +105,7 @@ export function CloseDay() {
     if (!counted) return
     const c = { day: dayOf(), expected, counted: inDrawer, total: s.total, orders: s.orders, closedAt: Date.now() }
     await db.closes.put(c)
+    if (shop.autoBackup ?? true) await saveBackup().catch(() => {}) // closed without saving: Backup still shows the older date
     await printJobs(shop.printer === 'none' ? [] : [dayRows(shop, c, s, cash)], { name: 'tabs' })
   }
   return (

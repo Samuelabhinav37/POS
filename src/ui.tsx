@@ -21,6 +21,7 @@ export type Screen =
   | { name: 'add' }
   | { name: 'scan'; code?: string }
   | { name: 'shop'; at?: 'printer' }
+  | { name: 'backup' }
 export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu'
 export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order
 
@@ -42,6 +43,8 @@ export type Ctx = {
   setOptions: (o: OptionsFor | undefined) => void
   scanned: (raw: string) => void // a barcode from any scanner, the camera or typed in
   toast: (text: string, undo?: () => void) => void
+  moving?: Order // picked up from its table, waiting for the next one
+  setMoving: (o?: Order) => void
 }
 export const AppCtx = createContext<Ctx>(null!)
 export const useApp = () => useContext(AppCtx)
@@ -113,6 +116,8 @@ export const icons = {
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
   saved: 'M6 4h12v16l-6-4-6 4z',
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
+  tables: 'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',
+  calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
   scan: 'M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M11 9v6M13.5 9v6M16 9v6',
   x: 'M6 6l12 12M18 6L6 18',
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
@@ -182,12 +187,12 @@ export const Over = ({ children, inert }: { children: ComponentChildren; inert: 
   <div class="over" ref={useFocusIn()} tabIndex={-1} role="dialog" aria-modal="true" inert={inert}>{children}</div>
 )
 
-export function Sheet({ onClose, children, label }: { onClose: () => void; children: ComponentChildren; label: string }) {
+export function Sheet({ onClose, children, label, big }: { onClose: () => void; children: ComponentChildren; label: string; big?: boolean }) {
   useKeys((e) => { if (e.key === 'Escape') onClose() })
   return (
     <>
       <div class="scrim" onClick={onClose} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={label} ref={useFocusIn()} tabIndex={-1}>
+      <div class={big ? 'sheet big' : 'sheet'} role="dialog" aria-modal="true" aria-label={label} ref={useFocusIn()} tabIndex={-1}>
         <button class="iconbtn x" aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
         {children}
       </div>
@@ -211,8 +216,9 @@ export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export const dropMouseFocus = (e: MouseEvent) => { if (e.detail) (e.currentTarget as HTMLElement).blur() }
 
 // A value edited where it stands: saves on Enter or on leaving the field, puts the old one back when it makes no sense
-export function EditCell({ value, label, save, before, placeholder, inputMode, options, autoFocus, onDone }: {
+export function EditCell({ value, label, save, before, placeholder, inputMode, options, autoFocus, onDone, code }: {
   value: string; options?: string[]; label: string; save: (v: string) => Promise<unknown> | false; before?: string; placeholder?: string; inputMode: 'decimal' | 'numeric' | 'text'; autoFocus?: boolean; onDone?: () => void
+  code?: boolean // a scanner may type here
 }) {
   const [text, setText] = useState<string>()
   const ref = useRef<HTMLInputElement>(null)
@@ -224,7 +230,7 @@ export function EditCell({ value, label, save, before, placeholder, inputMode, o
   }
   return (
     <label class="cell">
-      {before}<input ref={ref} class="num" aria-label={label} placeholder={placeholder} inputMode={inputMode} value={text ?? value} list={options && 'known'}
+      {before}<input ref={ref} class="num" aria-label={label} placeholder={placeholder} inputMode={inputMode} value={text ?? value} list={options && 'known'} data-code={code}
         onFocus={(e) => e.currentTarget.select()} onInput={(e) => setText(e.currentTarget.value)} onBlur={leave}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = value; setText(undefined) } }} />
       {options && <datalist id="known">{options.map((o) => <option value={o} />)}</datalist>}
@@ -238,10 +244,13 @@ export const share = (text: string, subject = t('Receipt')) => {
   else navigator.share({ text }).catch(() => {}) // closed without sending
 }
 
-export function download(name: string, text: string) {
+// iPhone and iPad have no silent download: there the share sheet asks where to save, and throws when it is closed
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+export async function saveFile(file: File) {
+  if (apple && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] })
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }))
-  a.download = name
+  a.href = URL.createObjectURL(file)
+  a.download = file.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }

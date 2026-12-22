@@ -1,9 +1,11 @@
 import { useState } from 'preact/hooks'
+import { OpenBackup } from './backup-view'
 import { db, saveShop, type Item, type Kind, type Shop } from './db'
 import { t } from './i18n'
 import { starterMenu, toCents, toRate, validQr } from './menu'
 import { servesFood } from './orders'
 import { connectPrinter, hasBluetooth, printRows } from './print/run'
+import { saveItem } from './sizes'
 import { Icon, icons, Switch, Top } from './ui'
 
 const blank: Shop = { kind: 'cafe', name: '', address: '', qr: '', taxRate: 0, paper: 80, kitchen: true, printer: 'none' }
@@ -50,7 +52,7 @@ export function Setup({ onDone }: { onDone: (s: Shop) => void }) {
 
   const finish = async (s: Shop) => {
     await db.transaction('rw', db.items, db.kv, async () => {
-      await db.items.bulkPut(items)
+      for (const i of items) await saveItem(i)
       await saveShop(s)
     })
     onDone(s)
@@ -80,7 +82,7 @@ export function Setup({ onDone }: { onDone: (s: Shop) => void }) {
       </div>
       <h2 class="h" style="margin:28px 0 12px">{t('Your shop')}</h2>
       <ShopFields shop={shop} tax={tax} set={set} setTax={setTax} />
-    </>, <button class="btn wide" onClick={next}>{t('Continue')}</button>)
+    </>, <><button class="btn wide" onClick={next}>{t('Continue')}</button><OpenBackup class="textbtn">{t('Open a backup')}</OpenBackup></>)
   }
 
   if (step === 1) return page(t('Your menu'), (

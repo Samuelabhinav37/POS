@@ -108,6 +108,14 @@ export const paidLine = (o: Order) => {
   return p.method === 'cash' ? { label: t('Change'), amount: (p.given ?? p.amount) - p.amount } : { label: t('Paid by QR'), amount: p.amount }
 }
 
+// The same, on the tables and the calendar
+export function PaidBar() {
+  const { last, go } = useApp()
+  if (!last) return null
+  const { label, amount } = paidLine(last)
+  return <div class="cartbar stay"><span class="view num" role="status">{label} <b>{money(amount)}</b></span><button class="btn" onClick={() => go({ name: 'bill', order: last })}>{t('Receipt')}</button></div>
+}
+
 export function PrintFail({ jobs, then, billNo }: { jobs: Row[][]; then: Screen; billNo?: string }) {
   const { go, printJobs } = useApp()
   const retry = async () => {

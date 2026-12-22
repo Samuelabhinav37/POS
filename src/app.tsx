@@ -1,13 +1,16 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { AddItems } from './add-items'
+import { BackupView } from './backup-view'
+import { Calendar } from './calendar'
+import { Tables } from './tables-view'
 import { cleanCode } from './barcode'
 import { useRegisterSW } from 'virtual:pwa-register/preact'
 import { db, getShop, saveShop, type Order, type Shop } from './db'
 import { setMode } from './mode'
 import { t } from './i18n'
 import { MenuTab, ItemEdit, ShopEdit } from './menu-tab'
-import { addLine, emptyDraft, isLow, isOut, type Draft } from './orders'
+import { addLine, atHome, emptyDraft, hasHome, isLow, isOut, leaveOrder, type Draft } from './orders'
 import { BillView, OrdersTab, RefundView } from './orders-tab'
 import { Cash, PrintFail, Qr } from './pay'
 import type { Row } from './print/receipts'
@@ -19,6 +22,8 @@ import { ShoppingList } from './stock'
 import { CloseDay, TodayTab } from './today'
 import { AppCtx, Icon, icons, Over, useApp, useKeys, useLive, type OptionsFor, type Screen, type Tab } from './ui'
 
+// The first tab is named after what it opens on
+const home: Partial<Record<Shop['kind'], [string, string]>> = { restaurant: ['Tables', icons.tables], salon: ['Calendar', icons.calendar] }
 const tabs: [Tab, string][] = [['Sell', icons.sell], ['Orders', icons.orders], ['Today', icons.today], ['Menu', icons.menu]]
 
 // The shop itself, at the foot of the sidebar
@@ -35,6 +40,7 @@ function Account() {
         <div class="pop">
           <button onClick={() => { setOpen(false); go({ name: 'shop' }) }}>{t('Settings')}</button>
           <button onClick={() => { setOpen(false); go({ name: 'shop', at: 'printer' }) }}>{t('Printer')}</button>
+          <button onClick={() => { setOpen(false); go({ name: 'backup' }) }}>{t('Backup')}</button>
           <button onClick={() => { setMode(dark ? 'light' : 'dark'); setDark(!dark) }}>{t(dark ? 'Light look' : 'Dark look')}</button>
         </div>
       </>}
@@ -45,17 +51,22 @@ function Account() {
 
 // Bottom tabs on a phone, a sidebar with the item groups on anything larger
 function Nav() {
-  const { tab, setTab, group, setGroup } = useApp()
+  const { shop, tab, setTab, group, setGroup, draft, setDraft, setMoving } = useApp()
+  const press = async (name: Tab) => {
+    setMoving(undefined)
+    if (name === 'Sell' && tab === 'Sell' && hasHome(shop)) { await leaveOrder(draft); setDraft(emptyDraft()) }
+    setTab(name)
+  }
   const items = useLive(() => db.items.orderBy('sort').filter((i) => !i.hidden).toArray()) ?? []
   const groups = [...new Set(items.map((i) => i.group))]
   return (
     <nav class="nav">
       {tabs.map(([name, d]) => <>
-        <button class="tab" aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}>
-          <Icon d={d} />{t(name)}
+        <button class="tab" aria-current={tab === name ? 'page' : undefined} onClick={() => press(name)}>
+          <Icon d={(name === 'Sell' && home[shop.kind]?.[1]) || d} />{t((name === 'Sell' && home[shop.kind]?.[0]) || name)}
           {name === 'Menu' && items.some((i) => isOut(i) || isLow(i)) && <i class="dot" role="img" aria-label={t('Something is running low')} />}
         </button>
-        {name === 'Sell' && tab === 'Sell' && groups.length > 1 && [null, ...groups].map((g) => (
+        {name === 'Sell' && tab === 'Sell' && !atHome(shop, draft) && groups.length > 1 && [null, ...groups].map((g) => (
           <button class="sub" aria-pressed={group === g} onClick={() => setGroup(g)}>{t(g ?? 'All')}</button>
         ))}
       </>)}
@@ -73,6 +84,7 @@ export function App() {
   const [box, setSheet] = useState<ComponentChildren>()
   const [last, setLast] = useState<Order>()
   const [options, setOptions] = useState<OptionsFor>()
+  const [moving, setMoving] = useState<Order>()
   const [note, setNote] = useState<{ text: string; undo?: () => void }>()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
@@ -128,15 +140,17 @@ export function App() {
       case 'add': return <AddItems />
       case 'scan': return <Scan scan={screen} />
       case 'shop': return <ShopEdit at={screen.at} />
+      case 'backup': return <BackupView />
     }
   })()
   const sheet = !!box || !!options
+  const first = tab === 'Sell' && atHome(shop, draft)
 
   return (
-    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, toast: (text, undo) => setNote({ text, undo }) }}>
+    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, moving, setMoving, toast: (text, undo) => setNote({ text, undo }) }}>
       <div class="app" inert={!!page || sheet}>
         <Nav />
-        {tab === 'Sell' && <Sell />}
+        {first ? (shop.kind === 'salon' ? <Calendar /> : <Tables />) : tab === 'Sell' && <Sell />}
         {tab === 'Orders' && <OrdersTab />}
         {tab === 'Today' && <TodayTab />}
         {tab === 'Menu' && <MenuTab />}
@@ -144,7 +158,7 @@ export function App() {
       {page && <Over key={screen.name} inert={sheet}>{page}</Over>}
       {options && <Options {...options} />}
       {box}
-      {note?.text && !sheet && (screen.name === 'scan' || (!page && tab === 'Menu')) && ( // never over the Charge bar or a Save button
+      {note?.text && !sheet && (screen.name === 'scan' || (!page && (tab === 'Menu' || first))) && ( // never over the Charge bar or a Save button
         <div class="toast" role="status"><span class="clip">{note.text}</span>
           {note.undo && <button onClick={() => { note.undo!(); setNote(undefined) }}>{t('Undo')}</button>}</div>
       )}

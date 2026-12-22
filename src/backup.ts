@@ -1,0 +1,53 @@
+import { db, type Shop } from './db'
+import { validQr } from './menu'
+
+type Tables = Record<string, Record<string, unknown>[]>
+export type Backup = { app: 'pos'; format: 1; version: number; at: number; tables: Tables }
+const SAVED = 'backup' // when this device last saved one; not part of the backup
+
+export const lastBackup = async () => (await db.kv.get(SAVED))?.value as number | undefined
+export const noteBackup = (at: number) => db.kv.put({ key: SAVED, value: at })
+
+export const makeBackup = (now = Date.now()): Promise<Backup> => db.transaction('r', db.tables, async () => {
+  const tables: Tables = {}
+  for (const t of db.tables) tables[t.name] = (await t.toArray()).filter((r) => t.name !== 'kv' || r.key !== SAVED)
+  return { app: 'pos', format: 1, version: db.verno, at: now, tables }
+})
+
+const shopIn = (b: Backup) => b.tables.kv.find((r) => r.key === 'shop')?.value as Shop | undefined
+export const about = (b: Backup) => ({ name: shopIn(b)!.name, at: b.at, items: b.tables.items.filter((i) => !i.of).length, orders: b.tables.orders.length })
+
+const amounts: Record<string, string[]> = { items: ['price', 'sort'], orders: ['token', 'createdAt'], refunds: ['amount', 'at'], moves: ['n', 'at'], cash: ['amount', 'at'], closes: ['total'], bookings: ['at', 'mins'] }
+
+// Every row is checked before anything on this device is touched
+export function readBackup(text: string): Backup {
+  let b: Backup
+  try { b = JSON.parse(text) } catch { throw new Error('This is not a backup file') }
+  if (b?.app !== 'pos' || b.format !== 1 || typeof b.at !== 'number' || typeof b.tables !== 'object' || !b.tables) throw new Error('This is not a backup file')
+  if (b.version > db.verno) throw new Error('This backup is from a newer version, update first')
+  // shortcut: rows go in as they are, right while version 5 is the oldest a backup can have; run the upgrades here once there is a version 6
+  const bad = () => { throw new Error('This backup is damaged') }
+  for (const t of db.tables) {
+    const rows = b.tables[t.name], key = t.schema.primKey.keyPath as string
+    if (!Array.isArray(rows)) bad()
+    const keys = new Set()
+    for (const r of rows) {
+      const k = r?.[key]
+      if ((typeof k !== 'string' && typeof k !== 'number') || keys.has(k) || amounts[t.name]?.some((f) => !Number.isFinite(r[f]))) bad()
+      keys.add(k)
+    }
+  }
+  if (b.tables.orders.some((o) => !Array.isArray(o.lines) || (o.status === 'paid' && (!o.bill || !Array.isArray(o.payments))))) bad()
+  const shop = shopIn(b)
+  if (!shop || typeof shop.name !== 'string' || !shop.name.trim() || !['cafe', 'restaurant', 'shop', 'salon'].includes(shop.kind) || !Number.isFinite(shop.taxRate)) bad()
+  if (shop!.qr && !validQr(shop!.qr)) shop!.qr = ''
+  return b
+}
+
+// All or nothing: when one row fails, the device keeps what it had
+export const restoreBackup = (b: Backup) => db.transaction('rw', db.tables, async () => {
+  for (const t of db.tables) {
+    await t.clear()
+    await t.bulkPut(b.tables[t.name])
+  }
+})

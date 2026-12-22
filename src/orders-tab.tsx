@@ -48,7 +48,7 @@ export function OrdersTab() {
         <section>
           <h2 class="sec">{t('Not paid')}</h2>
           <div class="rows">
-            {open.map((o) => row(o, servesFood(shop) ? where(o) : new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), priceLines(o.lines, shop, o.discount).total, () => resume(o)))}
+            {open.map((o) => row(o, servesFood(shop) ? where(o) : o.who ?? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), priceLines(o.lines, shop, o.discount).total, () => resume(o)))}
             {!open.length && <p class="r quiet">{t('Nothing waiting')}</p>}
           </div>
         </section>

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { choicesOf, chosenOf, isOn, onSide, openOptions, SIDES } from './choices'
 import { db, type Item, type Option } from './db'
 import { fitGrid } from './grid'
 import { t } from './i18n'
 import { money } from './menu'
-import { addLine, countOf, discountOf, deleteOpen, emptyDraft, holdOrder, isOut, LOW, priceLines, sendToKitchen, servesFood, setQty } from './orders'
+import { addLine, countOf, discountOf, deleteOpen, emptyDraft, hasHome, holdOrder, isOut, leaveOrder, LOW, priceLines, sendToKitchen, servesFood, setQty } from './orders'
 import { paidLine } from './pay'
-import { billRows, kitchenRows, rowsToText } from './print/receipts'
+import { billRows, checkRows, kitchenRows, rowsToText, where } from './print/receipts'
 import { AmountSheet, DiscountSheet, NoteSheet } from './order-sheets'
 import { ScanButton } from './scan'
+import { stockOf } from './sizes'
+import { SizePick } from './sizes-view'
 import { dropMouseFocus, Icon, icons, Kbd, share, Sheet, Stepper, useApp, useKeys, useLive, useOnline, useToken, useWide, type OptionsFor } from './ui'
 
 const itemsLabel = (n: number) => (n === 1 ? t('1 item') : t('{n} items', { n }))
@@ -24,40 +27,73 @@ function Tile({ item, qty, left, tint, onTap }: { item: Item; qty: number; left?
   )
 }
 
+const HalfIcon = ({ side }: { side: string }) => (
+  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill={side ? 'none' : 'currentColor'} stroke="currentColor" stroke-width="1.6" />{side && <path d={`M12 3a9 9 0 0 ${side === 'Left' ? 0 : 1} 0 18z`} fill="currentColor" />}</svg>
+)
+const spots = [[20, 30], [48, 62], [14, 78], [60, 28], [30, 54], [62, 48], [34, 14]]
+const colors = ['#c4302b', '#b9a58a', '#a06fa3', '#4f8a4b', '#8a4a2f', '#333', '#fff']
+
+// What goes on which half, as it will look
+function Pie({ option, picks }: { option: Option; picks: string[] }) {
+  const on = (side: string) => option.choices.map((c) => c.name).filter((n) => picks.includes(n) || picks.includes(onSide(side, n)))
+  return (
+    <div class="pie">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="96" fill="#dfb06c" /><circle cx="100" cy="100" r="82" fill="#f6d98b" />
+        {SIDES.map((s) => { const l = on(s); return l.length > 0 && spots.map(([x, y], i) => <circle cx={s === 'Left' ? 92 - x * 0.95 : 108 + x * 0.95} cy={30 + y * 1.6} r="9" fill={colors[option.choices.findIndex((c) => c.name === l[i % l.length]) % colors.length]} />) })}
+        <path d="M100 4v192" stroke="#111" stroke-width="2" />
+      </svg>
+      <div class="duo">{SIDES.map((s) => <div><b>{t(s)}</b><p>{on(s).map((n) => t(n)).join(', ') || t('Plain')}</p></div>)}</div>
+    </div>
+  )
+}
+
 export function Options({ item, line }: OptionsFor) {
   const { draft, setDraft, setOptions } = useApp()
-  const opts = item.options ?? []
   const [picks, setPicks] = useState<string[]>(line?.picks ?? [])
   const [qty, setQ] = useState(line?.qty ?? 1)
   const close = () => setOptions(undefined)
-  // The usual choice stands when nothing else is picked, and is never written on the order
-  const isOn = (o: Option, name: string) => picks.includes(name) || (o.usual === name && !o.choices.some((c) => picks.includes(c.name)))
+  const opts = openOptions(item, picks)
+  const halves = opts.find((o) => o.halves)
   const toggle = (o: Option, name: string) => {
     const rest = picks.filter((p) => (o.multi ? p !== name : !o.choices.some((c) => c.name === p)))
     setPicks(picks.includes(name) || name === o.usual ? rest : [...rest, name])
   }
-  const unit = item.price + opts.flatMap((o) => o.choices).filter((c) => picks.includes(c.name)).reduce((s, c) => s + c.price, 0)
+  const put = (name: string, side: string) => { // left, right or whole, never two of them
+    const pick = side ? onSide(side, name) : name
+    const rest = picks.filter((p) => p !== name && !SIDES.some((s) => p === onSide(s, name)))
+    setPicks(picks.includes(pick) ? rest : [...rest, pick])
+  }
+  const unit = item.price + chosenOf(item, picks).reduce((s, c) => s + c.price, 0)
   const save = () => {
     const rest = line ? draft.lines.filter((l) => l.key !== line.key) : draft.lines
     setDraft({ ...draft, lines: addLine(rest, item, picks, qty) })
     close()
   }
   return (
-    <Sheet onClose={close} label={item.name}>
+    <Sheet onClose={close} label={item.name} big={!!halves}>
       <h2 class="h">{item.name}</h2>
+      <div class={halves ? 'pz' : ''}>{halves && <Pie option={halves} picks={picks} />}<div>
       {opts.map((o) => (
-        <div role="group" aria-label={t(o.name)}>
+        <div role="group" aria-label={t(o.name)} key={o.name}>
           <div class="sec">{t(o.name)}</div>
-          <div class="pills wrap">
+          {o.halves ? <div class="rows on-page">{o.choices.map((c) => {
+            const half = SIDES.some((s) => picks.includes(onSide(s, c.name))), price = half ? choicesOf(o).find((x) => x.name === onSide('Left', c.name))!.price : c.price
+            return (
+              <div class="r"><span>{t(c.name)}{price > 0 && <small class="num">+{money(price)}</small>}</span>
+                <span class="hv">{['Left', '', 'Right'].map((s) => <button aria-label={`${c.name}, ${t(s || 'Whole')}`} aria-pressed={picks.includes(s ? onSide(s, c.name) : c.name)} onClick={() => put(c.name, s)}><HalfIcon side={s} /></button>)}</span></div>
+            )
+          })}</div> : <div class="pills wrap">
             {o.choices.map((c) => (
-              <button class="pill" aria-pressed={isOn(o, c.name)} onClick={() => toggle(o, c.name)}>
+              <button class="pill" aria-pressed={isOn(o, picks, c.name)} onClick={() => toggle(o, c.name)}>
                 {t(c.name)}{c.price ? <small>+{money(c.price)}</small> : null}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
       ))}
-      <div class="between" style="margin-top:24px">
+      </div></div>
+      <div class="between sheet-foot">
         <Stepper qty={qty} label={item.name} onChange={(n) => setQ(Math.max(1, n))} />
         <button class="btn" data-focus onClick={save}>{t(line ? 'Save' : 'Add')} {money(unit * qty)}<Kbd>Enter</Kbd></button>
       </div>
@@ -91,11 +127,12 @@ function useBox() {
 }
 
 export function Sell() {
-  const { shop, draft, setDraft, group, setGroup, go, setOptions, covered, scanned, last } = useApp()
+  const { shop, draft, setDraft, group, setGroup, go, setOptions, setSheet, covered, scanned, last } = useApp()
   const online = useOnline()
   const token = useToken(draft)
   const wide = useWide()
-  const items = useLive(() => db.items.orderBy('sort').filter((i) => !i.hidden).toArray()) ?? []
+  const all = useLive(() => db.items.orderBy('sort').filter((i) => !i.hidden).toArray()) ?? []
+  const items = all.filter((i) => !i.of)
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false) // phone only: the field replaces the shop name
   const [page, setPage] = useState(0)
@@ -116,7 +153,14 @@ export function Sell() {
   const saved = useLive(async () => (draft.id && (await db.orders.get(draft.id))?.lines) || [], [draft.id]) ?? []
   const qtyOf = (lines: typeof draft.lines, i: Item) => lines.reduce((s, l) => s + (l.itemId === i.id ? l.qty : 0), 0)
   const taken = (i: Item) => qtyOf(draft.lines, i) - qtyOf(saved, i)
-  const add = (i: Item) => i.options?.length ? setOptions({ item: i }) : setDraft({ ...draft, lines: addLine(draft.lines, i) })
+  const sizes = (i: Item) => all.filter((x) => x.of === i.id)
+  const left = (i: Item): number | undefined => {
+    if (!i.sizes) return i.stock === undefined ? undefined : i.stock - taken(i)
+    const kids = sizes(i)
+    return kids.some((k) => k.stock === undefined) ? undefined : (stockOf(kids) ?? 0) - kids.reduce((s, k) => s + taken(k), 0)
+  }
+  const count1 = (i: Item) => (i.sizes ? sizes(i).reduce((s, k) => s + qtyOf(draft.lines, k), 0) : qtyOf(draft.lines, i))
+  const add = (i: Item) => i.sizes ? setSheet(<SizePick item={i} sizes={sizes(i)} left={left} />) : i.options?.length ? setOptions({ item: i }) : setDraft({ ...draft, lines: addLine(draft.lines, i) })
   const closeSearch = () => { setQuery(''); setSearching(false); search.current?.blur() }
 
   // On a computer: type to find, Enter adds the first match, Enter again charges
@@ -125,7 +169,7 @@ export function Sell() {
     if (covered || e.ctrlKey || e.metaKey || e.altKey || (!typing && e.target !== document.body)) return
     if (e.key === 'Escape') closeSearch()
     else if (e.key === 'Enter') {
-      const first = q && shown.find((i) => !isOut(i, taken(i)))
+      const first = q && shown.find((i) => !isOut(i, taken(i)) && !((left(i) ?? 1) <= 0))
       if (/^\d{8,14}$/.test(q)) { scanned(q); closeSearch() }
       // preventDefault, or the same Enter would press Add on the sheet that opens
       else if (first) { e.preventDefault(); add(first); setQuery('') } else if (!q && count && !e.repeat) { search.current?.blur(); go({ name: e.shiftKey && shop.qr ? 'qr' : 'cash' }) }
@@ -136,7 +180,8 @@ export function Sell() {
     <>
       <main class="mid">
         <header class="top" data-searching={searching}>
-          <span class="shop-name">{shop.name}</span>
+          {hasHome(shop) && <button class="iconbtn back" aria-label={t('Back')} onClick={async () => { await leaveOrder(draft); setDraft(emptyDraft()) }}><Icon d={icons.back} size={24} /></button>}
+          <span class="shop-name">{hasHome(shop) && draft.type !== 'here' ? where(draft) : shop.name}</span>
           <label class="search">
             <Icon d={icons.search} size={18} />
             <input ref={search} type="search" aria-label={t('Search items')} placeholder={t('Search or scan')} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
@@ -156,8 +201,7 @@ export function Sell() {
         <div class="gridbox" ref={ref}>
           {w > 0 && <div class="grid" style={{ gridTemplateColumns: `repeat(${fit.cols},minmax(0,1fr))`, gridAutoRows: `${fit.tile}px`, gap: `${gap}px` }}>
             {shown.slice(at * fit.per, (at + 1) * fit.per).map((i) => (
-              <Tile key={i.id} item={i} tint={groups.indexOf(i.group) % 4} qty={qtyOf(draft.lines, i)}
-                left={i.stock === undefined ? undefined : i.stock - taken(i)} onTap={() => add(i)} />
+              <Tile key={i.id} item={i} tint={groups.indexOf(i.group) % 4} qty={count1(i)} left={left(i)} onTap={() => add(i)} />
             ))}
           </div>}
           {q && !shown.length && <p class="empty">{t('Nothing found')}</p>}
@@ -187,18 +231,25 @@ export function Sell() {
 
 // The order itself: always open on a computer, opened from the Charge bar on a phone or upright tablet
 export function OrderPanel({ onBack }: { onBack?: () => void }) {
-  const { shop, draft, setDraft, go, setSheet, setOptions, printJobs, last } = useApp()
+  const { shop, draft, setDraft, go, setSheet, setOptions, printJobs, last, setMoving } = useApp()
   const token = useToken(draft)
   const withOptions = useLive(() => db.items.filter((i) => !!i.options?.length).toArray()) ?? []
   const [more, setMore] = useState(false)
   const { taxable, tax, total } = priceLines(draft.lines, shop, draft.discount)
   const off = discountOf(draft.lines, draft.discount)
   const none = !draft.lines.length
-  const food = servesFood(shop)
+  const food = servesFood(shop), seated = shop.kind === 'restaurant' // the tables screen already asked where
   useKeys((e) => { if (more && e.key === 'Escape') setMore(false) })
 
   const fresh = () => { setMore(false); setDraft(emptyDraft()); onBack?.() }
   const hold = async () => { await holdOrder(draft); fresh() }
+  const pickTable = async () => { const o = await holdOrder(draft); fresh(); setMoving(o) }
+  const bill = async () => {
+    const o = await holdOrder(draft)
+    await db.orders.update(o.id, { billAt: Date.now() })
+    setDraft(emptyDraft())
+    await printJobs([checkRows(o, shop)], { name: 'tabs' })
+  }
   const kitchen = async () => {
     const { order, delta, newNote } = await sendToKitchen(draft)
     setDraft(emptyDraft())
@@ -208,7 +259,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
     <section class="order">
       <header class="top">
         {onBack && <button class="iconbtn back" aria-label={t('Back')} onClick={onBack}><Icon d={icons.back} size={24} /></button>}
-        <h2 class="h">{t('Order')}</h2>
+        <h2 class="h">{draft.who ?? (seated && draft.type !== 'here' ? where(draft) : t('Order'))}</h2>
         {token && <span class="token num">#{token}</span>}
         <button class="iconbtn" aria-label={t('More')} aria-expanded={more} disabled={none && !draft.id} onClick={() => setMore(!more)}><Icon d={icons.more} size={24} /></button>
       </header>
@@ -219,7 +270,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           <button class="danger" onClick={async () => { if (draft.id) await deleteOpen(draft.id); fresh() }}>{t(draft.id ? 'Delete order' : 'Clear order')}</button>
         </div>
       </>}
-      {food && (
+      {food && !seated && (
         <div class="pills types">
           {([['here', 'Here'], ['togo', 'To go'], ['table', 'Table']] as const).map(([k, name]) => (
             <button class="pill" aria-pressed={draft.type === k} onClick={() => setDraft({ ...draft, type: k })}>{t(name)}</button>
@@ -237,7 +288,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
               {item ? <button class="name" aria-label={`${t('Options for')} ${l.name}`} onClick={() => setOptions({ item, line: l })}>{name}</button> : <span class="name">{name}</span>}
               <Stepper qty={l.qty} label={l.name} onChange={(n) => {
                 const lines = setQty(draft.lines, l.key, n)
-                setDraft(lines.length ? { ...draft, lines } : { ...emptyDraft(), id: draft.id, type: draft.type, table: draft.table }) // a discount must not wait for the next customer
+                setDraft(lines.length ? { ...draft, lines } : { ...emptyDraft(), id: draft.id, type: draft.type, table: draft.table, till: true, who: draft.who, booking: draft.booking }) // a discount must not wait for the next customer
               }} />
               <span class="num">{money(l.price * l.qty)}</span>
             </div>
@@ -250,6 +301,8 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           <button disabled={none} onClick={() => setSheet(<DiscountSheet />)}>{t('Discount')}</button>
           <button disabled={none} onClick={() => setSheet(<NoteSheet />)}>{t('Note')}</button>
           <button onClick={() => setSheet(<AmountSheet />)}>{t('Custom amount')}</button>
+          {seated && <button disabled={none} onClick={pickTable}>{t(draft.type === 'table' ? 'Move table' : 'Pick a table')}</button>}
+          {seated && draft.type === 'table' && <button disabled={none} onClick={bill}>{t(shop.printer === 'none' ? 'Bill given' : 'Print bill')}</button>}
         </div>
         {off > 0 && <div class="between"><span>{t('Discount')}</span><span>{money(-off)}</span></div>}
         {tax > 0 && <>
@@ -259,11 +312,12 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
         <div class="between total"><span>{t('Total')}</span><span>{money(total)}</span></div>
       </div>
       <div class="foot">
+        {seated && shop.kitchen && <button class="btn wide soft" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Send to kitchen')}</button>}
         <div class="ways">
           {shop.qr && <button class="btn soft" disabled={none} onClick={() => go({ name: 'qr' })}><Icon d={icons.qr} size={20} />QR</button>}
           <button class="btn" disabled={none} onClick={() => go({ name: 'cash' })}><Icon d={icons.cash} size={20} />{t('Cash')}{!onBack && <Kbd>Enter</Kbd>}</button>
         </div>
-        {shop.kitchen
+        {seated && shop.kitchen ? null : shop.kitchen
           ? <button class="textbtn" disabled={none} onClick={kitchen}><Icon d={icons.chef} size={20} />{t('Kitchen first, pay later')}</button>
           : <button class="textbtn" disabled={none} onClick={hold}><Icon d={icons.saved} size={20} />{t('Pay later')}</button>}
       </div>

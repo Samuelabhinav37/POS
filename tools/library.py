@@ -151,16 +151,16 @@ Tiramisu | 850 | Tiramisu | 1 piece | | Milk, Eggs, Wheat | Mascarpone, ladyfing
 Beer | 700 | Beer | 1 can | | Wheat | Water, barley, hops, yeast
 House wine | 900 | Wine, red | 5x1 fl oz | | | Grapes, sulfites
 # Pizza > Pizza
-Margherita pizza | 1600 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, basil, olive oil, yeast, salt
-Sausage pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pork sausage, yeast, salt
-Supreme pizza | 1950 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, peppers, onions, yeast, salt
-Veggie pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, peppers, onions, mushrooms, olives, yeast, salt
-Hawaiian pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, ham, pineapple, yeast, salt
-Meat lovers pizza | 1995 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, ham, bacon, yeast, salt
-Barbecue chicken pizza | 1895 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, chicken, barbecue sauce, mozzarella, red onions, yeast, salt
-Buffalo chicken pizza | 1895 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, chicken, buffalo sauce, mozzarella, yeast, salt
-White pizza | 1750 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, ricotta, mozzarella, garlic, olive oil, yeast, salt
-Mushroom pizza | 1700 | - | | Pizza size, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, mushrooms, yeast, salt
+Margherita pizza | 1600 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, basil, olive oil, yeast, salt
+Sausage pizza | 1750 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pork sausage, yeast, salt
+Supreme pizza | 1950 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, peppers, onions, yeast, salt
+Veggie pizza | 1750 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, peppers, onions, mushrooms, olives, yeast, salt
+Hawaiian pizza | 1750 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, ham, pineapple, yeast, salt
+Meat lovers pizza | 1995 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, sausage, ham, bacon, yeast, salt
+Barbecue chicken pizza | 1895 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, chicken, barbecue sauce, mozzarella, red onions, yeast, salt
+Buffalo chicken pizza | 1895 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, chicken, buffalo sauce, mozzarella, yeast, salt
+White pizza | 1750 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, ricotta, mozzarella, garlic, olive oil, yeast, salt
+Mushroom pizza | 1700 | - | | Pizza size, Crust, Stuffed with, Toppings | Milk, Wheat | Wheat flour, tomatoes, mozzarella, mushrooms, yeast, salt
 Slice of cheese pizza | 375 | - | | Warmed | Milk, Wheat | Wheat flour, tomatoes, mozzarella, yeast, salt
 Slice of pepperoni pizza | 450 | - | | Warmed | Milk, Wheat | Wheat flour, tomatoes, mozzarella, pepperoni, yeast, salt
 Calzone | 1295 | - | |  | Milk, Wheat | Wheat flour, ricotta, mozzarella, ham, tomatoes, yeast, salt

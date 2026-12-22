@@ -2,7 +2,7 @@
 import type { CashMove, DayClose, Order, OrderLine, Refund, Shop } from '../db'
 import { t } from '../i18n'
 import { money } from '../menu'
-import { servesFood } from '../orders'
+import { discountOf, priceLines, servesFood } from '../orders'
 
 export type Row =
   | { text: string; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
@@ -22,7 +22,7 @@ export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
   rows.push(
     { rule: true },
     { text: `${t('Receipt')} ${o.billNo}`, right: `${date(o.paidAt)} ${time(o.paidAt)}` },
-    { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : '' },
+    { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
     { rule: true },
   )
   o.lines.forEach((l, i) => rows.push({ text: `${l.qty} ${l.name}`, right: plain(b.lines[i].gross) }, ...picks(l)))
@@ -39,6 +39,21 @@ export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
   for (const r of refunds) rows.push({ text: `${t('Refund')} ${new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, right: plain(-r.amount), bold: true })
   rows.push({ rule: true }, { text: t('Thank you, come again'), center: true })
   return rows
+}
+
+// What a table is asked to pay, before it has
+export function checkRows(o: Order, shop: Shop): Row[] {
+  const b = priceLines(o.lines, shop, o.discount), off = discountOf(o.lines, o.discount)
+  return [
+    { text: shop.name, center: true, bold: true, size: 2 },
+    { text: `${where(o)}, ${t('order')} ${o.token}`, center: true },
+    { rule: true },
+    ...o.lines.flatMap((l, i): Row[] => [{ text: `${l.qty} ${l.name}`, right: plain(b.lines[i].gross) }, ...picks(l)]),
+    { rule: true },
+    ...(off ? [{ text: t('Discount'), right: plain(-off) }] : []),
+    ...(b.tax ? [{ text: t('Subtotal'), right: plain(b.taxable) }, { text: t('Tax'), right: plain(b.tax) }] : []),
+    { text: t('To pay').toUpperCase(), right: money(b.total), bold: true, size: 2 },
+  ]
 }
 
 export function kitchenRows(o: Pick<Order, 'token' | 'type' | 'table' | 'note'>, lines: OrderLine[], at = Date.now()): Row[] {
