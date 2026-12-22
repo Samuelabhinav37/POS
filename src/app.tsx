@@ -76,6 +76,7 @@ export function App() {
   const [moving, setMoving] = useState<Order>()
   const [section, setSection] = useState<Section>()
   const [layout, setLayout] = useState(false)
+  const [floor, setFloor] = useState(0)
   const latest = useRef<Shop>(null!)
   const [note, setNote] = useState<{ text: string; undo?: () => void }>()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
@@ -151,7 +152,7 @@ export function App() {
   const first = tab === 'Sell' && atHome(shop, draft)
 
   return (
-    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, moving, setMoving, section, setSection, layout, setLayout, toast: (text, undo) => setNote({ text, undo }) }}>
+    <AppCtx.Provider value={{ shop, setShop, draft, setDraft, tab, setTab, group, setGroup, go, printJobs, covered: !!page || sheet, setSheet, last, setLast, setOptions, scanned, moving, setMoving, section, setSection, layout, setLayout, floor, setFloor, toast: (text, undo) => setNote({ text, undo }) }}>
       <div class="app" inert={!!page || sheet}>
         <Nav />
         <Safe key={tab} onBack={() => setTab('Sell')}>

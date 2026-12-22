@@ -35,6 +35,8 @@ export type Ctx = {
   setSection: (s?: Section) => void
   layout: boolean // the tables are being moved around
   setLayout: (on: boolean) => void
+  floor: number // the one on screen, -1 = all of them
+  setFloor: (n: number) => void
   group: string | null
   setGroup: (g: string | null) => void
   go: (s: Screen) => void
@@ -121,6 +123,7 @@ export const icons = {
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
   saved: 'M6 4h12v16l-6-4-6 4z',
   search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
+  undo: 'M9 7L4 12l5 5M4 12h10a4.5 4.5 0 0 1 0 9h-2', redo: 'M15 7l5 5-5 5M20 12H10a4.5 4.5 0 0 0 0 9h2', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   tables: 'M4 9h16M6 9v10M18 9v10M4 5h16v4H4z',
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
   look: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 4v16M12 8h6M12 12h8M12 16h6',
@@ -230,10 +233,10 @@ export function Sheet({ onClose, children, label, big }: { onClose: () => void; 
   )
 }
 
-export const Stepper = ({ qty, onChange, label }: { qty: number; onChange: (n: number) => void; label: string }) => (
+export const Stepper = ({ qty, of, onChange, label }: { qty: number; of?: number; onChange: (n: number) => void; label: string }) => (
   <span class="stepper">
     <button aria-label={`Less ${label}`} onClick={(e) => { dropMouseFocus(e); onChange(qty - 1) }}><Icon d={icons.minus} size={18} /></button>
-    <span class="num" aria-live="polite">{qty}</span>
+    <span class="num" aria-live="polite">{of === undefined ? qty : t('{n} of {of}', { n: qty, of })}</span>
     <button aria-label={`More ${label}`} onClick={(e) => { dropMouseFocus(e); onChange(qty + 1) }}><Icon d={icons.plus} size={18} /></button>
   </span>
 )

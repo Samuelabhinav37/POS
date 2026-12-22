@@ -39,7 +39,7 @@ test('settings: every part, saved as it changes, a wrong value never', async ({ 
   await expect(pane.getByRole('switch', { name: 'Ask for a tip' })).toHaveAttribute('aria-checked', 'false')
   await part(page, 'Tables')
   await b(page, 'Edit layout').click()
-  await expect(b(page, 'Add table')).toBeVisible()
+  await expect(b(page, 'Add Round')).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -56,6 +56,7 @@ test('change the kind of shop: items and an open order stay', async ({ page }) =
   await part(page, 'People and hours')
   await check(page, '87-people')
   await b(page, 'Add person').click()
+  await expect(page.getByLabel('Person 2')).toBeFocused()
   await page.keyboard.type('Leo')
   await page.getByLabel('Until').fill('08:00')
   await expect(page.getByRole('alert')).toContainText('Closing time')

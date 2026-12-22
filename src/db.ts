@@ -57,7 +57,8 @@ export type DayClose = { day: string; expected: number; counted: number; total: 
 // at = minutes after midnight
 export type Booking = { id: string; day: string; at: number; mins: number; staff: string; itemId: string; service: string; name: string; status: 'booked' | 'here' | 'paid' | 'noshow'; orderId?: string }
 export type Staff = { id: string; name: string; gone?: boolean } // gone = no new bookings, old ones keep their column
-export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean } // on a floor of 14 by 10
+export type Table = { name: string; x: number; y: number; w: number; h: number; round?: boolean; kind?: 'bar' | 'wall' } // on a floor of 14 by 10; the name is the only one like it in the shop
+export type Floor = { name: string; tables: Table[] }
 export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
 export type Shop = {
   kind: Kind
@@ -68,7 +69,8 @@ export type Shop = {
   paper: 58 | 80
   kitchen: boolean
   printer: 'bluetooth' | 'system' | 'none'
-  tables?: Table[] // missing = the starting layout
+  floors?: Floor[] // missing = one floor, with `tables`
+  tables?: Table[] // from before there were floors; missing = the starting layout
   staff?: Staff[]
   hours?: [number, number] // open and close, minutes after midnight
   autoBackup?: boolean // missing = on

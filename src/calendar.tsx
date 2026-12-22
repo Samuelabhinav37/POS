@@ -95,8 +95,9 @@ function BookingSheet({ id, services }: { id: string; services: Item[] }) {
   const change = () => setSheet(<BookingForm booking={b} services={services} />)
   const charge = async () => {
     const open = await db.orders.where('status').equals('open').filter((o) => o.booking === b.id).first() // kept for later before
-    if (!open && !item) return change() // the service is no longer on the menu
-    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], item!), who: b.name, booking: b.id, till: true })
+    const service = await db.items.get(b.itemId) // asked now: a quick tap comes before `item` has loaded
+    if (!open && !service) return change() // the service is no longer on the menu
+    setDraft(open ? draftOf(open) : { ...emptyDraft(), lines: addLine([], service!), who: b.name, booking: b.id, till: true })
     close()
     if (!wide) go({ name: 'review' })
   }

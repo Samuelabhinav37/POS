@@ -39,7 +39,7 @@ test('discount, note and tip stay with the order and on the paper', async () => 
   expect(rowsToText(kitchenRows(sent.order, sent.order.lines))).toContain('No nuts')
   const o = await pay({ ...order({ discount: { kind: '%', value: 10 }, tip: 200, note: 'No milk' }), id: sent.order.id })
   const text = rowsToText(billRows(o, shop))
-  for (const row of ['3 Muffin  9.99', 'Discount 10%  -1.25', 'Subtotal  11.24', 'TOTAL  $12.24', 'Tip  2.00', 'With tip  $14.24']) expect(text).toContain(row)
+  for (const row of ['3 Muffin  9.99', '   3.33 each', 'Subtotal  12.49', 'Discount 10%  -1.25', 'Tip  2.00', 'Total  $14.24']) expect(text).toContain(row)
 })
 
 test('the payment must cover the tip', async () => {
@@ -165,4 +165,22 @@ test('a refund by mistake is taken back, stock and drawer with it, until the day
   await db.closes.put({ day: again.day, expected: 0, counted: 0, total: 0, orders: 1, closedAt: now.getTime() })
   await expect(undoRefund(again.id, now)).rejects.toThrow('closed')
   expect(await db.refunds.count()).toBe(1)
+})
+
+test('the receipt adds up from top to bottom, and after refunds ends with what was really paid', async () => {
+  const o = await pay(order({ discount: { kind: '%', value: 10 }, tip: 200 }))
+  const cents = (r: { right?: string }) => Math.round(Number(r.right!.replace('$', '')) * 100)
+  const rows = billRows(o, shop).flatMap((r) => ('text' in r && r.right ? [r] : []))
+  const at = (text: string) => rows.findIndex((r) => r.text.startsWith(text))
+  const sum = (from: number, to: number) => rows.slice(from, to).reduce((s, r) => s + cents(r), 0)
+  expect(sum(at('Muffin'), at('Subtotal'))).toBe(cents(rows[at('Subtotal')]))
+  expect(sum(at('Subtotal'), at('Total'))).toBe(cents(rows[at('Total')]))
+  expect(rows.filter((r) => /total/i.test(r.text))).toHaveLength(2) // one subtotal, one total
+
+  const one = await refundOrder(o.id, { pick: { [o.lines[0].key]: 1 }, tip: false, method: 'cash', reason: '', restock: false }, now)
+  const two = await refundOrder(o.id, { pick: { [o.lines[0].key]: 2 }, tip: true, method: 'qr', reason: '', restock: false }, now)
+  const text = rowsToText(billRows(o, shop, [one, two]))
+  expect(text).toContain('Paid back in cash')
+  expect(text).toContain('Paid back by QR')
+  expect(text).toContain(`You paid  $${((o.payments![0].amount - one.amount - two.amount) / 100).toFixed(2)}`)
 })

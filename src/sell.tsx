@@ -235,7 +235,7 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
   const token = useToken(draft)
   const withOptions = useLive(() => db.items.filter((i) => !!i.options?.length).toArray()) ?? []
   const [more, setMore] = useState(false)
-  const { taxable, tax, total } = priceLines(draft.lines, shop, draft.discount)
+  const { lines: priced, tax, total } = priceLines(draft.lines, shop, draft.discount)
   const off = discountOf(draft.lines, draft.discount)
   const none = !draft.lines.length
   const food = servesFood(shop), seated = shop.kind === 'restaurant' // the tables screen already asked where
@@ -304,11 +304,9 @@ export function OrderPanel({ onBack }: { onBack?: () => void }) {
           {seated && <button disabled={none} onClick={pickTable}>{t(draft.type === 'table' ? 'Move table' : 'Pick a table')}</button>}
           {seated && draft.type === 'table' && <button disabled={none} onClick={bill}>{t(shop.printer === 'none' ? 'Bill given' : 'Print bill')}</button>}
         </div>
+        {(off > 0 || tax > 0) && <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(priced.reduce((s, l) => s + l.gross, 0))}</span></div>}
         {off > 0 && <div class="between"><span>{t('Discount')}</span><span>{money(-off)}</span></div>}
-        {tax > 0 && <>
-          <div class="between quiet"><span>{t('Subtotal')}</span><span>{money(taxable)}</span></div>
-          <div class="between quiet"><span>{t('Tax')}</span><span>{money(tax)}</span></div>
-        </>}
+        {tax > 0 && <div class="between quiet"><span>{t('Tax')}</span><span>{money(tax)}</span></div>}
         <div class="between total"><span>{t('Total')}</span><span>{money(total)}</span></div>
       </div>
       <div class="foot">

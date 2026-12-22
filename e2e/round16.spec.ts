@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { b, check, part, pay, phone, setUp, settings, sheet, small } from './helpers'
 
 const table = (page: Page, n: number) => page.locator('.tb').filter({ has: page.getByText(String(n), { exact: true }) })
@@ -71,21 +71,67 @@ test('tables: seat, move with undo, join, bill, pay, layout', async ({ page }) =
   await expect(table(page, 1)).toHaveAttribute('data-st', 'free')
   await check(page, '66-table-paid')
 
-  await b(page, 'Layout').click()
-  if (!phone()) {
-    const last = table(page, 11), was = (await last.boundingBox())!
-    const bin = table(page, 10)
-    await bin.click()
-    await check(page, '67-table-edit')
-    await b(page, 'Remove table').click()
-    await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2)
+  await b(page, 'Edit').click()
+  const drag = async (el: Locator, dx: number, dy: number) => {
+    const was = (await el.boundingBox())!, x = was.x + was.width / 2, y = was.y + was.height / 2
+    await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(was.x + was.width / 2 - was.width, was.y + was.height / 2, { steps: 6 })
+    await page.mouse.move(x + dx, y + dy, { steps: 6 })
     await page.mouse.up()
-    expect((await last.boundingBox())!.x).toBeLessThan(was.x - 20)
-    await expect(sheet(page)).toHaveCount(0) // a drag does not open it
+    const is = (await el.boundingBox())!
+    return [is.x - was.x, is.y - was.y]
   }
-  await check(page, '68-layout')
+  await check(page, '67-edit-floor')
+  await table(page, 10).click()
+  await check(page, '68-edit-table')
+  await b(page, 'Delete').click()
+  await expect(table(page, 10)).toHaveCount(0)
+  await check(page, '69-deleted')
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(table(page, 10)).toHaveCount(1)
+  await b(page, 'Redo').click()
+  await expect(table(page, 10)).toHaveCount(0)
+  expect((await drag(table(page, 11), -60, 0))[0]).toBeLessThan(-20) // moves on a phone too
+  await b(page, 'Large').click()
+  await page.getByLabel('Name or number').fill('Window')
+  await page.keyboard.press('Enter')
+  await expect(b(page, /^Table Window/)).toBeVisible()
+  await page.getByLabel('Name or number').fill('3') // taken
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Name or number')).toHaveValue('Window')
+
+  await b(page, 'Floor').click()
+  await page.getByLabel('Floor name').fill('Patio')
+  await page.keyboard.press('Enter')
+  await b(page, 'Add Round').click()
+  await b(page, 'Copy').click()
+  await expect(page.locator('.tb')).toHaveCount(2)
+  await page.locator('.map').click({ position: { x: 5, y: (await page.locator('.map').boundingBox())!.height - 5 } })
+  await b(page, 'Add Wall').click()
+  await b(page, 'Turn').click()
+  await b(page, 'Done').click()
+  await expect(page.locator('.tb')).toHaveCount(3)
+  await page.reload()
+  await b(page, /^All/).click()
+  await expect(page.locator('.map')).toHaveCount(2)
+  await check(page, '70-whole-map')
+  await b(page, /^Table 11/).click() // a table on the patio, straight from the whole map
+  await add()
+  await order(page)
+  await b(page, 'Move table').click()
+  await b(page, /^Main/).click()
+  await table(page, 7).click()
+  await expect(table(page, 7)).toHaveAttribute('data-st', 'busy')
+  await b(page, 'Edit').click()
+  await table(page, 7).click()
+  await expect(b(page, 'In use')).toBeDisabled()
+  await page.keyboard.press('Delete')
+  await expect(table(page, 7)).toHaveCount(1)
+  await b(page, /^Patio/).click()
+  await b(page, 'Delete floor').click()
+  await expect(b(page, 'Patio')).toHaveCount(0)
+  await page.locator('.top').getByRole('button', { name: 'Undo' }).click()
+  await expect(b(page, 'Patio')).toHaveCount(1)
   await b(page, 'Done').click()
   await b(page, 'To go').click()
   await add()

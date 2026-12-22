@@ -1,11 +1,12 @@
 // Receipts as plain rows. render.ts draws them for the printer and the screen; rowsToText is for sharing.
 import type { CashMove, DayClose, Order, OrderLine, Refund, Shop } from '../db'
+import type { Priced } from '../../shared/money/price'
 import { t } from '../i18n'
 import { money } from '../menu'
-import { discountOf, priceLines, servesFood } from '../orders'
+import { priceLines, servesFood } from '../orders'
 
 export type Row =
-  | { text: string; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
+  | { text: string; qty?: number; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
   | { rule: true }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -13,6 +14,20 @@ const date = (ms: number) => new Date(ms).toLocaleDateString('en-US', { day: 'nu
 const plain = (cents: number) => money(cents).replace('$', '')
 export const where = (o: Pick<Order, 'type' | 'table'>) => (o.type === 'table' ? `${t('Table')} ${o.table ?? ''}`.trim() : t(o.type === 'togo' ? 'To go' : 'Here'))
 const picks = (l: OrderLine): Row[] => l.picks.map((p) => ({ text: `   ${t(p)}` }))
+
+const itemRows = (lines: OrderLine[], b: Priced) => lines.flatMap((l, i): Row[] => [
+  { qty: l.qty, text: l.name, right: plain(b.lines[i].gross) }, ...picks(l), ...(l.qty > 1 ? [{ text: `   ${t('{n} each', { n: plain(l.price) })}` }] : []),
+])
+// Read from top to bottom, every step leads to the total: items, less discount, plus tax, plus tip
+const sumRows = (o: Pick<Order, 'discount'>, b: Priced, tip = 0): Row[] => {
+  const gross = b.lines.reduce((s, l) => s + l.gross, 0), off = b.lines.reduce((s, l) => s + l.gross - l.net, 0)
+  return [
+    ...(off || b.tax || tip ? [{ text: t('Subtotal'), right: plain(gross) }] : []),
+    ...(off ? [{ text: `${t('Discount')}${o.discount?.kind === '%' ? ` ${o.discount.value}%` : ''}`, right: plain(-off) }] : []),
+    ...b.rates.map((r) => ({ text: `${t('Tax')} ${r.rate}%`, right: plain(r.tax) })),
+    ...(tip ? [{ text: t('Tip'), right: plain(tip) }] : []),
+  ]
+}
 
 export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
   const b = o.bill
@@ -25,34 +40,37 @@ export function billRows(o: Order, shop: Shop, refunds: Refund[] = []): Row[] {
     { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : o.who ?? '' },
     { rule: true },
   )
-  o.lines.forEach((l, i) => rows.push({ text: `${l.qty} ${l.name}`, right: plain(b.lines[i].gross) }, ...picks(l)))
-  rows.push({ rule: true })
-  if (discounted(o)) rows.push({ text: `${t('Discount')}${o.discount?.kind === '%' ? ` ${o.discount.value}%` : ''}`, right: plain(-discounted(o)) })
-  if (b.rates.length) rows.push({ text: t('Subtotal'), right: plain(b.taxable) })
-  b.rates.forEach((r) => rows.push({ text: `${t('Tax')} ${r.rate}%`, right: plain(r.tax) }))
-  rows.push({ text: t('Total').toUpperCase(), right: money(b.total), bold: true, size: 2 })
-  if (o.tip) rows.push({ text: t('Tip'), right: plain(o.tip) }, { text: t('With tip'), right: money(b.total + o.tip), bold: true })
+  rows.push(...itemRows(o.lines, b), { rule: true })
+  const total = b.total + (o.tip ?? 0)
+  rows.push(...sumRows(o, b, o.tip), { text: t('Total'), right: money(total), bold: true, size: 2 }, { rule: true })
   for (const p of o.payments ?? []) {
     if (p.method === 'qr') rows.push({ text: t('Paid by QR'), right: plain(p.amount) })
     else rows.push({ text: t('Cash'), right: plain(p.given ?? p.amount) }, { text: t('Change'), right: plain((p.given ?? p.amount) - p.amount) })
   }
-  for (const r of refunds) rows.push({ text: `${t('Refund')} ${new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, right: plain(-r.amount), bold: true })
+  for (const r of refunds) {
+    const tax = r.lines.reduce((s, l) => s + l.tax, 0)
+    rows.push({ rule: true }, { text: `${t('Refund')} ${new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, bold: true })
+    rows.push(...r.lines.map((l): Row => ({ qty: l.qty, text: l.name, right: plain(-l.net) })))
+    if (tax) rows.push({ text: t('Tax'), right: plain(-tax) })
+    if (r.tip) rows.push({ text: t('Tip'), right: plain(-r.tip) })
+    rows.push({ text: t(r.method === 'qr' ? 'Paid back by QR' : 'Paid back in cash'), right: plain(-r.amount), bold: true })
+  }
+  if (refunds.length) rows.push({ text: t('You paid'), right: money(refunds.reduce((s, r) => s - r.amount, total)), bold: true, size: 2 })
   rows.push({ rule: true }, { text: t('Thank you, come again'), center: true })
   return rows
 }
 
 // What a table is asked to pay, before it has
 export function checkRows(o: Order, shop: Shop): Row[] {
-  const b = priceLines(o.lines, shop, o.discount), off = discountOf(o.lines, o.discount)
+  const b = priceLines(o.lines, shop, o.discount)
   return [
     { text: shop.name, center: true, bold: true, size: 2 },
     { text: `${where(o)}, ${t('order')} ${o.token}`, center: true },
     { rule: true },
-    ...o.lines.flatMap((l, i): Row[] => [{ text: `${l.qty} ${l.name}`, right: plain(b.lines[i].gross) }, ...picks(l)]),
+    ...itemRows(o.lines, b),
     { rule: true },
-    ...(off ? [{ text: t('Discount'), right: plain(-off) }] : []),
-    ...(b.tax ? [{ text: t('Subtotal'), right: plain(b.taxable) }, { text: t('Tax'), right: plain(b.tax) }] : []),
-    { text: t('To pay').toUpperCase(), right: money(b.total), bold: true, size: 2 },
+    ...sumRows(o, b),
+    { text: t('To pay'), right: money(b.total), bold: true, size: 2 },
   ]
 }
 
@@ -125,7 +143,7 @@ export function dayRows(shop: Shop, c: DayClose, s: DayStats, d: { start: number
 
 // Plain text for sharing
 export const rowsToText = (rows: Row[]) =>
-  rows.map((r) => ('rule' in r ? '----------------' : r.right !== undefined ? `${r.text}  ${r.right}` : r.text)).join('\n')
+  rows.map((r) => ('rule' in r ? '----------------' : `${r.qty === undefined ? '' : `${r.qty} `}${r.text}${r.right === undefined ? '' : `  ${r.right}`}`)).join('\n')
 
 // CSV for the accountant: one row per receipt, and one with minus amounts per refund
 export function dayCsv(paid: Order[], refunds: Refund[] = []): string {

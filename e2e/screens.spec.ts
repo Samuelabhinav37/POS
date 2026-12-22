@@ -437,15 +437,16 @@ test('discount, note, custom amount, then a refund', async ({ page }) => {
   await b(page, 'More Flat white').click()
   await b(page, 'Not happy').click()
   await expect(b(page, 'Refund $4.41')).toBeVisible() // 4.50 - 10% + tax
+  await expect(page.locator('.give')).toContainText('$4.41')
   await check(page, '64-refund')
   const sizes = await page.locator('.choose').first().locator('button').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)))
   expect(new Set(sizes).size).toBe(1)
   await b(page, 'Refund $4.41').click()
-  await expect(page.getByRole('img', { name: /Refund.*-4\.41/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Refund.*-4\.41.*You paid \$20\.19/s })).toBeVisible()
   await b(page, 'Refund').click()
   await b(page, 'All').click()
   await b(page, 'Refund $20.19').click()
-  await expect(b(page, 'Refunded')).toBeDisabled()
+  await expect(b(page, 'Refund')).toHaveCount(0)
   await b(page, 'Back').click()
 
   await b(page, 'Today').click()

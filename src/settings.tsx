@@ -9,7 +9,7 @@ import { getMode, setMode, type Mode } from './mode'
 import { dayOf, emptyDraft, leaveOrder, servesFood } from './orders'
 import { connectPrinter, hasBluetooth, printerName } from './print/run'
 import { kinds, testPrint } from './setup'
-import { startTables } from './tables'
+import { floorsOf, seats } from './tables'
 import { Icon, icons, Switch, Top, useApp, useLive, usePhone, type Section } from './ui'
 
 const modes: [Mode, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['day', 'Daylight']]
@@ -109,7 +109,7 @@ function TablesPane() {
   const { shop, draft, setDraft, setTab, setLayout } = useApp()
   const edit = async () => { await leaveOrder(draft); setDraft(emptyDraft()); setLayout(true); setTab('Sell') }
   return <>
-    <div class="rows"><div class="r"><span>{t('Tables')}</span><span class="num">{(shop.tables ?? startTables).length}</span></div></div>
+    <div class="rows"><div class="r"><span>{t('Tables')}</span><span class="num">{seats(floorsOf(shop)).length}</span></div></div>
     <button class="btn wide soft" onClick={edit}>{t('Edit layout')}</button>
   </>
 }
@@ -183,7 +183,7 @@ export function Settings() {
     ['shop', 'Your shop', icons.shop, t(nameOf(kinds, shop.kind))],
     ['pay', 'Payments', icons.cash, t('{n}% tax', { n: shop.taxRate })],
     ['print', 'Printing', icons.print, t(nameOf(printers, shop.printer))],
-    ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String((shop.tables ?? startTables).length)] as [Section, string, string, string]] : []),
+    ...(shop.kind === 'restaurant' ? [['tables', 'Tables', icons.tables, String(seats(floorsOf(shop)).length)] as [Section, string, string, string]] : []),
     ...(shop.kind === 'salon' ? [['people', 'People and hours', icons.calendar, people] as [Section, string, string, string]] : []),
   ], [
     ['backup', 'Backup', icons.box, last === undefined ? '' : last ? when(last) : t('Never')],

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useMemo, useRef, useState } from 'preact/hooks'
 import { db, type Order, type Refund } from './db'
 import { t } from './i18n'
 import { money } from './menu'
@@ -17,7 +17,7 @@ export function OrdersTab() {
   // Any paid order ever, by receipt number, item or note
   // shortcut: reads every order, fine to tens of thousands; index the words if a shop outgrows that
   const found = useLive(async () => (q ? (await db.orders.where('status').equals('paid').filter((o) => o.billNo === q || o.lines.some((l) => l.name.toLowerCase().includes(q)) || !!o.note?.toLowerCase().includes(q)).toArray()).sort((a, b) => b.paidAt! - a.paidAt!).slice(0, 50) : undefined), [q])
-  const refunded = useLive(async () => new Set((await db.refunds.toArray()).map((r) => r.orderId)))
+  const refunded = useLive(async () => (await db.refunds.toArray()).reduce((m, r) => m.set(r.orderId, (m.get(r.orderId) ?? 0) + r.amount), new Map<string, number>()))
   if (!open || !paid) return <main class="page" />
 
   const resume = async (o: Order) => {
@@ -55,7 +55,7 @@ export function OrdersTab() {
         <section>
           <h2 class="sec">{t(q ? 'Found' : 'Paid today')}</h2>
           <div class="rows">
-            {list.map((o) => row(o, how(o), o.bill!.total + (o.tip ?? 0), () => go({ name: 'bill', order: o })))}
+            {list.map((o) => row(o, how(o), o.bill!.total + (o.tip ?? 0) - (refunded?.get(o.id) ?? 0), () => go({ name: 'bill', order: o })))}
             {!list.length && <p class="r quiet">{t(q ? 'Nothing found' : 'No sales yet')}</p>}
           </div>
         </section>
@@ -72,15 +72,18 @@ export function BillView({ order }: { order: Order }) {
   const rows = useMemo(() => billRows(order, shop, refunds), [order, shop, refunds])
   const left = !!refunds && (Object.values(refundLeft(order, refunds)).some((n) => n > 0) || tipLeft(order, refunds) > 0)
   const recent = useLive(async () => { const r = refunds?.at(-1); return r?.day === dayOf(new Date()) && !(await db.closes.get(r.day)) ? r : undefined }, [refunds])
+  const body = useRef<HTMLElement>(null)
   const img = useMemo(() => renderRows(rows, 384).toDataURL(), [rows])
   return (
     <div class="screen">
       <Top onBack={() => go({ name: 'tabs' })} title={`${t('Receipt')} ${order.billNo}`} />
-      <main class="body center-text"><img class="receipt" src={img} alt={rowsToText(rows)} /></main>
+      <main class="body center-text" ref={body}><img class="receipt" src={img} alt={rowsToText(rows)} onLoad={() => { if (refunds?.length) body.current!.scrollTop = body.current!.scrollHeight }} /></main>
       <div class="foot">
-        {shop.printer !== 'none' && <button class="btn wide" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print receipt')}</button>}
-        <button class="btn wide soft" onClick={() => share(rowsToText(rows))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>
-        <button class="textbtn" disabled={!left} onClick={() => go({ name: 'refund', order })}>{t(refunds && !left ? 'Refunded' : 'Refund')}</button>
+        <div class="ways">
+          {shop.printer !== 'none' && <button class="btn soft" onClick={() => printJobs([rows], { name: 'bill', order }, order.billNo)}><Icon d={icons.print} size={20} />{t('Print')}</button>}
+          <button class="btn soft" onClick={() => share(rowsToText(rows))}><Icon d={icons.send} size={20} />{t('Send')}</button>
+        </div>
+        {left && <button class="textbtn" onClick={() => go({ name: 'refund', order })}>{t('Refund')}</button>}
         {recent && <button class="textbtn" onClick={() => undoRefund(recent.id)}>{t('Undo refund {n}', { n: money(recent.amount) })}</button>}
       </div>
     </div>
@@ -102,7 +105,7 @@ export function RefundView({ order }: { order: Order }) {
   const [err, setErr] = useState('')
   if (!done) return <div class="screen"><Top onBack={() => go({ name: 'bill', order })} title={t('Refund')} /></div>
   const left = refundLeft(order, done), tips = tipLeft(order, done)
-  const total = refundSum(refundLines(order, done, pick), tip ? tips : 0)
+  const lines = refundLines(order, done, pick), total = refundSum(lines, tip ? tips : 0)
   const back = () => go({ name: 'bill', order })
   const save = async () => {
     setBusy(true)
@@ -120,19 +123,25 @@ export function RefundView({ order }: { order: Order }) {
       <Top onBack={back} title={t('Refund')} right={<button class="btn sm soft" onClick={() => { setPick(all ? {} : left); setTip(!all && tips > 0) }}>{t(all ? 'None' : 'All')}</button>} />
       <main class="body">
         <div class="rows">
-          {order.lines.map((l) => (
+          {order.lines.map((l, i) => (
             <div class="r" key={l.key}>
-              <span>{l.name}<small>{left[l.key] ? t('{n} sold', { n: left[l.key] }) : t('Refunded')}</small></span>
-              {left[l.key] > 0 && <Stepper qty={pick[l.key] ?? 0} label={l.name} onChange={(n) => setPick({ ...pick, [l.key]: Math.max(0, Math.min(left[l.key], n)) })} />}
+              <span>{l.name}<small>{!left[l.key] ? t('Refunded') : l.qty > 1 ? t('{n} each', { n: money(Math.round(order.bill!.lines[i].net / l.qty)) }) : money(order.bill!.lines[i].net)}</small></span>
+              {left[l.key] > 0 && <Stepper qty={pick[l.key] ?? 0} of={left[l.key]} label={l.name} onChange={(n) => setPick({ ...pick, [l.key]: Math.max(0, Math.min(left[l.key], n)) })} />}
             </div>
           ))}
-          {tips > 0 && <div class="r"><span>{t('Tip')} {money(tips)}</span><Switch on={tip} label={t('Tip')} onChange={setTip} /></div>}
+          {tips > 0 && <div class="r"><span>{t('Tip')}<small>{money(tips)}</small></span><Switch on={tip} label={t('Tip')} onChange={setTip} /></div>}
         </div>
-        <h2 class="sec">{t('Why')}</h2>
-        <div class="choose">{why.map((w) => <button aria-pressed={reason === w} onClick={() => setReason(reason === w ? '' : w)}>{t(w)}</button>)}</div>
         <h2 class="sec">{t('Pay back by')}</h2>
         <div class="choose">{(['cash', 'qr'] as const).map((m) => <button aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'qr' ? 'QR' : t('Cash')}</button>)}</div>
+        <h2 class="sec">{t('Why')}</h2>
+        <div class="choose">{why.map((w) => <button aria-pressed={reason === w} onClick={() => setReason(reason === w ? '' : w)}>{t(w)}</button>)}</div>
         {counted && <div class="rows" style="margin-top:16px"><div class="r"><span>{t('Put back in stock')}</span><Switch on={restock} label={t('Put back in stock')} onChange={setRestock} /></div></div>}
+        <div class="rows num" style="margin-top:16px">
+          <div class="r"><span>{t('Items')}</span><span>{money(lines.reduce((s, l) => s + l.net, 0))}</span></div>
+          {order.bill!.tax > 0 && <div class="r"><span>{t('Tax')}</span><span>{money(lines.reduce((s, l) => s + l.tax, 0))}</span></div>}
+          {tip && <div class="r"><span>{t('Tip')}</span><span>{money(tips)}</span></div>}
+          <div class="r give"><span>{t('Give back')}</span><span>{money(total)}</span></div>
+        </div>
         {err && <p class="err" role="alert">{err}</p>}
       </main>
       <div class="foot"><button class="btn wide" disabled={!total || busy} onClick={save}>{t('Refund')}{total > 0 && ` ${money(total)}`}</button></div>

@@ -14,7 +14,8 @@ export function renderRows(rows: Row[], width: number): HTMLCanvasElement {
   const laid: Laid[] = rows.map((row) => {
     if ('rule' in row) return { row, lines: [], h: base, indent: 0 }
     g.font = font(row)
-    const indent = (row.text.length - row.text.trimStart().length) * base * 0.5 // leading spaces = indent (add-ons under an item)
+    // leading spaces = indent (add-ons under an item); a count stands in the same space, so names line up
+    const indent = row.qty === undefined ? (row.text.length - row.text.trimStart().length) * base * 0.5 : Math.max(base * 1.5, g.measureText(`${row.qty} `).width)
     const room = width - 2 * pad - indent - (row.right ? g.measureText(row.right).width + base : 0)
     const lines: string[] = []
     let cur = ''
@@ -44,6 +45,7 @@ export function renderRows(rows: Row[], width: number): HTMLCanvasElement {
         g.textAlign = row.center ? 'center' : 'left'
         g.fillText(text, row.center ? width / 2 : pad + indent, y + i * lh + lh * 0.12)
       })
+      if (row.qty !== undefined) g.fillText(String(row.qty), pad, y + lh * 0.12)
       if (row.right) { g.textAlign = 'right'; g.fillText(row.right, width - pad, y + lh * 0.12) }
     }
     y += h

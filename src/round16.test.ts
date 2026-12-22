@@ -6,7 +6,7 @@ import { chosenOf, openOptions } from './choices'
 import { db, getShop, saveShop, type Booking, type Item, type Shop } from './db'
 import { addLine, atHome, countStock, emptyDraft, holdOrder, kitchenDelta, leaveOrder, payOrder, priceLines, sendToKitchen, type Draft } from './orders'
 import { listOf, picksOf, removeItem, saveItem, setPrice, stockOf } from './sizes'
-import { fits, joinOrders, moveOrder, newTable, startTables } from './tables'
+import { fits, floorsOf, joinOrders, moveOrder, newTable, reshape, seats, SHAPES, startTables } from './tables'
 
 const soup: Item = { id: 'soup', name: 'Soup', price: 800, group: 'Food', sort: 0, stock: 10 }
 const beer: Item = { id: 'beer', name: 'Beer', price: 750, group: 'Drinks', sort: 1 }
@@ -61,11 +61,30 @@ test('a shop saved by the first version gets what is missing, once and for good'
 // Tables
 test('the starting tables fit the room, and a new one finds a free spot', () => {
   startTables.forEach((t, i) => expect(fits(t, startTables.filter((_, j) => j !== i)), t.name).toBe(true))
-  const t = newTable(startTables)
+  const [round] = SHAPES, bar = SHAPES.find((s) => s.kind === 'bar')!
+  const main = floorsOf({}), t = newTable(main, 0, round)
   expect(t && fits(t, startTables)).toBe(true)
-  expect(newTable([])).toMatchObject({ name: '1', x: 0, y: 0 })
+  expect(newTable([{ name: 'Main', tables: [] }], 0, round)).toMatchObject({ name: '1', x: 0, y: 0 })
   expect(fits({ name: 'a', x: 13, y: 0, w: 2, h: 2 }, [])).toBe(false)
-  expect(newTable([{ name: '4', x: 0, y: 0, w: 14, h: 10 }])).toBeUndefined()
+  const full = { name: 'Main', tables: [{ name: '4', x: 0, y: 0, w: 14, h: 10 }] }
+  expect(newTable([full], 0, round)).toBeUndefined()
+  expect(newTable([{ name: 'Main', tables: [{ name: '1', x: 0, y: 0, w: 2, h: 2 }] }], 0, round)).toMatchObject({ x: 3, y: 0 }) // not touching
+  // Numbers and names run on over all floors: an order knows its table by name only
+  const two = [full, { name: 'Patio', tables: [] }]
+  expect(newTable(two, 1, round)).toMatchObject({ name: '5', x: 0, y: 0 })
+  const one = newTable(two, 1, bar)!
+  expect([one.name, newTable([full, { name: 'Patio', tables: [one] }], 1, bar)!.name]).toEqual(['Bar', 'Bar 2'])
+  expect(seats([full, { name: 'Patio', tables: [one] }])).toHaveLength(1)
+})
+test('a shop from before there were floors keeps its own layout', () => {
+  const tables = [{ name: 'Window', x: 1, y: 1, w: 2, h: 2 }]
+  expect(floorsOf({ tables })).toEqual([{ name: 'Main', tables }])
+  expect(floorsOf({ tables, floors: [{ name: 'Patio', tables: [] }] })).toEqual([{ name: 'Patio', tables: [] }])
+})
+test('a new shape stays in the room and never lands on a neighbour', () => {
+  const t = { name: '1', x: 12, y: 0, w: 2, h: 2 }
+  expect(reshape(t, { w: 4, h: 2 }, [])).toMatchObject({ x: 10, w: 4 })
+  expect(reshape(t, { w: 4, h: 2 }, [{ name: '2', x: 9, y: 0, w: 2, h: 2 }])).toBeUndefined()
 })
 test('the first screen: tables until an order is open, and back after it is left or paid', async () => {
   expect([atHome(shop, emptyDraft()), atHome({ kind: 'cafe' }, emptyDraft()), atHome(shop, { ...emptyDraft(), till: true }), atHome(shop, at('1'))]).toEqual([true, false, false, false])

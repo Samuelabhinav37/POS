@@ -47,7 +47,7 @@ test('a refund by mistake can be taken back', async ({ page }) => {
   await b(page, 'All').click()
   await over(page).locator('.foot').getByRole('button').click()
   await isOpen(page, /^Receipt/)
-  await expect(b(page, 'Refunded')).toBeDisabled()
+  await expect(b(page, 'Refund')).toHaveCount(0)
   await check(page, '90-refunded')
   await b(page, /^Undo refund/).click()
   await expect(b(page, 'Refund')).toBeEnabled()

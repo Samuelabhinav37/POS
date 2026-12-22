@@ -1,4 +1,4 @@
-import { db, type Order, type OrderLine, type Table } from './db'
+import { db, type Floor, type Order, type OrderLine, type Shop, type Table } from './db'
 
 export const FLOOR = { w: 14, h: 10 }
 const start: [number, number, number, number, boolean?][] = [
@@ -11,12 +11,33 @@ export const fits = (t: Table, others: Table[]) =>
   t.x >= 0 && t.y >= 0 && t.x + t.w <= FLOOR.w && t.y + t.h <= FLOOR.h &&
   !others.some((o) => t.x < o.x + o.w && o.x < t.x + t.w && t.y < o.y + o.h && o.y < t.y + t.h)
 
-export function newTable(tables: Table[]): Table | undefined {
-  const name = String(Math.max(0, ...tables.map((t) => parseInt(t.name) || 0)) + 1)
-  for (let y = 0; y <= FLOOR.h - 2; y += 0.5) for (let x = 0; x <= FLOOR.w - 2; x += 0.5) {
-    const t = { name, x, y, w: 2, h: 2, round: false }
-    if (fits(t, tables)) return t
+export const floorsOf = (shop: Pick<Shop, 'floors' | 'tables'>): Floor[] => shop.floors ?? [{ name: 'Main', tables: shop.tables ?? startTables }]
+export const seats = (floors: Floor[]) => floors.flatMap((f) => f.tables).filter((x) => !x.kind)
+
+export const SHAPES: { name: string; w: number; h: number; round?: boolean; kind?: Table['kind'] }[] = [
+  { name: 'Round', w: 2, h: 2, round: true }, { name: 'Square', w: 2, h: 2 }, { name: 'Long', w: 3, h: 2 }, { name: 'Large', w: 4, h: 2 },
+  { name: 'Bar', w: 5, h: 1, kind: 'bar' }, { name: 'Wall', w: 4, h: 0.25, kind: 'wall' },
+]
+type Shape = Pick<Table, 'w' | 'h' | 'round' | 'kind'>
+
+// The next free number, or "Bar 2", in the first spot with room to walk around it, else any spot
+export function newTable(floors: Floor[], at: number, { w, h, round, kind }: Shape): Table | undefined {
+  const all = floors.flatMap((f) => f.tables), names = new Set(all.map((x) => x.name))
+  let name = String(Math.max(0, ...all.filter((x) => !x.kind).map((x) => parseInt(x.name) || 0)) + 1)
+  if (kind) { let n = 1; do name = `${kind === 'bar' ? 'Bar' : 'Wall'}${n > 1 ? ` ${n}` : ''}`; while (names.has(name) && ++n) }
+  for (const gap of [1, 0]) {
+    const near = floors[at].tables.map((o) => ({ ...o, x: o.x - gap, y: o.y - gap, w: o.w + 2 * gap, h: o.h + 2 * gap }))
+    for (let y = 0; y <= FLOOR.h - h; y += 0.5) for (let x = 0; x <= FLOOR.w - w; x += 0.5) {
+      const t: Table = { name, x, y, w, h, round, kind }
+      if (fits(t, near)) return t
+    }
   }
+}
+
+// Another shape on the same spot, pushed back inside the room; undefined when a neighbour is in the way
+export function reshape(t: Table, to: Pick<Table, 'w' | 'h' | 'round'>, others: Table[]): Table | undefined {
+  const next = { ...t, ...to, x: Math.min(t.x, FLOOR.w - to.w), y: Math.min(t.y, FLOOR.h - to.h) }
+  return fits(next, others) ? next : undefined
 }
 
 export const moveOrder = async (id: string, table: string) => {

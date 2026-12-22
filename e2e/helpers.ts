@@ -21,7 +21,7 @@ export async function check(page: Page, name: string) {
     seen.forEach((e, i) => {
       const r = box[i]
       if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5) out.push(`off screen: ${label(e)}`)
-      if (r.height < 44 && !e.classList.contains('sw') && !e.closest('.field, .search')) out.push(`too small (${Math.round(r.height)}px): ${label(e)}`)
+      if (r.height < 44 && !e.classList.contains('sw') && !e.closest('.field, .search') && !e.dataset.kind) out.push(`too small (${Math.round(r.height)}px): ${label(e)}`)
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       if (!hit?.closest('.toast') && (!hit || !(e.contains(hit) || hit.contains(e)))) out.push(`covered: ${label(e)}`)
       if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1) out.push(`text cut: ${label(e)}`)

@@ -19,13 +19,13 @@ const paid = (over: Partial<Order> = {}): Order => ({
 describe('receipt', () => {
   test('subtotal, tax on taxed items only, total and change', () => {
     const text = rowsToText(billRows(paid(), shop))
-    for (const row of ['Receipt 142', 'Order 14  Here', '2 Flat white  9.00', '   Large', 'Subtotal  18.30', 'Tax 8.875%  1.31', 'TOTAL  $19.61', 'Cash  20.00', 'Change  0.39']) expect(text).toContain(row)
+    for (const row of ['Receipt 142', 'Order 14  Here', '2 Flat white  9.00', '   Large', 'Subtotal  18.30', 'Tax 8.875%  1.31', 'Total  $19.61', 'Cash  20.00', 'Change  0.39']) expect(text).toContain(row)
     expect(text).toContain('Dec 20, 2026')
   })
   test('no sales tax: no subtotal or tax rows', () => {
     const text = rowsToText(billRows(paid({ bill: priceLines(lines, { taxRate: 0 }) }), shop))
     expect(text).not.toMatch(/Tax|Subtotal/)
-    expect(text).toContain('TOTAL  $18.30')
+    expect(text).toContain('Total  $18.30')
   })
   test('a shop or salon has no Here or To go', () => {
     expect(rowsToText(billRows(paid(), { ...shop, kind: 'shop' }))).not.toContain('Here')
