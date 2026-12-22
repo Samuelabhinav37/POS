@@ -156,18 +156,25 @@ async function upsertOpen(d: Draft, now: Date, stay = false): Promise<Order> {
     return next
   }
   const day = dayOf(now)
-  const o: Order = { id: crypto.randomUUID(), day, token: await nextToken(day), till: mine(), on: stay && here.many ? here.till : undefined, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
+  const o: Order = { id: crypto.randomUUID(), day, token: await takeToken(day), till: mine(), on: stay && here.many ? here.till : undefined, type: d.type, table: d.table, lines: d.lines, discount: d.discount, note: d.note, who: d.who, customer: d.customer, booking: d.booking, split: d.split, sent: {}, status: 'open', createdAt: now.getTime() }
   await db.orders.add(o)
   await moveStock([], d.lines, now)
   return o
 }
 
-// The next number of the day on this till
-export const nextToken = async (day: string) => Math.max(0, ...(await db.orders.where('day').equals(day).toArray()).filter((x) => tillOf(x) === here.till).map((x) => x.token)) + 1
+// The next number of the day on this till. One that was deleted does not give its number back: another till may still have it.
+export const nextToken = async (day: string) => Math.max(0, await lastToken(day), ...(await db.orders.where('day').equals(day).toArray()).filter((x) => tillOf(x) === here.till).map((x) => x.token)) + 1
+
+const lastToken = async (day: string) => { const t = (await db.kv.get('token'))?.value as { day: string; n: number } | undefined; return t?.day === day ? t.n : 0 }
+export async function takeToken(day: string) {
+  const n = await nextToken(day)
+  await db.kv.put({ key: 'token', value: { day, n } })
+  return n
+}
 
 // Save as an unpaid order and return what the kitchen ticket should show
 export const sendToKitchen = (d: Draft, now = new Date()) =>
-  db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {
+  db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv], async () => {
     const o = await upsertOpen(d, now)
     await tellKitchen(o, now, { newNote: noteIsNew(o) })
     const sent = { sent: sentAll(o.lines), sentNote: o.note }
@@ -225,7 +232,7 @@ export const undoPart = (id: string, index: number, now = new Date()) =>
   })
 
 // Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
-export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => upsertOpen(d, now))
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', [db.orders, db.items, db.moves, db.tickets, db.kv], async () => upsertOpen(d, now))
 
 export const deleteOpen = (id: string, now = new Date()) =>
   db.transaction('rw', db.orders, db.items, db.moves, db.tickets, async () => {

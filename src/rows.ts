@@ -2,7 +2,7 @@ import { MOST_ROWS, MOST_TEXT, TABLES, type Got, type Sent } from '../shared/row
 import { apply, mend, type Mark } from '../shared/ticket'
 import { db, type Base, type CardMove, type GiftCard, type Item, type Move, type Order, type Synced, type Ticket } from './db'
 import { kinOf, RECENT, tellKitchen } from './kitchen'
-import { dayOf, moveStock, nextToken, sumOf } from './orders'
+import { dayOf, moveStock, sumOf, takeToken } from './orders'
 import { quiet, tick, type Out } from './outbox'
 import { settle } from './settle'
 import { here, mine as thisTill, tillOf } from './till'
@@ -134,7 +134,7 @@ async function settleOrder([, k, body, seq]: Got) {
   if (keep && JSON.stringify(keep) !== JSON.stringify(theirs)) await db.orders.put(keep)
   else if (theirs?.status !== 'open') await db.bases.delete(id)
   if (extra) {
-    if (extra.status === 'open') Object.assign(extra, { day: dayOf(now), token: await nextToken(dayOf(now)), till: thisTill() })
+    if (extra.status === 'open') Object.assign(extra, { day: dayOf(now), token: await takeToken(dayOf(now)), till: thisTill() })
     await db.orders.add(extra)
   }
   // Both tills had already taken from stock what was on their version

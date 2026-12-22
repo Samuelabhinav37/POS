@@ -20,7 +20,7 @@ const added = (o: Order, base: Order | undefined, id: string): Order => {
 }
 // Money was taken for it here as well. What guests paid before is on the other one; then this one can only be open again.
 const again = (o: Order, base: Order | undefined, id: string): Order => ({ ...o, id, twice: true, roots: undefined, on: undefined, onBy: undefined,
-  ...(base?.payments?.length && { status: 'open' as const, billNo: undefined, bill: undefined, paidAt: undefined, tip: undefined, payments: news(o, base) }) })
+  ...(base?.payments?.length && { status: 'open' as const, clash: undefined, billNo: undefined, bill: undefined, paidAt: undefined, tip: undefined, payments: news(o, base) }) })
 function together(base: Order | undefined, mine: Order, theirs: Order): Order {
   const lines = beyond(plus(theirs.lines, beyond(mine.lines, base?.lines)), beyond(base?.lines, mine.lines))
   const next: Order = { ...theirs, lines, sent: sentOf(lines, (k) => (theirs.sent[k] ?? 0) + (mine.sent[k] ?? 0) - (base?.sent[k] ?? 0)) }
@@ -42,8 +42,10 @@ export function settle(base: Order | undefined, mine: Order | undefined, theirs:
   }
   const [a, b] = mine.status === 'paid' ? [mine, theirs] : [theirs, mine]
   if (a.status === 'paid') {
-    if (b.status === 'paid') return b.billNo === a.billNo ? { keep: { ...theirs, who: mine.who && theirs.who, customer: mine.customer && theirs.customer } } : { keep: theirs, extra: again({ ...mine, clash: theirs.id }, base, id), twice: true }
-    if (news(b, base).length) return { keep: a, extra: again(b, base, id), twice: true }
+    // Only our own money moves to another order: theirs may go on changing on the till that took it
+    const ours = { keep: theirs, extra: again({ ...mine, clash: mine.status === 'paid' ? theirs.id : undefined }, base, id), twice: true as const }
+    if (b.status === 'paid') return b.billNo === a.billNo ? { keep: { ...theirs, who: mine.who && theirs.who, customer: mine.customer && theirs.customer } } : ours
+    if (news(b, base).length) return ours
     const more = added(b, base, id)
     return { keep: a, extra: more.lines.length ? more : undefined }
   }

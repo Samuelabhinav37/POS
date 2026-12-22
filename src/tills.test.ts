@@ -66,7 +66,7 @@ async function settleAll(tills: Till[]) {
 }
 const dump = async (t: Till) => Object.fromEntries(await Promise.all(TABLES.filter((x) => x !== 'shop').map(async (x) => [x, (await t.db.table(x).toArray()).map((r) => JSON.parse(JSON.stringify(r)))])))
 const agree = async (tills: Till[]) => { const [first, ...rest] = await Promise.all(tills.map(dump)); for (const d of rest) expect(d).toEqual(first); return first as { orders: Order[]; items: { id: string; stock: number }[]; [k: string]: { id: string }[] } }
-afterEach(() => vi.resetModules())
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.resetModules() })
 
 test('two tills: own numbers, one stock, one drawer each, and a sale does not undo a new price', async () => {
   const { tills: [a, b] } = await start(2)
@@ -162,11 +162,17 @@ const ROUNDS = Number(process.env.ROUNDS ?? 12), SEED = Number(process.env.SEED 
 for (let round = 0; round < ROUNDS; round++) test(`three tills at random, ${SEED + round}`, { timeout: 60_000 }, async () => {
   let x = (SEED + round + 1) * 2654435761 % 2 ** 32
   const rnd = (n: number) => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n }
+  // The same round goes the same way every time: names and the clock are part of it
+  let u = SEED + round + 1, clock = Date.UTC(2026, 11, 22, 15)
+  const hex = () => { u = (u + 0x6d2b79f5) | 0; let y = Math.imul(u ^ (u >>> 15), 1 | u); y = (y + Math.imul(y ^ (y >>> 7), 61 | y)) ^ y; return ((y ^ (y >>> 14)) >>> 0).toString(16).padStart(8, '0') }
+  vi.spyOn(crypto, 'randomUUID').mockImplementation(() => { const h = hex() + hex() + hex() + hex(); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20)}` })
+  vi.useFakeTimers({ toFake: ['Date'], now: clock })
   const { tills } = await start(3)
   const online = [true, true, true], paid: number[] = [], items = ['soup', 'beer', 'cake']
   let amount = 0
   const got = (n: number) => { paid.push(n); amount += n }, pay = (n: number) => ({ ...cash(n), given: 1000_000 + paid.length }) // no two alike
   for (let step = 0; step < 60; step++) {
+    vi.setSystemTime(clock += 1000)
     const i = rnd(3), t = tills[i], list = await t.db.orders.where('status').equals('open').toArray(), o = list.length ? list[rnd(list.length)] : undefined
     const act = rnd(12), more = () => line(items[rnd(3)], 1 + rnd(2))
     if (act < 2) online[i] = !online[i]
@@ -192,8 +198,9 @@ for (let round = 0; round < ROUNDS; round++) test(`three tills at random, ${SEED
   expect(payments.reduce((s, p) => s + p.amount, 0)).toBe(amount)
   expect(payments.length).toBe(paid.length)
   for (const o of all.orders) if (o.status === 'paid') expect(o.payments!.reduce((s, p) => s + p.amount, 0)).toBe(sum(o.lines))
-  const bills = all.orders.flatMap((o) => o.billNo ?? [])
+  const bills = all.orders.flatMap((o) => o.billNo ?? []), numbers = all.orders.map((o) => `${o.day}${o.till ?? ''}${o.token}`)
   expect(new Set(bills).size).toBe(bills.length)
+  expect(numbers.length - new Set(numbers).size).toBeLessThanOrEqual(all.orders.filter((o) => o.twice).length) // the same order, paid on two tills
   // The kitchen has what was sent, no more and no less
   const tickets = all.tickets as unknown as { orderId: string; doneAt?: number; items: { key: string; qty: number; gone?: boolean }[] }[]
   for (const o of all.orders) if (o.status === 'open' && !o.twice) {
