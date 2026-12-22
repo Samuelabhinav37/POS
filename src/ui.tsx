@@ -1,11 +1,12 @@
 import { createContext, type ComponentChildren } from 'preact'
-import { useContext, useEffect, useRef, useState } from 'preact/hooks'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { liveQuery } from 'dexie'
-import type { Item, Order, Shop } from './db'
-import type { Draft } from './orders'
+import { db, type Item, type Order, type OrderLine, type Shop } from './db'
+import { dayOf, type Draft } from './orders'
 import type { Row } from './print/receipts'
 import { t } from './i18n'
 
+// Everything except 'tabs' opens over the tabs: the whole screen on a phone, a box on anything larger
 export type Screen =
   | { name: 'tabs' }
   | { name: 'review' }
@@ -17,16 +18,23 @@ export type Screen =
   | { name: 'close' }
   | { name: 'item'; item?: Item }
   | { name: 'shop' }
+export type Tab = 'Sell' | 'Orders' | 'Today' | 'Menu'
+export type OptionsFor = { item: Item; line?: OrderLine } // line = change the options of a line already on the order
 
 export type Ctx = {
   shop: Shop
   setShop: (s: Shop) => Promise<void>
   draft: Draft
   setDraft: (d: Draft) => void
+  tab: Tab
+  setTab: (t: Tab) => void
+  group: string | null
+  setGroup: (g: string | null) => void
   go: (s: Screen) => void
   printJobs: (jobs: Row[][], then: Screen, billNo?: string) => Promise<void>
-  paySheet: boolean
+  covered: boolean // something is open over the tabs
   setPaySheet: (v: boolean) => void
+  setOptions: (o: OptionsFor | undefined) => void
 }
 export const AppCtx = createContext<Ctx>(null!)
 export const useApp = () => useContext(AppCtx)
@@ -51,11 +59,40 @@ export function useOnline() {
   return on
 }
 
-export const Icon = ({ d, size = 20 }: { d: string; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d={d} /></svg>
+export function useKeys(onKey: (e: KeyboardEvent) => void) {
+  useLayoutEffect(() => { // not useEffect: keys typed right after a screen opens must count
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+}
+
+// Room for the order beside the items; matches the 1080px step in styles.css
+const wide = matchMedia('(min-width:1080px)')
+export function useWide() {
+  const [on, setOn] = useState(wide.matches)
+  useEffect(() => {
+    const change = () => setOn(wide.matches)
+    wide.addEventListener('change', change)
+    return () => wide.removeEventListener('change', change)
+  }, [])
+  return on
+}
+
+// Number of the order on screen: its own once saved, otherwise the next one today
+export function useToken(draft: Draft) {
+  return useLive(async () => {
+    if (draft.id) return (await db.orders.get(draft.id))?.token
+    const today = await db.orders.where('day').equals(dayOf()).toArray()
+    return Math.max(0, ...today.map((o) => o.token)) + 1
+  }, [draft.id])
+}
+
+export const Icon = ({ d, size = 22 }: { d: string; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
 export const icons = {
   back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
   sell: 'M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7a3 3 0 0 1 6 0',
   orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   today: 'M5 20V11M12 20V5M19 20v-6',
@@ -66,61 +103,96 @@ export const icons = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',
   cash: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
   off: 'M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M4 4l16 16',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
   bt: 'M7 7l10 10-5 4V3l5 4L7 17',
+  saved: 'M6 4h12v16l-6-4-6 4z',
+  search: 'M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM20 20l-4.4-4.4',
+  x: 'M6 6l12 12M18 6L6 18',
+  minus: 'M5 12h14',
+  plus: 'M12 5v14M5 12h14',
+  more: 'M6 12h.01M12 12h.01M18 12h.01',
+  del: 'M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5',
+  cafe: 'M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17',
+  restaurant: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  shop: 'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',
+  salon: 'M8.5 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8 8.5L20 18M8 15.5L20 6',
 }
 
+export const Kbd = ({ children }: { children: string }) => <span class="kbd" aria-hidden="true">{children}</span>
+
 export function Top({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ComponentChildren }) {
+  useKeys((e) => { if (e.key === 'Escape' && onBack && !document.querySelector('.sheet')) onBack() })
   return (
     <header class="top">
-      {onBack ? <button class="iconbtn" aria-label={t('Back')} onClick={onBack}><Icon d={icons.back} size={24} /></button> : <h1 class="title">{title}</h1>}
-      {onBack && title ? <h1 class="title">{title}</h1> : null}
-      <span>{right}</span>
+      {onBack && <button class="iconbtn back" aria-label={t('Back')} onClick={onBack}><Icon d={icons.back} size={24} /></button>}
+      <h1 class="h">{title}</h1>
+      {right}
     </header>
   )
 }
 
-// Types a dollar amount: "28.35"
-export function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+// Types a dollar amount: "28.35". Works from a keyboard too.
+export function Keypad({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
+  const now = useRef(value) // fast typing can land two keys before the next render
+  now.current = value
   const press = (k: string) => {
-    if (k === '⌫') return onChange(value.slice(0, -1))
-    const next = k === '.' ? (value || '0') + k : (value === '0' ? '' : value) + k
-    if (/^\d{1,5}(\.\d{0,2})?$/.test(next)) onChange(next)
+    const v = now.current
+    const next = k === '⌫' ? v.slice(0, -1) : k === '.' ? (v || '0') + k : (v === '0' ? '' : v) + k
+    if (/^(\d{1,5}(\.\d{0,2})?)?$/.test(next)) onChange(now.current = next)
   }
+  useKeys((e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const el = e.target as HTMLElement
+    if (/^[\d.]$/.test(e.key)) press(e.key)
+    else if (e.key === 'Backspace') press('⌫')
+    else if (e.key === 'Enter' && (!el.closest('button') || el.closest('.pad'))) { e.preventDefault(); onEnter() }
+  })
   return (
     <div class="pad">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => (
-        <button aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Point' : k} onClick={() => press(k)}>{k}</button>
+        <button aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Point' : k} onClick={() => press(k)}>{k === '⌫' ? <Icon d={icons.del} size={24} /> : k}</button>
       ))}
     </div>
   )
 }
 
+// Move focus into whatever just opened, so keys and screen readers follow
+function useFocusIn() {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { (ref.current?.querySelector<HTMLElement>('[data-focus]') ?? ref.current)?.focus() }, [])
+  return ref
+}
+
+export const Over = ({ children, inert }: { children: ComponentChildren; inert: boolean }) => (
+  <div class="over" ref={useFocusIn()} tabIndex={-1} role="dialog" aria-modal="true" inert={inert}>{children}</div>
+)
+
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ComponentChildren; label: string }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', esc)
-    return () => removeEventListener('keydown', esc)
-  }, [onClose])
+  useKeys((e) => { if (e.key === 'Escape') onClose() })
   return (
     <>
       <div class="scrim" onClick={onClose} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={label}><div class="grab" />{children}</div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label={label} ref={useFocusIn()} tabIndex={-1}>
+        <button class="iconbtn x" aria-label={t('Close')} onClick={onClose}><Icon d={icons.x} /></button>
+        {children}
+      </div>
     </>
   )
 }
 
 export const Stepper = ({ qty, onChange, label }: { qty: number; onChange: (n: number) => void; label: string }) => (
   <span class="stepper">
-    <button aria-label={`Less ${label}`} onClick={() => onChange(qty - 1)}>−</button>
-    <span aria-live="polite">{qty}</span>
-    <button aria-label={`More ${label}`} onClick={() => onChange(qty + 1)}>+</button>
+    <button aria-label={`Less ${label}`} onClick={(e) => { dropMouseFocus(e); onChange(qty - 1) }}><Icon d={icons.minus} size={18} /></button>
+    <span class="num" aria-live="polite">{qty}</span>
+    <button aria-label={`More ${label}`} onClick={(e) => { dropMouseFocus(e); onChange(qty + 1) }}><Icon d={icons.plus} size={18} /></button>
   </span>
 )
 
 export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => (
   <button class={on ? 'sw on' : 'sw'} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
 )
+
+// After a mouse or finger tap the keyboard goes back to the till, so Enter charges instead of adding the item again
+export const dropMouseFocus = (e: MouseEvent) => { if (e.detail) (e.currentTarget as HTMLElement).blur() }
 
 // Tap = onTap, hold 450 ms = onHold (item options)
 export function useHold(onTap: () => void, onHold: () => void) {
@@ -130,7 +202,7 @@ export function useHold(onTap: () => void, onHold: () => void) {
   return {
     onPointerDown: () => { held.current = false; timer.current = window.setTimeout(() => { held.current = true; onHold() }, 450) },
     onPointerUp: cancel, onPointerLeave: cancel, onPointerCancel: cancel,
-    onClick: () => { if (!held.current) onTap() },
+    onClick: (e: MouseEvent) => { dropMouseFocus(e); if (!held.current || !e.detail) onTap() },
     onContextMenu: (e: Event) => e.preventDefault(),
   }
 }

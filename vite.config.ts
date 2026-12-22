@@ -8,12 +8,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt', // never reload mid-sale; the cashier taps Update
       includeAssets: ['icon.svg'],
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'POS',
         short_name: 'POS',
         lang: 'en-US',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#f2f3f5',
         theme_color: '#f2f3f5',
         icons: [

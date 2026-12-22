@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { Dexie } from 'dexie'
 import { db, type Item } from './db'
-import { addLine, deleteOpen, kitchenDelta, payOrder, sendToKitchen, setQty, type Draft } from './orders'
+import { addLine, deleteOpen, holdOrder, kitchenDelta, payOrder, sendToKitchen, setQty, type Draft } from './orders'
 
 const muffin: Item = { id: 'muffin', name: 'Muffin', price: 320, group: 'Bakery', sort: 0 }
 const latte: Item = { id: 'latte', name: 'Iced latte', price: 500, group: 'Coffee', sort: 1, options: [{ name: 'Size', choices: [{ name: 'Large', price: 80 }] }] }
@@ -24,6 +24,13 @@ describe('lines', () => {
   })
 })
 
+test('picks follow the order the item is made in, however they were tapped', () => {
+  const item: Item = { ...latte, options: [{ name: 'Size', choices: [{ name: 'Large', price: 80 }] }, { name: 'Milk', choices: [{ name: 'Oat', price: 0 }] }] }
+  const l = addLine(addLine([], item, ['Oat', 'Large']), item, ['Large', 'Oat'])
+  expect(l).toHaveLength(1)
+  expect(l[0].picks).toEqual(['Large', 'Oat'])
+})
+
 describe('orders in the database', () => {
   const draft = (): Draft => ({ lines: addLine(addLine([], muffin), muffin), type: 'here' })
 
@@ -32,6 +39,14 @@ describe('orders in the database', () => {
     const b = await payOrder(draft(), { method: 'qr', amount: 697 }, shop, at('2026-12-20T09:05'))
     const c = await payOrder(draft(), { method: 'qr', amount: 697 }, shop, at('2026-12-21T09:00'))
     expect([a.order.token, b.order.token, c.order.token]).toEqual([1, 2, 1])
+  })
+
+  test('saved for later: kept under its number, the kitchen still gets everything', async () => {
+    const held = await holdOrder(draft())
+    expect([held.status, held.token]).toEqual(['open', 1])
+    const sent = await sendToKitchen({ id: held.id, lines: held.lines, type: held.type })
+    expect(sent.delta.map((l) => l.qty)).toEqual([2])
+    expect(await db.orders.count()).toBe(1)
   })
 
   test('receipt numbers run on across days and years', async () => {

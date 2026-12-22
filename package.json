@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run src shared",
+    "test:screens": "playwright test",
     "check": "tsc",
     "golden": "python -I shared/money/golden.py"
   },
@@ -29,6 +30,7 @@
     "uqr": "^0.1.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/web-bluetooth": "^0.0.22",
     "fake-indexeddb": "^6.2.9",

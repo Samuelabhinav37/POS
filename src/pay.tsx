@@ -5,11 +5,11 @@ import { t } from './i18n'
 import { money, quickCash, toCents } from './menu'
 import { emptyDraft, payOrder, priceLines } from './orders'
 import { connectPrinter } from './print/run'
-import { billRows, kitchenRows, rowsToText } from './print/receipts'
-import { Icon, icons, Keypad, Sheet, Top, share, useApp } from './ui'
+import { billRows, kitchenRows, rowsToText, type Row } from './print/receipts'
+import { Icon, icons, Kbd, Keypad, Sheet, Top, share, useApp, useKeys, useToken, type Screen } from './ui'
 
 function usePay() {
-  const { shop, draft, setDraft, setPaySheet, printJobs } = useApp()
+  const { shop, draft, setDraft, printJobs, go, setPaySheet } = useApp()
   const total = priceLines(draft.lines, shop).total
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -19,7 +19,6 @@ function usePay() {
     try {
       const { order, delta } = await payOrder(draft, p, shop)
       setDraft(emptyDraft())
-      setPaySheet(false)
       const jobs = [billRows(order, shop)]
       if (shop.kitchen && delta.length) jobs.push(kitchenRows(order, delta))
       await printJobs(jobs, { name: 'done', order }, order.billNo)
@@ -29,18 +28,24 @@ function usePay() {
       setBusy(false)
     }
   }
-  return { total, pay, busy, err }
+  const back = () => { go({ name: 'tabs' }); setPaySheet(true) }
+  return { total, pay, busy, err, back }
 }
 
 export function PaySheet() {
-  const { shop, setPaySheet, go } = useApp()
-  const { total } = usePay()
+  const { shop, draft, setPaySheet, go } = useApp()
+  const token = useToken(draft)
+  const total = priceLines(draft.lines, shop).total
+  const ways = [...(shop.qr ? [['qr', 'QR', icons.qr] as const] : []), ['cash', 'Cash', icons.cash] as const]
+  const open = (name: 'qr' | 'cash') => { setPaySheet(false); go({ name }) }
+  useKeys((e) => { const w = ways[Number(e.key) - 1]; if (w) open(w[0]) })
   return (
     <Sheet onClose={() => setPaySheet(false)} label={t('Charge')}>
-      <div class="huge" style="text-align:center;margin-bottom:24px">{money(total)}</div>
+      <div class="amount"><p class="quiet">{t('Order')} #{token}</p><div class="huge">{money(total)}</div></div>
       <div class="stack">
-        {shop.qr && <button class="btn wide" onClick={() => { setPaySheet(false); go({ name: 'qr' }) }}><Icon d={icons.qr} size={18} />QR</button>}
-        <button class={shop.qr ? 'btn wide soft' : 'btn wide'} onClick={() => { setPaySheet(false); go({ name: 'cash' }) }}><Icon d={icons.cash} size={18} />{t('Cash')}</button>
+        {ways.map(([name, label, d], i) => (
+          <button class={i ? 'btn wide soft' : 'btn wide'} onClick={() => open(name)}><Icon d={d} size={20} />{t(label)}<Kbd>{String(i + 1)}</Kbd></button>
+        ))}
       </div>
     </Sheet>
   )
@@ -48,83 +53,98 @@ export function PaySheet() {
 
 // The customer types the amount in their own app; the cashier checks it arrived
 export function Qr() {
-  const { shop, go } = useApp()
-  const { total, pay, busy, err } = usePay()
+  const { shop } = useApp()
+  const { total, pay, busy, err, back } = usePay()
   const svg = useMemo(() => renderSVG(shop.qr, { border: 1 }), [shop.qr])
   return (
     <div class="screen">
-      <Top onBack={() => go({ name: 'review' })} />
+      <Top onBack={back} title="QR" />
       <main class="body center-text">
-        <div class="huge" style="margin:16px 0 24px">{money(total)}</div>
+        <div class="huge" style="margin:8px 0 24px">{money(total)}</div>
         <div class="qr" role="img" aria-label={t('Show the QR to the customer')} dangerouslySetInnerHTML={{ __html: svg }} />
-        <p class="quiet" style="margin-top:16px">{shop.qr.replace('https://', '')}</p>
+        <p class="quiet wrap-any" style="margin-top:16px">{shop.qr.replace('https://', '')}</p>
         {err && <p class="err" role="alert">{err}</p>}
       </main>
-      <div class="foot"><button class="btn wide" disabled={busy} onClick={() => pay({ method: 'qr', amount: total })}>{t('Got it')}</button></div>
+      <div class="foot"><button class="btn wide" data-focus disabled={busy} onClick={() => pay({ method: 'qr', amount: total })}>{t('Got it')}<Kbd>Enter</Kbd></button></div>
     </div>
   )
 }
 
 export function Cash() {
-  const { go } = useApp()
-  const { total, pay, busy, err } = usePay()
+  const { total, pay, busy, err, back } = usePay()
   const [given, setGiven] = useState('')
   const cents = toCents(given) ?? 0
-  const back = cents - total
+  const change = cents - total
+  const ready = !busy && !!given && change >= 0
+  const done = () => { if (ready) pay({ method: 'cash', amount: total, given: cents }) }
   return (
-    <div class="screen">
-      <Top onBack={() => go({ name: 'review' })} />
+    <div class="screen two">
+      <Top onBack={back} title={t('Cash')} />
       <main class="body">
-        <div class="rows">
-          <div class="r"><span class="quiet">{t('Total')}</span><span class="num">{money(total)}</span></div>
-          <div class="r"><span class="quiet">{t('Given')}</span><span class="num">{given ? money(cents) : '—'}</span></div>
+        <div>
+          <div class="rows">
+            <div class="r"><span class="quiet">{t('Total')}</span><span class="num">{money(total)}</span></div>
+            <div class="r"><span class="quiet">{t('Given')}</span><span class="num">{given ? money(cents) : '—'}</span></div>
+          </div>
+          <div class="amount" aria-live="polite">
+            <div class={given && change < 0 ? 'huge danger' : 'huge'}>{money(Math.abs(change))}</div>
+            <p class="quiet">{t(change >= 0 ? 'Change' : 'Still to pay')}</p>
+          </div>
+          <div class="pills wrap center">{quickCash(total).map((n) => <button class="pill num" aria-pressed={!!given && cents === n} onClick={() => setGiven((n / 100).toFixed(2))}>{n === total ? t('Exact') : `$${n / 100}`}</button>)}</div>
+          {err && <p class="err" role="alert">{err}</p>}
         </div>
-        <div class="center-text" style="margin:20px 0 8px">
-          <div class="huge" aria-live="polite">{back >= 0 ? money(back) : '—'}</div>
-          <p class="quiet" style="margin-top:8px">{t('Change')}</p>
-        </div>
-        <div class="pills center">{quickCash(total).map((n) => <button class="pill" aria-pressed={!!given && cents === n} onClick={() => setGiven((n / 100).toFixed(2))}>{n === total ? t('Exact') : `$${n / 100}`}</button>)}</div>
-        <Keypad value={given} onChange={setGiven} />
-        {err && <p class="err" role="alert">{err}</p>}
+        <Keypad value={given} onChange={setGiven} onEnter={done} />
       </main>
-      <div class="foot"><button class="btn wide" disabled={busy || !given || back < 0} onClick={() => pay({ method: 'cash', amount: total, given: cents })}>{t('Done')}</button></div>
+      <div class="foot"><button class="btn wide" disabled={!ready} onClick={done}>{t('Done')}<Kbd>Enter</Kbd></button></div>
     </div>
   )
 }
 
 export function Done({ order }: { order: Order }) {
   const { shop, go } = useApp()
-  const qr = order.payments?.[0]?.method === 'qr'
+  const p = order.payments![0]
+  const cash = p.method === 'cash'
   return (
-    <div class="screen center">
-      <div class="huge">{money(order.bill!.total)}</div>
-      <p class="quiet" style="margin-top:12px">{t(qr ? 'Paid by QR' : 'Paid in cash')}</p>
-      <div style="margin-top:40px">{t('Order')}</div>
-      <div class="token-big">{order.token}</div>
-      <div class="foot stack">
-        <button class="btn wide line" onClick={() => share(rowsToText(billRows(order, shop)))}><Icon d={icons.send} size={18} />{t('Send receipt')}</button>
-        <button class="btn wide" autofocus onClick={() => go({ name: 'tabs' })}>{t('New order')}</button>
+    <div class="screen">
+      <main class="body middle">
+        <div class="amount">
+          <div class="huge">{money(cash ? (p.given ?? p.amount) - p.amount : p.amount)}</div>
+          <p class="quiet">{t(cash ? 'Change' : 'Paid by QR')}</p>
+        </div>
+        <div class="rows">
+          <div class="r"><span class="quiet">{t('Order')}</span><span class="num">#{order.token}</span></div>
+          <div class="r"><span class="quiet">{t('Total')}</span><span class="num">{money(order.bill!.total)}</span></div>
+          {cash && <div class="r"><span class="quiet">{t('Given')}</span><span class="num">{money(p.given ?? p.amount)}</span></div>}
+        </div>
+      </main>
+      <div class="foot">
+        <button class="btn wide" data-focus onClick={() => go({ name: 'tabs' })}>{t('New order')}<Kbd>Enter</Kbd></button>
+        <button class="btn wide soft" onClick={() => share(rowsToText(billRows(order, shop)))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>
       </div>
     </div>
   )
 }
 
-export function PrintFail({ jobs, then, billNo }: { jobs: import('./print/receipts').Row[][]; then: import('./ui').Screen; billNo?: string }) {
+export function PrintFail({ jobs, then, billNo }: { jobs: Row[][]; then: Screen; billNo?: string }) {
   const { go, printJobs } = useApp()
   const retry = async () => {
     try { await connectPrinter() } catch { /* chooser closed; printJobs shows this screen again */ }
     await printJobs(jobs, then, billNo)
   }
   return (
-    <div class="screen center">
-      <Icon d={icons.print} size={40} />
-      <h1 class="title" style="font-size:20px;margin-top:16px">{t('Printer not found')}</h1>
-      <div class="tip" style="margin-top:24px"><Icon d={icons.bt} size={18} /><span>{t('Turn the printer off and on')}</span></div>
-      {billNo && <div class="tip"><Icon d={icons.check} size={18} /><span>{t('Receipt {no} is saved', { no: billNo })}</span></div>}
-      <div class="foot stack">
-        <button class="btn wide" onClick={retry}>{t('Try again')}</button>
-        {billNo && <button class="btn wide line" onClick={() => share(rowsToText(jobs[0]))}><Icon d={icons.send} size={18} />{t('Send receipt')}</button>}
-        <button class="notnow" onClick={() => go(then)}>{t('Skip')}</button>
+    <div class="screen">
+      <main class="body middle center-text">
+        <div class="quiet"><Icon d={icons.print} size={40} /></div>
+        <h1 class="h" style="margin:16px 0 24px">{t('Printer not found')}</h1>
+        <div class="rows">
+          <div class="r"><span>{t('Turn the printer off and on')}</span></div>
+          {billNo && <div class="r"><span>{t('Receipt {no} is saved', { no: billNo })}</span></div>}
+        </div>
+      </main>
+      <div class="foot">
+        <button class="btn wide" data-focus onClick={retry}>{t('Try again')}</button>
+        {billNo && <button class="btn wide soft" onClick={() => share(rowsToText(jobs[0]))}><Icon d={icons.send} size={20} />{t('Send receipt')}</button>}
+        <button class="textbtn" onClick={() => go(then)}>{t('Skip')}</button>
       </div>
     </div>
   )

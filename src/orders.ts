@@ -2,6 +2,8 @@ import { db, type Item, type Order, type OrderLine, type OrderType, type Payment
 import { US, priceCart } from '../shared/money/price'
 
 export type Draft = { id?: string; lines: OrderLine[]; type: OrderType; table?: string }
+// Cafes and restaurants ask Here, To go or Table; shops and salons do not
+export const servesFood = (shop: Pick<Shop, 'kind'>) => shop.kind !== 'shop' && shop.kind !== 'salon'
 export const emptyDraft = (): Draft => ({ lines: [], type: 'here' })
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -9,11 +11,13 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 export function addLine(lines: OrderLine[], item: Item, picks: string[] = [], qty = 1): OrderLine[] {
-  const key = [item.id, ...[...picks].sort()].join('|')
-  const extra = (item.options ?? []).flatMap((o) => o.choices).filter((c) => picks.includes(c.name)).reduce((s, c) => s + c.price, 0)
+  const chosen = (item.options ?? []).flatMap((o) => o.choices).filter((c) => picks.includes(c.name)) // in the order the item is made
+  const names = chosen.map((c) => c.name)
+  const key = [item.id, ...names].join('|')
+  const extra = chosen.reduce((s, c) => s + c.price, 0)
   const i = lines.findIndex((l) => l.key === key)
   if (i >= 0) return lines.map((l, j) => (j === i ? { ...l, qty: l.qty + qty } : l))
-  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, picks }]
+  return [...lines, { key, itemId: item.id, name: item.name, price: item.price + extra, qty, taxFree: item.taxFree, picks: names }]
 }
 
 export const setQty = (lines: OrderLine[], key: string, qty: number) =>
@@ -69,6 +73,9 @@ export const payOrder = (d: Draft, payment: Payment, shop: Pick<Shop, 'taxRate'>
     await db.orders.put(paid)
     return { order: paid, delta }
   })
+
+// Keep an order for later without printing. Same rules as the kitchen: it shows under Not paid.
+export const holdOrder = (d: Draft, now = new Date()) => db.transaction('rw', db.orders, () => upsertOpen(d, now))
 
 export const deleteOpen = (id: string) =>
   db.transaction('rw', db.orders, async () => {

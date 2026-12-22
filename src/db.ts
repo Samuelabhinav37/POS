@@ -3,7 +3,7 @@ import type { Priced } from '../shared/money/price'
 
 export type Choice = { name: string; price: number } // price in cents, added to the item
 export type Option = { name: string; choices: Choice[]; multi?: boolean }
-export type Item = { id: string; name: string; price: number; taxFree?: boolean; group: string; sort: number; options?: Option[]; hidden?: boolean }
+export type Item = { id: string; name: string; price: number; taxFree?: boolean; group: string; sort: number; options?: Option[]; hidden?: boolean; soldOut?: boolean }
 
 export type OrderLine = { key: string; itemId: string; name: string; price: number; qty: number; taxFree?: boolean; picks: string[] }
 export type Payment = { method: 'qr' | 'cash'; amount: number; given?: number }
@@ -24,7 +24,9 @@ export type Order = {
   bill?: Priced // frozen at payment; paid orders never change
 }
 export type DayClose = { day: string; expected: number; counted: number; total: number; orders: number; closedAt: number }
+export type Kind = 'cafe' | 'restaurant' | 'shop' | 'salon'
 export type Shop = {
+  kind: Kind
   name: string
   address: string
   qr: string // the shop's own payment link, shown as a QR; empty = no QR

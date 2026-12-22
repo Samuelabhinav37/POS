@@ -3,7 +3,7 @@ import type { Order, Shop } from '../db'
 import { priceLines } from '../orders'
 import { billRows, dayCsv, dayStats, kitchenRows, rowsToText } from './receipts'
 
-const shop: Shop = { name: 'Corner Cafe', address: '12 Main St, New York', qr: '', taxRate: 8.875, paper: 80, kitchen: true, printer: 'none' }
+const shop: Shop = { kind: 'cafe', name: 'Corner Cafe', address: '12 Main St, New York', qr: '', taxRate: 8.875, paper: 80, kitchen: true, printer: 'none' }
 const lines = [
   { key: 'flat', itemId: 'flat', name: 'Flat white', price: 450, qty: 2, picks: [] },
   { key: 'latte|Large', itemId: 'latte', name: 'Iced latte', price: 580, qty: 1, picks: ['Large'] },
@@ -26,6 +26,9 @@ describe('receipt', () => {
     const text = rowsToText(billRows(paid({ bill: priceLines(lines, { taxRate: 0 }) }), shop))
     expect(text).not.toMatch(/Tax|Subtotal/)
     expect(text).toContain('TOTAL  $18.30')
+  })
+  test('a shop or salon has no Here or To go', () => {
+    expect(rowsToText(billRows(paid(), { ...shop, kind: 'shop' }))).not.toContain('Here')
   })
   test('refuses an unpaid order', () => {
     expect(() => billRows(paid({ bill: undefined }), shop)).toThrow()

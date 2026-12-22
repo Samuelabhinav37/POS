@@ -280,15 +280,15 @@ room adds: seq = 48121        // one order for the whole shop</pre>
 <tr><td>Orders</td><td>Open orders edited in place, paid frozen, kitchen gets only new lines</td><td>Same rules, written as ops</td><td><span class="tag change">Change</span></td></tr>
 <tr><td>Payments</td><td>Cash and the shop's own payment QR</td><td>Payment slot: cash, QR, Stripe</td><td><span class="tag change">Change</span></td></tr>
 <tr><td>Printing</td><td>Bluetooth and system print, receipt encoder</td><td>Kept as road one, two more roads added</td><td><span class="tag keep">Keep</span></td></tr>
-<tr><td>Screens</td><td>Phone portrait café screens, English</td><td>Round 13 any-screen design, languages as files</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Screens</td><td>Round 13 on phone, tablet and computer; light, dark, daylight; English</td><td>Languages as files</td><td><span class="tag keep">Keep</span></td></tr>
 <tr><td>Bill numbers</td><td>One running number</td><td>Per device series, year set by country</td><td><span class="tag change">Change</span></td></tr>
-<tr><td>Install</td><td>Portrait only, en-US</td><td>Any orientation, language from the device</td><td><span class="tag change">Change</span></td></tr>
+<tr><td>Install</td><td>Any orientation, en-US</td><td>Any orientation, language from the device</td><td><span class="tag change">Change</span></td></tr>
 </table>
 
 <h2 id="build">Build order</h2>
 <div class="card">
   <div class="phase"><span class="p">1</span><b>Shared money core <span class="tag keep">Done</span></b><span>Cents, tax policy per country, US rules. 100 golden carts (50 US, 50 India) pass, old India results unchanged.</span></div>
-  <div class="phase"><span class="p">2</span><b>Screens from round 13</b><span>Sell, options, pay, orders, modes on every size. Done when Playwright finds no overlap on phone, tablet, computer.</span></div>
+  <div class="phase"><span class="p">2</span><b>Screens from round 13 <span class="tag keep">Done</span></b><span>Sell, options, pay, orders, modes on every size. Done when Playwright finds no overlap on phone, tablet, computer.</span></div>
   <div class="phase"><span class="p">3</span><b>Ops and local store</b><span>Every change is an op in the outbox. Done when a full day replays to the same totals.</span></div>
   <div class="phase"><span class="p">4</span><b>Shop room and live sync</b><span>Worker, Durable Object, sockets. Done when two devices go offline, sell, reconnect and match.</span></div>
   <div class="phase"><span class="p">5</span><b>Staff, stations, kitchen, TV</b><span>PINs and roles, routing, kitchen screen, ready TV, table numbers. Done when a café runs a lunch rush in a test.</span></div>

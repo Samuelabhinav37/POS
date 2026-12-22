@@ -1,27 +1,44 @@
-import type { Item, Option } from './db'
+import type { Item, Kind, Option } from './db'
 
-const size: Option = { name: 'Size', choices: [{ name: 'Small', price: 0 }, { name: 'Regular', price: 0 }, { name: 'Large', price: 80 }] }
-const milk: Option = { name: 'Milk', choices: [{ name: 'Whole', price: 0 }, { name: 'Oat', price: 0 }, { name: 'Almond', price: 0 }, { name: 'Soy', price: 0 }] }
-const extras: Option = { name: 'Extras', multi: true, choices: [{ name: 'Extra shot', price: 80 }, { name: 'Vanilla', price: 60 }] }
+const pick = (name: string, ...choices: [string, number?][]): Option => ({ name, choices: choices.map(([n, price = 0]) => ({ name: n, price })) })
+const size = pick('Size', ['Small'], ['Regular'], ['Large', 80])
+const milk = pick('Milk', ['Whole'], ['Oat'], ['Almond'], ['Soy'])
+const extras: Option = { ...pick('Extras', ['Extra shot', 80], ['Vanilla', 60]), multi: true }
 const coffee = [size, milk, extras] // the order a barista makes it
+const cooked = pick('Cooked', ['Rare'], ['Medium'], ['Well done'])
+const side = pick('Side', ['Fries'], ['Salad'], ['Sweet potato fries', 150])
+const clothes = pick('Size', ['S'], ['M'], ['L'], ['XL'])
+const hair = pick('Length', ['Short'], ['Medium', 1000], ['Long', 2000])
 
-// Starter cafe menu (round 13). Prices in cents, before tax.
-const starter: [string, string, number, string, Option[]?][] = [
-  ['flat-white', 'Flat white', 450, 'Coffee', coffee],
-  ['cappuccino', 'Cappuccino', 420, 'Coffee', coffee],
-  ['iced-latte', 'Iced latte', 500, 'Coffee', coffee],
-  ['cold-brew', 'Cold brew', 480, 'Coffee', coffee],
-  ['matcha-latte', 'Matcha latte', 520, 'Tea', [size, milk]],
-  ['lemonade', 'Lemonade', 390, 'Tea', [size]],
-  ['croissant', 'Croissant', 380, 'Bakery'],
-  ['banana-bread', 'Banana bread', 400, 'Bakery'],
-  ['muffin', 'Muffin', 320, 'Bakery'],
-  ['bagel', 'Bagel', 350, 'Bakery'],
-  ['avocado-toast', 'Avocado toast', 950, 'Food'],
-  ['club-sandwich', 'Club sandwich', 890, 'Food'],
-]
+// Sample items per kind of shop, to edit in setup. Prices in cents, before tax.
+type Starter = [name: string, price: number, group: string, options?: Option[]]
+const starters: Record<Kind, Starter[]> = {
+  cafe: [
+    ['Flat white', 450, 'Coffee', coffee], ['Cappuccino', 420, 'Coffee', coffee], ['Iced latte', 500, 'Coffee', coffee], ['Cold brew', 480, 'Coffee', coffee],
+    ['Matcha latte', 520, 'Tea', [size, milk]], ['Lemonade', 390, 'Tea', [size]],
+    ['Croissant', 380, 'Bakery'], ['Banana bread', 400, 'Bakery'], ['Muffin', 320, 'Bakery'], ['Bagel', 350, 'Bakery'],
+    ['Avocado toast', 950, 'Food'], ['Club sandwich', 890, 'Food'],
+  ],
+  restaurant: [
+    ['Soup of the day', 650, 'Starters'], ['Garlic bread', 500, 'Starters'], ['Caesar salad', 900, 'Starters'],
+    ['Burger', 1450, 'Mains', [cooked, side]], ['Steak', 2600, 'Mains', [cooked, side]], ['Pasta', 1500, 'Mains'], ['Fish tacos', 1400, 'Mains'],
+    ['Cheesecake', 750, 'Desserts'], ['Ice cream', 500, 'Desserts'],
+    ['Soda', 300, 'Drinks'], ['Iced tea', 300, 'Drinks'], ['House wine', 900, 'Drinks'],
+  ],
+  shop: [
+    ['T-shirt', 2400, 'Clothes', [clothes]], ['Hoodie', 5200, 'Clothes', [clothes]], ['Cap', 2000, 'Clothes'],
+    ['Tote bag', 1800, 'Gifts'], ['Mug', 1400, 'Gifts'], ['Candle', 2200, 'Gifts'],
+    ['Greeting card', 500, 'Paper'], ['Notebook', 1200, 'Paper'],
+  ],
+  salon: [
+    ['Haircut', 4500, 'Hair', [hair]], ['Wash and blow dry', 3500, 'Hair', [hair]], ['Color', 9000, 'Hair', [hair]], ['Beard trim', 2000, 'Hair'],
+    ['Manicure', 3000, 'Nails'], ['Pedicure', 4500, 'Nails'],
+    ['Shampoo', 1800, 'Products'], ['Hair oil', 2400, 'Products'],
+  ],
+}
 
-export const starterMenu = (): Item[] => starter.map(([id, name, price, group, options], sort) => ({ id, name, price, group, sort, options }))
+export const starterMenu = (kind: Kind): Item[] =>
+  starters[kind].map(([name, price, group, options], sort) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, price, group, sort, options }))
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export const money = (cents: number) => usd.format(cents / 100)

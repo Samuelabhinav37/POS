@@ -2,6 +2,7 @@
 import type { DayClose, Order, OrderLine, Shop } from '../db'
 import { t } from '../i18n'
 import { money } from '../menu'
+import { servesFood } from '../orders'
 
 export type Row =
   | { text: string; right?: string; center?: boolean; size?: 1 | 2 | 3; bold?: boolean }
@@ -21,7 +22,7 @@ export function billRows(o: Order, shop: Shop): Row[] {
   rows.push(
     { rule: true },
     { text: `${t('Receipt')} ${o.billNo}`, right: `${date(o.paidAt)} ${time(o.paidAt)}` },
-    { text: `${t('Order')} ${o.token}`, right: where(o) },
+    { text: `${t('Order')} ${o.token}`, right: servesFood(shop) ? where(o) : '' },
     { rule: true },
   )
   o.lines.forEach((l, i) => rows.push({ text: `${l.qty} ${l.name}`, right: plain(b.lines[i].net) }, ...picks(l)))
