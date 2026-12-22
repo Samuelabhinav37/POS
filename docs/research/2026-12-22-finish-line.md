@@ -74,3 +74,7 @@ Checked and fine: nothing in what the shop gets has a known hole (npm audit; 10 
 Not checked: a real reader, printer, scanner, camera, phone, email; real Stripe; Cloudflare itself; screen readers.
 
 Needed to go online: the Cloudflare account, an address for sign-in emails (`MAIL_FROM`, on a domain Cloudflare may send from), and `STRIPE_KEY` as a secret once cards are tried.
+
+## Online
+
+2026-12-22: live at https://pos.samuelabhinav37.workers.dev (Cloudflare Worker `pos`; again with `npm run build && npx wrangler deploy`). Results and the comparison with Toast and Square: 2026-12-22-toast-square-comparison.md. Still missing there: `MAIL_FROM`, `STRIPE_KEY`.
